@@ -705,22 +705,12 @@ fun PlayerScreen(
         }
     }
 
-    // Single writer of requestedOrientation. AUTO follows the video's shape:
-    // landscape (16:9) → sensor-landscape, portrait (9:16) → sensor-portrait
-    // (flippable within the axis), square/unknown → device default. A manual
-    // override hard-pins the device (sensor out), winning over the auto mapping
-    // even after a Play-next swap re-fires this effect.
+    // Single writer of requestedOrientation (rules in OrientationMode.requestFor). AUTO follows
+    // the video's shape and holds the current orientation while the size is unknown (between
+    // episodes); a manual override hard-pins the device, even after a Play-next swap.
     LaunchedEffect(videoWidth, videoHeight, orientationMode) {
         if (isTv) return@LaunchedEffect // a TV screen doesn't rotate
-        activity?.requestedOrientation = when (orientationMode) {
-            OrientationMode.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            OrientationMode.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            OrientationMode.AUTO -> when {
-                videoWidth > videoHeight -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                videoHeight > videoWidth -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
-        }
+        orientationMode.requestFor(videoWidth, videoHeight)?.let { activity?.requestedOrientation = it }
     }
 
     // Gesture-lock state — when locked, only the unlock chip is live.

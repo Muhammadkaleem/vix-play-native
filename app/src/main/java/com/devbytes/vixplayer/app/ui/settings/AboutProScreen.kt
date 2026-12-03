@@ -39,7 +39,10 @@ private val OSS_LICENSES = listOf(
     OssLicense("FFmpeg (audio decoders)", "LGPL 2.1 or later — source at ffmpeg.org"),
     OssLicense("AndroidX Media3 (ExoPlayer)", "Apache License 2.0"),
     OssLicense("libass (styled subtitles)", "ISC License — source at github.com/libass/libass"),
-    OssLicense("FriBidi, HarfBuzz, FreeType (inside libass)", "LGPL 2.1 · MIT · FreeType License"),
+    OssLicense(
+        "FriBidi, HarfBuzz, FreeType, Fontconfig, Expat, libunibreak (inside libass)",
+        "LGPL 2.1 (FriBidi) · MIT (HarfBuzz, Expat) · MIT-style (Fontconfig) · FreeType License · zlib (libunibreak)",
+    ),
     OssLicense("ass-media / ass-kt", "MIT License"),
     OssLicense("AndroidX Navigation Compose", "Apache License 2.0"),
     OssLicense("AndroidX Room", "Apache License 2.0"),
@@ -48,6 +51,7 @@ private val OSS_LICENSES = listOf(
     OssLicense("Coil", "Apache License 2.0"),
     OssLicense("Tencent MMKV", "BSD 3-Clause License"),
     OssLicense("Kotlin & Coroutines", "Apache License 2.0"),
+    OssLicense("Rubik, Kaushan Script and JetBrains Mono (fonts)", "SIL Open Font License 1.1"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

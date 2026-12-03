@@ -40,7 +40,7 @@ object IntroAudioDecoder {
             } ?: return null
             extractor.selectTrack(track)
             if (fromMs > 0) extractor.seekTo(fromMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-            val startMs = extractor.sampleTime.takeIf { it >= 0 }?.div(1000) ?: return null
+            val startMs = startMsOf(extractor.sampleTime) ?: return null
             val limitMs = toMs
             val format = extractor.getTrackFormat(track)
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return null
@@ -77,6 +77,16 @@ object IntroAudioDecoder {
             extractor.release()
         }
     }
+
+    /**
+     * Where the first sample read sits, in ms; null when there is none (MediaExtractor's -1).
+     * Other negative times are encoder priming: MP4s from ffmpeg or HandBrake trim the AAC
+     * encoder's first 1024 samples with an edit list, and Android's MP4 extractor reports those
+     * frames before 0. The audio proper still starts at 0, so count from there. (Treating them as
+     * "no audio" failed every opening scan of such files without a word in the log.)
+     */
+    internal fun startMsOf(sampleTimeUs: Long): Long? =
+        if (sampleTimeUs == -1L) null else maxOf(0L, sampleTimeUs) / 1000
 
     private fun decode(
         extractor: MediaExtractor,

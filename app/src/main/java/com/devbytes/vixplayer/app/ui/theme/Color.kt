@@ -6,6 +6,17 @@ import androidx.compose.ui.graphics.Color
 val BrandStart = Color(0xFF6D5BFF)
 val BrandEnd   = Color(0xFFB24BFF)
 
+// The colours that flow through the animated VixPlay header (VixPlayWordmark). Brand colours,
+// fixed in every theme like the splash gradient; each holds at least 3.5:1 against both the
+// light and the dark background. Starts and ends on the same colour so the flow loops seamlessly.
+val WordmarkSpectrum = listOf(
+    BrandStart,
+    BrandEnd,
+    Color(0xFFE8458F), // magenta
+    Color(0xFF4C7DFF), // blue
+    BrandStart,
+)
+
 // Dark (default)
 val DarkBackground       = Color(0xFF121316)
 val DarkSurface          = Color(0xFF16171C)

@@ -3,7 +3,8 @@
 ## Fonts
 | Use | Font | Why | License |
 |---|---|---|---|
-| UI (everything) | **Inter** | Clean, modern, superb at small sizes; huge weight range | SIL OFL 1.1 (free to bundle) |
+| UI (everything) | **Rubik** | Slightly rounded, friendly, clear at small sizes (replaced Inter 2026-12-03) | SIL OFL 1.1 (free to bundle) |
+| VixPlay logo only | **Kaushan Script** | Brush lettering for the animated wordmark (`VixPlayWordmark`) on the splash, Home and Video tab | SIL OFL 1.1 |
 | Timecodes / Pro scrubber | **JetBrains Mono** | Fixed-width digits so `01:23:45` doesn't jitter while playing | SIL OFL 1.1 |
 
 Both are open-licensed and safe to ship inside the app. Download links + install steps in `fonts/README.md`.
@@ -20,10 +21,11 @@ Both are open-licensed and safe to ship inside the app. Download links + install
 | bodySmall | 12 | 400 | 16 | Metadata (duration, size, path) |
 | labelLarge | 14 | 500 | 18 | Buttons, chips |
 | labelSmall | 11 | 500 | 14 | Bottom-nav labels, badges |
+| *(other Material styles)* | M3 default | M3 default | M3 default | titleLarge (top-bar titles), labelMedium, headlineMedium… — Rubik, Material's sizes |
 | timecode | 13 | 500 (mono) | 16 | Player current/total time, HUD deltas |
 
 ## Rules
-- One UI typeface (Inter). Don't mix in a second display face — hierarchy comes from size/weight/color, not more fonts.
+- One UI typeface (Rubik); Kaushan Script is the logo, never UI text. Don't mix in a second display face — hierarchy comes from size/weight/color, not more fonts.
 - Secondary text uses `contentSecondary`, never a lighter font weight, to keep contrast predictable.
 - Timecodes and any live-updating numbers use the mono family so digits don't shift width.
 - Keep to this scale; avoid one-off sizes.

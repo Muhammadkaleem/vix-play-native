@@ -56,11 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,6 +93,7 @@ import com.devbytes.vixplayer.app.ui.library.components.LibraryEmptyState
 import com.devbytes.vixplayer.app.ui.library.components.LibrarySkeleton
 import com.devbytes.vixplayer.app.ui.library.components.VideoCard
 import com.devbytes.vixplayer.app.ui.library.components.VideoListRow
+import com.devbytes.vixplayer.app.ui.common.VixPlayWordmark
 import com.devbytes.vixplayer.app.ui.common.screenInsets
 import com.devbytes.vixplayer.app.ui.common.withoutBottom
 
@@ -751,19 +747,10 @@ private fun PartialAccessBanner(onManage: () -> Unit) {
     }
 }
 
-/** Video-tab home header: "Vix" bold, "Play" italic + light. */
+/** Home and Video-tab header: the VixPlay logo, painted on the first time it shows after launch. */
 @Composable
 internal fun VideoHeaderTitle() {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Vix") }
-            withStyle(
-                SpanStyle(fontWeight = FontWeight.Light, fontStyle = FontStyle.Italic),
-            ) { append("Play") }
-        },
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
+    VixPlayWordmark(paintOnce = true)
 }
 
 @Composable

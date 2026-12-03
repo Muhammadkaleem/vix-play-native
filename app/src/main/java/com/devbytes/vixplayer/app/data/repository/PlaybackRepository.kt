@@ -203,7 +203,9 @@ class PlaybackRepository @Inject constructor(
     private companion object {
         /** Versioned, so a better detector can rescan everything by bumping it. */
         const val DETECTED_KEY = "introauto_v2_"
-        const val SCANNED_KEY = "introscan_v3_"
+        // v4 (3.4.2): up to 3.4.1, the opening of most MP4s (AAC with an edit list) couldn't be
+        // read, so their seasons were marked scanned with no intros found. Scan them again.
+        const val SCANNED_KEY = "introscan_v4_"
         const val CREDITS_KEY = "creditsauto_v1_"
         const val CREDITS_SCANNED_KEY = "creditsscan_v1_"
     }

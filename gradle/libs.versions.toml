@@ -1,7 +1,10 @@
 [versions]
-# libass for Android (ass-kt bundles libass.so; ass-media is its Media3 bridge). 0.2.0 is the last
-# release built against Media3 1.6 — later ones need 1.8, which means rebuilding the FFmpeg .aar.
+# libass for Android (ass-kt bundles libass.so; ass-media is its Media3 bridge). ass-media 0.2.0 is
+# the last release built against Media3 1.6 — later ones need 1.8, which means rebuilding the FFmpeg
+# .aar. ass-kt has no Media3 dependency, so it moves on its own: 0.3.0 is the first with 16 KB-aligned
+# libraries (Play requires them from 2027-02-01) and keeps every call ass-media 0.2.0 makes.
 assMedia = "0.2.0"
+assKt = "0.3.0"
 json = "20240303"
 # Chromecast support (see androidx-mediarouter / nanohttpd below).
 mediarouter = "1.7.0"
@@ -13,7 +16,9 @@ hilt = "2.60"
 hiltNavigationCompose = "1.2.0"
 room = "2.7.0"
 datastore = "1.1.1"
-mmkv = "2.4.1"
+# 1.3.x LTS on purpose: MMKV 2.x ships no 32-bit (armeabi-v7a) library, so the app crashed at
+# launch on 32-bit devices (many Fire tablets / Fire TV sticks, older phones). Don't bump to 2.x.
+mmkv = "1.3.17"
 lifecycle = "2.8.7"
 splashscreen = "1.0.1"
 coil = "2.7.0"
@@ -66,7 +71,7 @@ androidx-media3-session = { group = "androidx.media3", name = "media3-session", 
 androidx-media3-decoder = { group = "androidx.media3", name = "media3-decoder", version.ref = "media3" }
 androidx-media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "media3" }
 ass-media = { group = "io.github.peerless2012", name = "ass-media", version.ref = "assMedia" }
-ass-kt = { group = "io.github.peerless2012", name = "ass-kt", version.ref = "assMedia" }
+ass-kt = { group = "io.github.peerless2012", name = "ass-kt", version.ref = "assKt" }
 # Chromecast: CastPlayer over the Cast SDK (pulls play-services-cast-framework + mediarouter).
 androidx-media3-cast = { group = "androidx.media3", name = "media3-cast", version.ref = "media3" }
 androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }

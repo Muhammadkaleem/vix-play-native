@@ -28,6 +28,6 @@ player-design-assets/
 - Gradient: `#6D5BFF → #B24BFF`
 - Dark bg: `#121316` · AMOLED bg: `#000000`
 - Content: `#F2F3F5` / secondary `#A0A3AD`
-- Fonts: Inter (UI) · JetBrains Mono (timecodes)
+- Fonts: Rubik (UI) · Kaushan Script (the VixPlay logo) · JetBrains Mono (timecodes)
 
 *The `concepts/` folder is exploration/mockup reference — not production assets.*

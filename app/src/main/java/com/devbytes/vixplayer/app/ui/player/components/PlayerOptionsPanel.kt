@@ -37,6 +37,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
@@ -284,6 +287,7 @@ private fun Tile(
     onClick: () -> Unit,
 ) {
     val a = if (enabled) 1f else 0.35f
+    val labelStyle = fittedLabelStyle(label, tileWidth - 4.dp)
     Column(
         modifier = Modifier
             .width(tileWidth)
@@ -301,9 +305,7 @@ private fun Tile(
         Spacer(Modifier.height(8.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
+            style = labelStyle,
             color = LabelColor.copy(alpha = LabelColor.alpha * a),
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -320,6 +322,30 @@ private fun Tile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+/**
+ * The tile label's style, shrunk just enough that its longest word fits [available] (never below
+ * 70 %). Otherwise Compose breaks inside the word: "Backgroun / d Play" on a 1080p TV, where the
+ * overscan margin narrows the tiles, and the same on phones with a large system font.
+ */
+@Composable
+private fun fittedLabelStyle(label: String, available: Dp): TextStyle {
+    val base = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(label, available, base, density) {
+        // A little headroom: a word measured a pixel under the width still broke on the TV.
+        val availablePx = with(density) { available.toPx() } * 0.96f
+        val widest = label.split(' ').filter { it.isNotEmpty() }.maxOfOrNull {
+            measurer.measure(it, base, softWrap = false, maxLines = 1).size.width
+        } ?: 0
+        if (widest <= availablePx) base
+        else {
+            val k = (availablePx / widest).coerceAtLeast(0.7f)
+            base.copy(fontSize = base.fontSize * k, lineHeight = base.lineHeight * k)
         }
     }
 }

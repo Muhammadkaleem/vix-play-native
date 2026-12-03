@@ -16,6 +16,8 @@ local.properties
 
 # Release signing — never commit the keystore or its credentials
 keystore.properties
+# Google Play upload key (scripts/release) — never commit
+play-service-account*.json
 *.keystore
 *.jks
 Vix Play - Certificate*.zip

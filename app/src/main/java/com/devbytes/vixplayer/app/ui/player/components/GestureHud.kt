@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +71,23 @@ enum class OrientationMode(val label: String) {
     PORTRAIT("Portrait");
 
     fun next(): OrientationMode = entries[(ordinal + 1) % entries.size]
+
+    /**
+     * The `requestedOrientation` for a video of this size, or null to leave the screen as it is.
+     * AUTO follows the video's shape (flippable within the axis); square → device default. While
+     * the size is unknown (0×0, as between episodes) AUTO keeps the current orientation: asking
+     * for the device default then flipped a phone with auto-rotate off to portrait for a moment.
+     */
+    fun requestFor(videoWidth: Int, videoHeight: Int): Int? = when (this) {
+        LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        AUTO -> when {
+            videoWidth <= 0 || videoHeight <= 0 -> null
+            videoWidth > videoHeight -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            videoHeight > videoWidth -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
 }
 
 /**
@@ -88,7 +111,14 @@ fun GestureHud(
         GestureHudKind.BRIGHTNESS -> Alignment.CenterStart
         GestureHudKind.VOLUME -> Alignment.CenterEnd
     }
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = alignment) {
+    // Keep clear of a camera cutout on that edge: in landscape a centre punch-hole sits at the
+    // middle of the left (or right) edge, exactly where the pill is anchored.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        contentAlignment = alignment,
+    ) {
         AnimatedVisibility(visible = kind != null, enter = fadeIn(), exit = fadeOut()) {
             VerticalPillSlider(
                 kind = lastKind,

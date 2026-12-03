@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,10 +42,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devbytes.vixplayer.app.R
-import com.devbytes.vixplayer.app.ui.theme.BrandEnd
+import com.devbytes.vixplayer.app.ui.common.VixPlayWordmark
 import com.devbytes.vixplayer.app.ui.theme.BrandStart
 import com.devbytes.vixplayer.app.ui.theme.DarkAccent
 import com.devbytes.vixplayer.app.ui.theme.DarkBackground
@@ -147,16 +147,7 @@ fun SplashScreen(
                     },
             )
             Spacer(Modifier.height(16.dp))
-            Text(
-                text = "VixPlay",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    brush = Brush.linearGradient(
-                        colors = listOf(BrandStart, BrandEnd),
-                        start = Offset(0f, 0f),
-                        end = Offset(Float.MAX_VALUE, 0f),
-                    ),
-                ),
-            )
+            VixPlayWordmark(fontSize = 44.sp, wave = false)
         }
 
         // Delayed init indicator — only while waiting, never during the rationale.

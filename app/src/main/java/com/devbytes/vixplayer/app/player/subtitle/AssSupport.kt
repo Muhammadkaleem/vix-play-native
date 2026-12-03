@@ -158,15 +158,17 @@ private class LibassSubtitleParser(
             // A fade-in draws nothing at the line's start, so draw (and show) it once faded in.
             val (fadeIn, fadeOut) = FADE.find(event.text)?.destructured?.let { (i, o) -> i.toLong() to o.toLong() } ?: (0L to 0L)
             val images = render.renderFrame(event.start + fadeIn, false)?.images ?: return@forEach
-            val cues = images.map { tex ->
+            // libass can hand back an empty image (0 px wide or high); it has no bitmap to show.
+            val cues = images.mapNotNull { tex ->
+                val bitmap = tex.bitmap ?: return@mapNotNull null
                 Cue.Builder()
-                    .setBitmap(tex.bitmap)
+                    .setBitmap(bitmap)
                     .setPosition(tex.x / width.toFloat())
                     .setPositionAnchor(Cue.ANCHOR_TYPE_START)
                     .setLine(tex.y / height.toFloat(), Cue.LINE_TYPE_FRACTION)
                     .setLineAnchor(Cue.ANCHOR_TYPE_START)
-                    .setSize(tex.bitmap.width / width.toFloat())
-                    .setBitmapHeight(tex.bitmap.height / height.toFloat())
+                    .setSize(bitmap.width / width.toFloat())
+                    .setBitmapHeight(bitmap.height / height.toFloat())
                     .build()
             }
             val durationMs = (event.duration - fadeIn - fadeOut).coerceAtLeast(1)
