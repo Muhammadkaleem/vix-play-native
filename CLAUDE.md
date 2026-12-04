@@ -145,6 +145,11 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
 
+### 2026-12-04 — v3.4.5 (82): 3.4.4 with the new TV banner — DONE, **signed Play and Amazon AABs built and checked; not installed on a device (the only change since 81 is the banner image, checked on the TV emulator in a debug build). Committed on branch `release/3.4.5`, tagged `v3.4.5`.**
+- **Bundles:** `~/Desktop/VixPlay-v3.4.5-82-play-release.aab`, `~/Desktop/VixPlay Amazon Assets/VixPlay-Amazon-3.4.5-82.aab`. Release notes: `docs/release-notes/v3.4.5-82.md`.
+- **Checked:** 82 / 3.4.5; release key (`D7:B5:DF:F0:…:4E:F1`); OpenSubtitles key in both; the new `tv_banner.png` in both; 21/21 64-bit libraries 16 KB-aligned; `libmmkv`/`libass`/`libasskt` on all four ABIs; Play AdMob 658 + UMP 19 classes, Amazon 0.
+- **versionName 3.4.5** (not 3.4.4) because the build differs from 81.
+
 ### 2026-12-04 — Store screenshots, store art and the TV banner redone with the brush logo and Rubik — DONE, **new phone and Fire TV screenshots captured on the Pixel 10 Pro and Android TV 1080p emulators (Amazon debug build, Dark, sample library); composed images pass `validate-assets.py`; nothing uploaded (user's step). Committed on branch `store-art-brush-logo`.**
 - **Why:** the store set still showed the Inter wordmark (and the October set a Google test banner).
 - **Play (4 screenshots + feature graphic), out of the repo** in `~/Desktop/VixPlay Play Store Assets/` (+ `raw/`): `01_home` "Your shows, in order", `02_show` "Every episode, tracked", `03_player` "Made for binge-watching" (three landscape player shots stacked: Skip intro, Next episode at the credits, options panel), `04_library` "All your videos, organized"; `feature_graphic_1024x500.png` (aurora scene from the sample library, app icon, logo, tagline, four chips). Replaces the six October promos.
