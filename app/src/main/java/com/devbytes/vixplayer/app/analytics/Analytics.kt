@@ -56,6 +56,10 @@ object Analytics {
     const val SUBTITLE_DOWNLOADED = "subtitle_downloaded"
     /** source: list (the chapter list); chapters: how many the file has. */
     const val CHAPTER_JUMP = "chapter_jump"
+    /** Lyrics view opened on a song with lyrics. type: synced / plain; source: chosen / next_to_song / lyrics_folder / embedded. */
+    const val LYRICS_SHOWN = "lyrics_shown"
+    /** action: chosen / removed / folder_set / folder_removed / line_tap. */
+    const val LYRICS_ACTION = "lyrics_action"
 
     // ── Pro (rewarded ad-free) offer ────────────────────────────────────────
     const val PRO_CARD_VIEWED = "pro_card_viewed"

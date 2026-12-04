@@ -37,6 +37,7 @@ import com.devbytes.vixplayer.app.navigation.BRIEFING_SETTINGS_ROUTE
 import com.devbytes.vixplayer.app.navigation.GESTURE_REMAP_ROUTE
 import com.devbytes.vixplayer.app.navigation.NOTIFICATIONS_ROUTE
 import com.devbytes.vixplayer.app.navigation.PRO_REWARDS_ROUTE
+import com.devbytes.vixplayer.app.navigation.LYRICS_SETTINGS_ROUTE
 import com.devbytes.vixplayer.app.navigation.PLAYBACK_DEFAULTS_ROUTE
 import com.devbytes.vixplayer.app.navigation.PRIVATE_FOLDER_ROUTE
 import com.devbytes.vixplayer.app.navigation.SUBTITLE_DEFAULTS_ROUTE
@@ -79,6 +80,7 @@ private fun settingsItems(adsSupported: Boolean, isTv: Boolean) = listOfNotNull(
     SettingsItem("Theme & Skins", "Base theme, accent color, and player skins", R.drawable.ic_eye, THEME_SKINS_ROUTE),
     SettingsItem("Subtitles", "Default language, styling, and encoding", R.drawable.ic_subtitles, SUBTITLE_DEFAULTS_ROUTE),
     SettingsItem("Playback", "Speed, decoder, resume, and autoplay", R.drawable.ic_speed, PLAYBACK_DEFAULTS_ROUTE),
+    SettingsItem("Lyrics", "Synced lyrics in the music player, text size, lyrics folder", R.drawable.ic_lyrics, LYRICS_SETTINGS_ROUTE),
     SettingsItem("Private Folder", "Lock videos behind a PIN", R.drawable.ic_lock, PRIVATE_FOLDER_ROUTE),
     SettingsItem("Notifications", "Resume reminders, new videos, weekly recap", R.drawable.ic_timer, NOTIFICATIONS_ROUTE),
     SettingsItem("Daily Briefing", "A short brief of your day each morning", R.drawable.ic_timer, BRIEFING_SETTINGS_ROUTE),

@@ -1,6 +1,20 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.player.lyrics.Lyrics
+import com.devbytes.vixplayer.app.player.lyrics.LyricsSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,9 +73,20 @@ fun AudioPlayerScreen(
     mediaStoreId: Long = -1L,
     onBack: () -> Unit = {},
     onEqualizerClick: () -> Unit = {},
+    onLyricsSettings: () -> Unit = {},
     viewModel: AudioPlayerViewModel = hiltViewModel(),
 ) {
     val player = viewModel.player
+    val context = LocalContext.current
+    val lyricsSettings by viewModel.lyricsSettings.collectAsState()
+    val lyricsState by viewModel.lyrics.collectAsState()
+    // The lyrics view replaces the big artwork; it opens as it was last left while the app runs.
+    var showLyrics by rememberSaveable { mutableStateOf(lyricsViewWasOpen) }
+    LaunchedEffect(showLyrics) { lyricsViewWasOpen = showLyrics }
+    var adjustingTiming by remember { mutableStateOf(false) }
+    var lyricsMenu by remember { mutableStateOf(false) }
+    // The song the view last opened by itself for, so closing it isn't undone.
+    var autoOpenedFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     // No-op when the library already queued; covers deep-link / notification entry.
     LaunchedEffect(mediaStoreId) { viewModel.ensureQueued(mediaStoreId) }
@@ -105,15 +130,83 @@ fun AudioPlayerScreen(
         while (true) {
             positionMs = player.currentPosition
             durationMs = player.duration.coerceAtLeast(0L)
-            delay(500)
+            // Lyrics change line on the beat, so they need a finer clock than the seek bar.
+            delay(if (showLyrics) 100 else 500)
         }
+    }
+
+    // Lyrics off in Settings → the view closes with it.
+    LaunchedEffect(lyricsSettings.enabled) { if (!lyricsSettings.enabled) showLyrics = false }
+
+    // "Open lyrics automatically": once per song, when it has synced lyrics.
+    LaunchedEffect(lyricsState, lyricsSettings.autoOpen) {
+        val s = lyricsState as? LyricsState.Ready ?: return@LaunchedEffect
+        if (lyricsSettings.autoOpen && s.found.lyrics is Lyrics.Synced && autoOpenedFor != s.songKey) {
+            autoOpenedFor = s.songKey
+            showLyrics = true
+        }
+    }
+
+    // A new song closes the timing bar: its timing is that song's.
+    val songKey = when (val s = lyricsState) {
+        is LyricsState.Ready -> s.songKey
+        is LyricsState.None -> s.songKey
+        else -> null
+    }
+    LaunchedEffect(songKey) { adjustingTiming = false }
+
+    // Counted once per song, when lyrics are actually on screen.
+    var loggedFor by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showLyrics, lyricsState) {
+        val s = lyricsState as? LyricsState.Ready ?: return@LaunchedEffect
+        if (showLyrics && loggedFor != s.songKey) {
+            loggedFor = s.songKey
+            Analytics.log(
+                context, Analytics.LYRICS_SHOWN,
+                "type" to if (s.found.lyrics is Lyrics.Synced) "synced" else "plain",
+                "source" to s.found.source.name.lowercase(),
+            )
+        }
+    }
+
+    // Reading along shouldn't let the screen go dark mid-song.
+    val view = LocalView.current
+    val keepOn = showLyrics && isPlaying && lyricsSettings.keepScreenOn && lyricsState is LyricsState.Ready
+    DisposableEffect(view, keepOn) {
+        view.keepScreenOn = keepOn
+        onDispose { view.keepScreenOn = false }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    }
+
+    val pickLyrics = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            viewModel.chooseLyricsFile(uri) {
+                Analytics.log(context, Analytics.LYRICS_ACTION, "action" to "chosen")
+            }
+        }
+    }
+    val chooseFile: (() -> Unit)? = if (viewModel.canChooseLyrics()) {
+        {
+            try {
+                // .lrc has no MIME type every file manager agrees on, so any file is offered
+                // and the contents decide.
+                pickLyrics.launch(arrayOf("*/*"))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, "This device has no file picker", Toast.LENGTH_SHORT).show()
+            }
+        }
+    } else {
+        null
     }
 
     Scaffold(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Now playing") },
+                title = { Text(if (showLyrics) "Lyrics" else "Now playing") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -123,11 +216,65 @@ fun AudioPlayerScreen(
                     }
                 },
                 actions = {
+                    if (lyricsSettings.enabled) {
+                        IconButton(onClick = { showLyrics = !showLyrics }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lyrics),
+                                contentDescription = if (showLyrics) "Hide lyrics" else "Show lyrics",
+                                tint = if (showLyrics) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        }
+                    }
                     IconButton(onClick = onEqualizerClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_equalizer),
                             contentDescription = "Equalizer",
                         )
+                    }
+                    if (showLyrics) {
+                        Box {
+                            IconButton(onClick = { lyricsMenu = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_more_vert),
+                                    contentDescription = "Lyrics options",
+                                )
+                            }
+                            val ready = lyricsState as? LyricsState.Ready
+                            DropdownMenu(expanded = lyricsMenu, onDismissRequest = { lyricsMenu = false }) {
+                                if (ready?.found?.lyrics is Lyrics.Synced) {
+                                    DropdownMenuItem(
+                                        text = { Text("Adjust timing") },
+                                        onClick = { lyricsMenu = false; adjustingTiming = true },
+                                    )
+                                }
+                                if (chooseFile != null) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(if (ready != null) "Choose another lyrics file" else "Choose a lyrics file")
+                                        },
+                                        onClick = { lyricsMenu = false; chooseFile() },
+                                    )
+                                }
+                                if (ready?.found?.source == LyricsSource.CHOSEN) {
+                                    DropdownMenuItem(
+                                        text = { Text("Remove chosen lyrics") },
+                                        onClick = {
+                                            lyricsMenu = false
+                                            viewModel.removeChosenLyrics()
+                                            Analytics.log(context, Analytics.LYRICS_ACTION, "action" to "removed")
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Lyrics settings") },
+                                    onClick = { lyricsMenu = false; onLyricsSettings() },
+                                )
+                            }
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -136,104 +283,197 @@ fun AudioPlayerScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            AlbumArt(uri = metadata.artworkUri?.toString().orEmpty(), size = 260.dp)
-
-            Spacer(Modifier.height(28.dp))
-
-            Text(
-                text = metadata.title?.toString() ?: "Not playing",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = listOfNotNull(
-                    metadata.artist?.toString(),
-                    metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            PlayerSeekBar(
-                positionMs = positionMs,
-                bufferedMs = player.bufferedPosition,
-                durationMs = durationMs,
-                onSeek = { player.seekTo(it) },
-                timecodeColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusRingColor = MaterialTheme.colorScheme.onSurface,
-                // Remote / D-pad: the bar takes focus and ←/→ step it.
-                onStep = { delta ->
-                    val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
-                    player.seekTo((player.currentPosition + delta).coerceIn(0L, max))
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            // On TV the remote starts on Play/Pause rather than the top bar's Back.
-            val isTv = LocalIsTv.current
-            val playFocus = remember { FocusRequester() }
-            LaunchedEffect(isTv) { if (isTv) runCatching { playFocus.requestFocus() } }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+        if (showLyrics) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp),
             ) {
-                TransportButton(
-                    iconRes = R.drawable.ic_shuffle,
-                    description = "Shuffle",
-                    active = shuffle,
-                    onClick = { player.shuffleModeEnabled = !player.shuffleModeEnabled },
-                )
-                TransportButton(
-                    iconRes = R.drawable.ic_previous,
-                    description = "Previous",
-                    onClick = { player.seekToPreviousMediaItem() },
-                )
-                TransportButton(
-                    iconRes = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                    description = if (isPlaying) "Pause" else "Play",
-                    size = 64,
-                    onClick = { if (player.isPlaying) player.pause() else player.play() },
-                    modifier = Modifier.focusRequester(playFocus),
-                )
-                TransportButton(
-                    iconRes = R.drawable.ic_next,
-                    description = "Next",
-                    onClick = { player.seekToNextMediaItem() },
-                )
-                TransportButton(
-                    iconRes = if (repeatMode == Player.REPEAT_MODE_ONE) {
-                        R.drawable.ic_repeat_one
-                    } else {
-                        R.drawable.ic_repeat
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AlbumArt(uri = metadata.artworkUri?.toString().orEmpty(), size = 56.dp)
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = metadata.title?.toString() ?: "Not playing",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val source = (lyricsState as? LyricsState.Ready)?.found?.source
+                        Text(
+                            text = listOfNotNull(
+                                metadata.artist?.toString(),
+                                source?.label?.let { "Lyrics: $it" },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LyricsPane(
+                    state = lyricsState,
+                    positionMs = positionMs,
+                    textSize = lyricsSettings.textSize,
+                    onSeek = { ms ->
+                        player.seekTo(ms)
+                        positionMs = ms
+                        if (!player.isPlaying) player.play()
                     },
-                    description = "Repeat",
-                    active = repeatMode != Player.REPEAT_MODE_OFF,
-                    onClick = { player.repeatMode = nextRepeatMode(player.repeatMode) },
+                    onChooseFile = chooseFile,
+                    onOpenSettings = onLyricsSettings,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+                val ready = lyricsState as? LyricsState.Ready
+                if (adjustingTiming && ready != null && ready.found.lyrics is Lyrics.Synced) {
+                    Spacer(Modifier.height(8.dp))
+                    LyricsTimingBar(
+                        offsetMs = ready.offsetMs,
+                        onStep = viewModel::stepLyricsOffset,
+                        onReset = { viewModel.setLyricsOffset(0L) },
+                        onDone = { adjustingTiming = false },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                PlayerControls(
+                    player = player,
+                    isPlaying = isPlaying,
+                    shuffle = shuffle,
+                    repeatMode = repeatMode,
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                AlbumArt(uri = metadata.artworkUri?.toString().orEmpty(), size = 260.dp)
+
+                Spacer(Modifier.height(28.dp))
+
+                Text(
+                    text = metadata.title?.toString() ?: "Not playing",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = listOfNotNull(
+                        metadata.artist?.toString(),
+                        metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                PlayerControls(
+                    player = player,
+                    isPlaying = isPlaying,
+                    shuffle = shuffle,
+                    repeatMode = repeatMode,
+                    positionMs = positionMs,
+                    durationMs = durationMs,
                 )
             }
         }
     }
 }
+
+/** Seek bar and transport, shared by the artwork and lyrics layouts. */
+@Composable
+private fun PlayerControls(
+    player: Player,
+    isPlaying: Boolean,
+    shuffle: Boolean,
+    repeatMode: Int,
+    positionMs: Long,
+    durationMs: Long,
+) {
+    PlayerSeekBar(
+        positionMs = positionMs,
+        bufferedMs = player.bufferedPosition,
+        durationMs = durationMs,
+        onSeek = { player.seekTo(it) },
+        timecodeColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusRingColor = MaterialTheme.colorScheme.onSurface,
+        // Remote / D-pad: the bar takes focus and ←/→ step it.
+        onStep = { delta ->
+            val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+            player.seekTo((player.currentPosition + delta).coerceIn(0L, max))
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    Spacer(Modifier.height(12.dp))
+
+    // On TV the remote starts on Play/Pause rather than the top bar's Back.
+    val isTv = LocalIsTv.current
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) runCatching { playFocus.requestFocus() } }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TransportButton(
+            iconRes = R.drawable.ic_shuffle,
+            description = "Shuffle",
+            active = shuffle,
+            onClick = { player.shuffleModeEnabled = !player.shuffleModeEnabled },
+        )
+        TransportButton(
+            iconRes = R.drawable.ic_previous,
+            description = "Previous",
+            onClick = { player.seekToPreviousMediaItem() },
+        )
+        TransportButton(
+            iconRes = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+            description = if (isPlaying) "Pause" else "Play",
+            size = 64,
+            onClick = { if (player.isPlaying) player.pause() else player.play() },
+            modifier = Modifier.focusRequester(playFocus),
+        )
+        TransportButton(
+            iconRes = R.drawable.ic_next,
+            description = "Next",
+            onClick = { player.seekToNextMediaItem() },
+        )
+        TransportButton(
+            iconRes = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                R.drawable.ic_repeat_one
+            } else {
+                R.drawable.ic_repeat
+            },
+            description = "Repeat",
+            active = repeatMode != Player.REPEAT_MODE_OFF,
+            onClick = { player.repeatMode = nextRepeatMode(player.repeatMode) },
+        )
+    }
+}
+
+/** Whether the lyrics view was open when the player was last left; process-wide, not saved. */
+private var lyricsViewWasOpen = false
 
 /** OFF → ALL → ONE → OFF, the conventional cycle. */
 private fun nextRepeatMode(current: Int): Int = when (current) {

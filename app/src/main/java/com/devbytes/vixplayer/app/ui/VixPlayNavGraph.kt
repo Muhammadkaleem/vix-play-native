@@ -78,6 +78,7 @@ import com.devbytes.vixplayer.app.ui.dashboard.ShortsFeedScreen
 import com.devbytes.vixplayer.app.navigation.NETWORK_ROUTE
 import com.devbytes.vixplayer.app.navigation.NETWORK_STREAM_ROUTE
 import com.devbytes.vixplayer.app.navigation.NOTIFICATIONS_ROUTE
+import com.devbytes.vixplayer.app.navigation.LYRICS_SETTINGS_ROUTE
 import com.devbytes.vixplayer.app.navigation.PLAYBACK_DEFAULTS_ROUTE
 import com.devbytes.vixplayer.app.navigation.PLAYER_ROUTE
 import com.devbytes.vixplayer.app.navigation.PLAYLISTS_ROUTE
@@ -128,6 +129,7 @@ import com.devbytes.vixplayer.app.ui.player.PlayerScreen
 import com.devbytes.vixplayer.app.ui.settings.AboutProScreen
 import com.devbytes.vixplayer.app.ui.settings.GestureRemapScreen
 import com.devbytes.vixplayer.app.ui.settings.NotificationsScreen
+import com.devbytes.vixplayer.app.ui.settings.LyricsSettingsScreen
 import com.devbytes.vixplayer.app.ui.settings.PlaybackDefaultsScreen
 import com.devbytes.vixplayer.app.ui.settings.PrivateFolderScreen
 import com.devbytes.vixplayer.app.ui.settings.SettingsScreen
@@ -494,6 +496,7 @@ fun VixPlayNavGraph(
                         mediaStoreId = id,
                         onBack = { navController.popBackStack() },
                         onEqualizerClick = { navController.navigate(EQUALIZER_ROUTE) },
+                        onLyricsSettings = { navController.navigate(LYRICS_SETTINGS_ROUTE) },
                     )
                 }
 
@@ -748,6 +751,10 @@ fun VixPlayNavGraph(
 
                     composable(PLAYBACK_DEFAULTS_ROUTE) {
                         PlaybackDefaultsScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable(LYRICS_SETTINGS_ROUTE) {
+                        LyricsSettingsScreen(onBack = { navController.popBackStack() })
                     }
 
                     composable(PRIVATE_FOLDER_ROUTE) {

@@ -16,6 +16,8 @@ import com.devbytes.vixplayer.app.notifications.PulseState
 import com.devbytes.vixplayer.app.player.gesture.DragAction
 import com.devbytes.vixplayer.app.player.gesture.GestureBindings
 import com.devbytes.vixplayer.app.player.gesture.TapAction
+import com.devbytes.vixplayer.app.player.lyrics.LyricsSettings
+import com.devbytes.vixplayer.app.player.lyrics.LyricsTextSize
 import com.devbytes.vixplayer.app.ui.theme.AccentChoice
 import com.devbytes.vixplayer.app.ui.theme.ThemeMode
 import com.devbytes.vixplayer.app.ui.theme.ThemeState
@@ -71,6 +73,13 @@ class SettingsRepository @Inject constructor(
         val PULSE_LAST_SEEN_VIDEO   = longPreferencesKey("pulse_last_seen_video")
         val PULSE_LAST_DIGEST       = longPreferencesKey("pulse_last_digest")
         val PULSE_LAST_RESUME_ID    = longPreferencesKey("pulse_last_resume_id")
+        // Lyrics in the music player.
+        val LYRICS_ENABLED          = booleanPreferencesKey("lyrics_enabled")
+        val LYRICS_AUTO_OPEN        = booleanPreferencesKey("lyrics_auto_open")
+        val LYRICS_TEXT_SIZE        = stringPreferencesKey("lyrics_text_size")
+        val LYRICS_KEEP_SCREEN_ON   = booleanPreferencesKey("lyrics_keep_screen_on")
+        val LYRICS_FOLDER_URI       = stringPreferencesKey("lyrics_folder_uri")
+        val LYRICS_FOLDER_NAME      = stringPreferencesKey("lyrics_folder_name")
     }
 
     val playbackSpeed: Flow<Float> = context.dataStore.data
@@ -163,6 +172,48 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setBackgroundPlayback(enabled: Boolean) {
         context.dataStore.edit { it[Keys.BACKGROUND_PLAYBACK] = enabled }
+    }
+
+    /** Lyrics settings, read together. Defaults: on, opened by hand, medium text, screen kept on. */
+    val lyricsSettings: Flow<LyricsSettings> = context.dataStore.data.map { p ->
+        val d = LyricsSettings()
+        LyricsSettings(
+            enabled = p[Keys.LYRICS_ENABLED] ?: d.enabled,
+            autoOpen = p[Keys.LYRICS_AUTO_OPEN] ?: d.autoOpen,
+            textSize = p[Keys.LYRICS_TEXT_SIZE]?.let { enumOrNull<LyricsTextSize>(it) } ?: d.textSize,
+            keepScreenOn = p[Keys.LYRICS_KEEP_SCREEN_ON] ?: d.keepScreenOn,
+            folderUri = p[Keys.LYRICS_FOLDER_URI],
+            folderName = p[Keys.LYRICS_FOLDER_NAME],
+        )
+    }
+
+    suspend fun setLyricsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.LYRICS_ENABLED] = enabled }
+    }
+
+    suspend fun setLyricsAutoOpen(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.LYRICS_AUTO_OPEN] = enabled }
+    }
+
+    suspend fun setLyricsTextSize(size: LyricsTextSize) {
+        context.dataStore.edit { it[Keys.LYRICS_TEXT_SIZE] = size.name }
+    }
+
+    suspend fun setLyricsKeepScreenOn(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.LYRICS_KEEP_SCREEN_ON] = enabled }
+    }
+
+    /** The lyrics folder (a tree URI the app holds read access to); null clears it. */
+    suspend fun setLyricsFolder(uri: String?, name: String?) {
+        context.dataStore.edit { p ->
+            if (uri == null) {
+                p.remove(Keys.LYRICS_FOLDER_URI)
+                p.remove(Keys.LYRICS_FOLDER_NAME)
+            } else {
+                p[Keys.LYRICS_FOLDER_URI] = uri
+                if (name != null) p[Keys.LYRICS_FOLDER_NAME] = name else p.remove(Keys.LYRICS_FOLDER_NAME)
+            }
+        }
     }
 
     /** Grid vs list, shared by the video library and the folder browser. Defaults to LIST. */
