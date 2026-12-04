@@ -77,6 +77,8 @@ data class PlayerOptionsValues(
     val creditsLabel: String? = null,
     /** Lock and Orientation only make sense on a touch device; a TV hides them. */
     val touchControls: Boolean = true,
+    /** "3 of 12" — the chapter playing; null hides the tile (the file has no chapters). */
+    val chaptersLabel: String? = null,
 )
 
 // Reference palette: bright white content over a frosted, translucent dark panel.
@@ -116,6 +118,7 @@ fun PlayerOptionsPanel(
     onShare: () -> Unit,
     onIntro: () -> Unit = {},
     onCredits: () -> Unit = {},
+    onChapters: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -205,6 +208,9 @@ fun PlayerOptionsPanel(
                             }
                             Tile(R.drawable.ic_subtitles, "Subtitles", values.subtitlesLabel, tileWidth) { close(onDismiss, onSubtitles) }
                             Tile(R.drawable.ic_aspect, "Aspect Ratio", values.aspectLabel, tileWidth, onClick = onAspect)
+                            if (values.chaptersLabel != null) {
+                                Tile(R.drawable.ic_chapters, "Chapters", values.chaptersLabel, tileWidth) { close(onDismiss, onChapters) }
+                            }
                         }
 
                         Section("Playback Options", gap) {

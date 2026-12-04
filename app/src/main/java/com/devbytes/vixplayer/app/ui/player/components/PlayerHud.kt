@@ -87,6 +87,9 @@ fun PlayerHud(
     showLock: Boolean = true,
     /** Attached to Play/Pause, so a remote lands there when the controls appear. */
     playFocusRequester: FocusRequester? = null,
+    /** The file's chapters, marked on the seek bar; empty when it has none. */
+    chapters: List<com.devbytes.vixplayer.app.player.chapters.Chapter> = emptyList(),
+    onChaptersClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     // TV overscan: controls keep clear of edges a TV may crop; the scrim still reaches them.
@@ -231,6 +234,8 @@ fun PlayerHud(
                     onSeek = { player.seekTo(it) },
                     onScrubbingChange = onScrubbingChange,
                     frameLoader = frameLoader,
+                    chapters = chapters,
+                    onChaptersClick = onChaptersClick,
                     onStep = { delta ->
                         val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
                         player.seekTo((player.currentPosition + delta).coerceIn(0L, max))

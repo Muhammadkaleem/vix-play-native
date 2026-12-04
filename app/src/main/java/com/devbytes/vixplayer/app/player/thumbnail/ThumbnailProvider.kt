@@ -52,11 +52,12 @@ class ThumbnailProvider(
     /**
      * The frame nearest [positionMs], or null when this source can't produce one
      * (network URIs, missing permission, codecs the retriever won't open).
-     * Snapped to [BUCKET_MS] so a fast drag asks for tens of frames, not thousands.
+     * Snapped to [BUCKET_MS] so a fast drag asks for tens of frames, not thousands; [snap] false
+     * asks for that exact time instead (a chapter's thumbnail must come from inside the chapter).
      */
-    suspend fun frameAt(positionMs: Long): Bitmap? {
+    suspend fun frameAt(positionMs: Long, snap: Boolean = true): Bitmap? {
         if (unavailable || released) return null
-        val bucket = (positionMs / BUCKET_MS) * BUCKET_MS
+        val bucket = if (snap) (positionMs / BUCKET_MS) * BUCKET_MS else positionMs
         cache.get(bucket)?.let { return it }
 
         return withContext(Dispatchers.IO) {

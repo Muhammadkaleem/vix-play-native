@@ -152,6 +152,11 @@ import com.devbytes.vixplayer.app.ui.player.components.OrientationMode
 import com.devbytes.vixplayer.app.ui.player.components.PlayerHud
 import com.devbytes.vixplayer.app.ui.player.components.ScreenshotHud
 import com.devbytes.vixplayer.app.ui.player.components.ScrubPreview
+import com.devbytes.vixplayer.app.ui.player.components.ChapterSheet
+import com.devbytes.vixplayer.app.ui.player.components.rememberChapters
+import com.devbytes.vixplayer.app.player.chapters.indexAt
+import com.devbytes.vixplayer.app.player.chapters.titleAt
+import com.devbytes.vixplayer.app.player.chapters.within
 import com.devbytes.vixplayer.app.ui.player.components.SleepTimerHud
 import com.devbytes.vixplayer.app.ui.player.components.UnsupportedCodecHud
 import com.devbytes.vixplayer.app.ui.player.components.prettyCodec
@@ -318,6 +323,8 @@ fun PlayerScreen(
     LaunchedEffect(scrubbing, scrubTargetMs / 5_000L) {
         scrubFrame = if (scrubbing) thumbnails.frameAt(scrubTargetMs) else null
     }
+    // Chapters from the file itself (MKV / MP4); re-read when playNext swaps the file.
+    val chapters = rememberChapters(currentUri)
 
     // Externally side-loaded subtitle configs (survive the MediaItem rebuild) + a live
     // snapshot of the player's tracks, refreshed by the listener's onTracksChanged.
@@ -1267,6 +1274,10 @@ fun PlayerScreen(
         creditsLabel = if (upNext.showKey != null) {
             if (alwaysWatchCredits) "Always watched" else credits?.label() ?: if (introDetecting) "Finding…" else "Not set"
         } else null,
+        chaptersLabel = chapters.within(player.duration.coerceAtLeast(0L)).takeIf { it.isNotEmpty() }?.let { list ->
+            val index = list.indexAt(player.currentPosition)
+            if (index >= 0) "${index + 1} of ${list.size}" else "${list.size} chapters"
+        },
     )
 
     // Screenshot — clean-frame PixelCopy off the video SurfaceView (no chrome/subs),
@@ -1657,6 +1668,7 @@ fun PlayerScreen(
                 targetMs = scrubTargetMs,
                 deltaMs = scrubTargetMs - scrubStartPos,
                 tierLabel = scrubPrecision.label,
+                chapterTitle = chapters.titleAt(scrubTargetMs),
             )
         }
 
@@ -1877,6 +1889,8 @@ fun PlayerScreen(
             frameLoader = { thumbnails.frameAt(it) },
             showLock = !isTv,
             playFocusRequester = playFocus,
+            chapters = chapters,
+            onChaptersClick = { currentSheet = PlayerSheet.Chapters },
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -2019,6 +2033,7 @@ fun PlayerScreen(
                 markCreditsStartMs = credits?.startMs
                 showCreditsHud = true
             },
+            onChapters = { currentSheet = PlayerSheet.Chapters },
             modifier = Modifier.fillMaxSize(),
         )
     }
@@ -2101,6 +2116,20 @@ fun PlayerScreen(
                 )
                 is PlayerSheet.Cast      -> Text("Cast — Step 6")
                 is PlayerSheet.FileInfo  -> FileInfoSheet(info = fileInfo)
+                is PlayerSheet.Chapters  -> {
+                    val list = chapters.within(player.duration.coerceAtLeast(0L))
+                    ChapterSheet(
+                        chapters = list,
+                        currentIndex = list.indexAt(player.currentPosition),
+                        durationMs = player.duration.coerceAtLeast(0L),
+                        frameLoader = { thumbnails.frameAt(it, snap = false) },
+                        onSelect = { index ->
+                            player.seekTo(list[index].startMs)
+                            currentSheet = null
+                            Analytics.log(context, Analytics.CHAPTER_JUMP, "source" to "list", "chapters" to list.size)
+                        },
+                    )
+                }
             }
         }
     }

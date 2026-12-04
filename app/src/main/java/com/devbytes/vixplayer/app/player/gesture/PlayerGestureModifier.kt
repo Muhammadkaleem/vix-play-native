@@ -96,6 +96,12 @@ fun Modifier.playerGestures(
             val slop = viewConfiguration.touchSlop
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                // A drag that starts on a control belongs to that control. The seek bar consumes
+                // its touch, but this loop used to run anyway: dragging the bar also started the
+                // surface scrub, which hid the controls and, on release, moved the video to its
+                // own relative target instead of where the finger let go. (Children see the
+                // down before this node does; the tap detector above consumes it only later.)
+                if (down.isConsumed) return@awaitEachGesture
 
                 // Zoomed: carve out the brightness/volume edge zones so vertical edge swipes
                 // keep working; everything else pans the viewport (free 2D). The zones are in

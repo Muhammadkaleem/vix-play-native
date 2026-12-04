@@ -1,0 +1,17 @@
+;FFMETADATA1
+title=Chapter fixture
+[CHAPTER]
+TIMEBASE=1/1000
+START=0
+END=4000
+title=Opening
+[CHAPTER]
+TIMEBASE=1/1000
+START=4000
+END=9500
+title=The Heist
+[CHAPTER]
+TIMEBASE=1/1000
+START=9500
+END=12000
+title=Café — ending ✓

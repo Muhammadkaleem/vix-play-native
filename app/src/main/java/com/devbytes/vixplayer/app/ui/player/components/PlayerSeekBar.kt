@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,19 @@ import com.devbytes.vixplayer.app.ui.theme.OnScrim
 import androidx.compose.ui.graphics.Color
 import com.devbytes.vixplayer.app.ui.theme.ScrimStrong
 import com.devbytes.vixplayer.app.ui.theme.TimecodeStyle
+import com.devbytes.vixplayer.app.ui.common.LocalIsTv
+import com.devbytes.vixplayer.app.player.chapters.Chapter
+import com.devbytes.vixplayer.app.player.chapters.titleAt
+import com.devbytes.vixplayer.app.player.chapters.within
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun PlayerSeekBar(
@@ -57,9 +71,14 @@ fun PlayerSeekBar(
     onStep: ((Long) -> Unit)? = null,
     /** The ring round the thumb while focused: white over video; a surface host passes its own. */
     focusRingColor: Color = OnScrim,
+    /** The file's chapters: cut into the track as gaps, named while scrubbing and beside the time. */
+    chapters: List<Chapter> = emptyList(),
+    /** Opens the chapter list from the chapter name beside the time; null leaves it plain text. */
+    onChaptersClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (durationMs <= 0L) return
+    val marks = remember(chapters, durationMs) { chapters.within(durationMs) }
 
     val fraction = (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
     val bufferedFraction = (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f)
@@ -89,6 +108,7 @@ fun PlayerSeekBar(
                 ScrubPreview(
                     frame = previewFrame,
                     targetMs = previewMs,
+                    chapterTitle = marks.titleAt(previewMs),
                     modifier = Modifier
                         .offset(x = offset)
                         .padding(bottom = 8.dp),
@@ -100,6 +120,8 @@ fun PlayerSeekBar(
                 .fillMaxWidth()
                 // Comfortable scrub target; the drawn track stays 4dp, centered.
                 .height(32.dp)
+                // Chapter gaps are cut out of the drawn track (BlendMode.Clear), which needs a layer.
+                .then(if (marks.isEmpty()) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen })
                 .then(
                     if (onStep == null) Modifier
                     else Modifier
@@ -163,6 +185,25 @@ fun PlayerSeekBar(
                 size = Size(size.width * displayFraction, trackH),
                 cornerRadius = r,
             )
+            // Chapter boundaries: thin gaps through every layer of the track (not at 0:00, and
+            // never closer together than a few dp, so a file with hundreds of marks stays a bar).
+            if (marks.isNotEmpty()) {
+                val gapW = (if (active) 3.dp else 2.dp).toPx()
+                val minSpacing = 4.dp.toPx()
+                var lastX = Float.NEGATIVE_INFINITY
+                for (chapter in marks) {
+                    if (chapter.startMs <= 0L) continue
+                    val x = size.width * (chapter.startMs.toFloat() / durationMs)
+                    if (x - lastX < minSpacing) continue
+                    lastX = x
+                    drawRect(
+                        color = Color.Black,
+                        topLeft = Offset(x - gapW / 2f, trackY - trackH / 2f - 1f),
+                        size = Size(gapW, trackH + 2f),
+                        blendMode = BlendMode.Clear,
+                    )
+                }
+            }
             // Thumb — accent, legible on both the white fill and the dark track
             val thumb = Offset(size.width * displayFraction, trackY)
             // Focused: a white ring marks the thumb as the remote's target.
@@ -176,19 +217,68 @@ fun PlayerSeekBar(
 
         Spacer(Modifier.height(4.dp))
 
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val shownMs = if (isDragging) (dragFraction * durationMs).toLong() else positionMs
             Text(
-                text = formatTimeMs(if (isDragging) (dragFraction * durationMs).toLong() else positionMs),
+                text = formatTimeMs(shownMs),
                 style = TimecodeStyle,
                 color = timecodeColor,
             )
-            Spacer(Modifier.weight(1f))
+            val chapterTitle = marks.titleAt(shownMs)
+            if (chapterTitle != null) {
+                ChapterLabel(
+                    title = chapterTitle,
+                    color = timecodeColor,
+                    onClick = onChaptersClick,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
             Text(
                 text = formatTimeMs(durationMs),
                 style = TimecodeStyle,
                 color = timecodeColor,
             )
         }
+    }
+}
+
+/**
+ * "· The Heist ›" beside the playing time. A tap opens the chapter list. On a TV it stays out of
+ * the remote's path (the list is in the options panel there): a focus stop between the seek bar
+ * and Play would change how ↑/↓ move through the controls.
+ */
+@Composable
+private fun ChapterLabel(
+    title: String,
+    color: Color,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val isTv = LocalIsTv.current
+    // The row's free space is the Box's; only the words are the tap target, so a touch in the
+    // empty stretch beside them still reaches the video's gestures.
+    Box(modifier = modifier.padding(start = 4.dp, end = 8.dp)) {
+        Text(
+            text = if (onClick != null) "·  $title  ›" else "·  $title",
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .then(
+                    if (onClick == null) Modifier
+                    else Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .focusProperties { canFocus = !isTv }
+                        .clickable(onClickLabel = "Chapters", onClick = onClick),
+                )
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+        )
     }
 }
 

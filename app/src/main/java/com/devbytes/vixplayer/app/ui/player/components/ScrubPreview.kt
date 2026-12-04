@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +52,8 @@ fun ScrubPreview(
     modifier: Modifier = Modifier,
     deltaMs: Long? = null,
     tierLabel: String? = null,
+    /** The chapter the target falls in, when the file has chapters. */
+    chapterTitle: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -93,6 +98,20 @@ fun ScrubPreview(
                     color = DarkAccent,
                 )
             }
+        }
+
+        if (chapterTitle != null) {
+            Text(
+                text = chapterTitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = OnScrim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(max = PREVIEW_WIDTH)
+                    .padding(top = 2.dp),
+            )
         }
 
         if (tierLabel != null) {

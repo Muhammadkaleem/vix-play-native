@@ -8,4 +8,5 @@ sealed class PlayerSheet {
     object SubtitleSearch : PlayerSheet()
     object Cast      : PlayerSheet()
     object FileInfo  : PlayerSheet()
+    object Chapters  : PlayerSheet()
 }
