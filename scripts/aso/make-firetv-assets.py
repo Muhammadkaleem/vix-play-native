@@ -11,8 +11,12 @@ redrawn here in PIL so no SVG renderer is needed:
 
 Both are RGB (Amazon rejects transparency for Fire TV assets).
 
+With --tv-banner it instead writes the app's Android TV launcher banner (the same lockup,
+320x180) to app/src/main/res/drawable-xhdpi/tv_banner.png.
+
 Usage:  python3 scripts/aso/make-firetv-assets.py [OUT_DIR]
         (default OUT_DIR: config-vix-play/player-design-assets/store/amazon)
+        python3 scripts/aso/make-firetv-assets.py --tv-banner
 """
 from __future__ import annotations
 import math, os, sys
@@ -24,6 +28,7 @@ import brand  # noqa: E402  (scripts/aso/brand.py)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_OUT = os.path.join(ROOT, "config-vix-play", "player-design-assets", "store", "amazon")
+TV_BANNER = os.path.join(ROOT, "app", "src", "main", "res", "drawable-xhdpi", "tv_banner.png")
 
 # Tokens from the Orbit SVG / ui/theme/Color.kt
 BG_A = (0x16, 0x17, 0x1F)
@@ -101,22 +106,41 @@ def glow(canvas: Image.Image, cx, cy, radius, color, alpha):
     canvas.alpha_composite(g)
 
 
+def lockup(size, mark_px: int, logo_px: int, gap: int):
+    """The Orbit mark beside the VixPlay logo, centred in `size` on what's visible (the mark's
+    square has wide empty margins). Returns (mark, mark_xy, word, word_xy)."""
+    W, H = size
+    mark = orbit_mark(mark_px)
+    mark = mark.crop(mark.getbbox())
+    word = brand.logo(logo_px)
+    x = round((W - (mark.width + gap + word.width)) / 2)
+    # The script's y tail hangs below the line; centre on the letters' body, not the tail.
+    return (mark, (x, (H - mark.height) // 2),
+            word, (x + mark.width + gap, (H - word.height) // 2 + round(word.height * 0.06)))
+
+
 def firetv_icon() -> Image.Image:
     W, H = 1280, 720
     canvas = diagonal_gradient((W, H), BG_A, BG_B).convert("RGBA")
     glow(canvas, 360, 360, 300, INDIGO, 40)
-
-    # Centre the *visible* lockup (the mark's square has wide empty margins).
-    mark = orbit_mark(600)
-    mark = mark.crop(mark.getbbox())
-    word = brand.logo(200)
-    gap = 52
-    total = mark.width + gap + word.width
-    x = round((W - total) / 2)
-    canvas.alpha_composite(mark, (x, (H - mark.height) // 2))
-    # The script's y tail hangs below the line; centre on the letters' body, not the tail.
-    canvas.alpha_composite(word, (x + mark.width + gap, (H - word.height) // 2 + round(word.height * 0.06)))
+    mark, mxy, word, wxy = lockup((W, H), 600, 200, 52)
+    canvas.alpha_composite(mark, mxy)
+    canvas.alpha_composite(word, wxy)
     return dither(canvas)
+
+
+def tv_banner(mark_px=760, logo_px=228, gap=44) -> Image.Image:
+    """Android TV launcher banner (app/src/main/res/drawable-xhdpi/tv_banner.png, 320x180):
+    the Fire TV icon's lockup, filling about as much as the old banner did (24 px sides) since
+    the launcher shows it small. Drawn at 4x and scaled down."""
+    S = 4
+    W, H = 320 * S, 180 * S
+    canvas = diagonal_gradient((W, H), BG_A, BG_B).convert("RGBA")
+    mark, mxy, word, wxy = lockup((W, H), mark_px, logo_px, gap)
+    glow(canvas, mxy[0] + mark.width // 2, H // 2, 300, INDIGO, 40)
+    canvas.alpha_composite(mark, mxy)
+    canvas.alpha_composite(word, wxy)
+    return canvas.convert("RGB").resize((W // S, H // S), Image.LANCZOS)
 
 
 def firetv_background() -> Image.Image:
@@ -146,6 +170,11 @@ def firetv_background() -> Image.Image:
 
 
 def main():
+    if "--tv-banner" in sys.argv:
+        img = tv_banner()
+        img.save(TV_BANNER, optimize=True)
+        print(f"{TV_BANNER}  {img.size[0]}x{img.size[1]} {img.mode}")
+        return
     out = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
     os.makedirs(out, exist_ok=True)
     for name, img in (("firetv_icon_1280x720.png", firetv_icon()),

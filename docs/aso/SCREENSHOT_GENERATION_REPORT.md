@@ -34,6 +34,7 @@ bash scripts/aso/capture-screenshots.sh --serial <id>  # guided capture -> asset
 python3 scripts/aso/generate-assets.py                  # raw -> assets/store/final/ (4 promos + feature graphic)
 python3 scripts/aso/validate-assets.py                  # dims, 9:16, PNG, < 8 MB
 python3 scripts/aso/make-firetv-assets.py               # Fire TV icon + background
+python3 scripts/aso/make-firetv-assets.py --tv-banner   # the app's TV launcher banner (res/drawable-xhdpi)
 ```
 
 - `scripts/aso/brand.py` holds the fonts (Rubik) and draws the logo as the app does: "VixPlay"
@@ -46,6 +47,4 @@ python3 scripts/aso/make-firetv-assets.py               # Fire TV icon + backgro
   composing.
 
 ## Gaps
-- The TV launcher banner inside the app (`res/drawable-xhdpi/tv_banner.png`) still has the old
-  wordmark; changing it needs a new build.
 - Formats copy says "MP4, MKV, WebM and more." AVI isn't promised (no software video decoder).
