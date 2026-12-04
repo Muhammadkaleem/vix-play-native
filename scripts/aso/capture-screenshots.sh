@@ -10,7 +10,11 @@
 #
 # Usage:
 #   scripts/aso/capture-screenshots.sh [--serial <id>]            # guided full set
-#   scripts/aso/capture-screenshots.sh --one 01_offline_video_player   # single capture now
+#   scripts/aso/capture-screenshots.sh --one 01_home              # single capture now
+#
+# The names are the raw sources scripts/aso/generate-assets.py reads. Capture on the Amazon
+# debug build (no ads) in Dark theme, with the sample library from make-sample-library.py;
+# phone portrait for the library screens, landscape for the player.
 #   scripts/aso/capture-screenshots.sh --demo-off                 # just restore the status bar
 set -euo pipefail
 
@@ -36,7 +40,8 @@ adbx() { if [[ -n "$SERIAL" ]]; then "$ADB" -s "$SERIAL" "$@"; else "$ADB" "$@";
 
 # Pick the only device if no serial was given and exactly one is attached.
 if [[ -z "$SERIAL" ]]; then
-  mapfile -t DEVS < <("$ADB" devices | awk 'NR>1 && $2=="device"{print $1}')
+  DEVS=()   # (no mapfile: macOS ships bash 3.2)
+  while IFS= read -r d; do DEVS+=("$d"); done < <("$ADB" devices | awk 'NR>1 && $2=="device"{print $1}')
   if [[ ${#DEVS[@]} -eq 0 ]]; then echo "No device/emulator attached." >&2; exit 1; fi
   if [[ ${#DEVS[@]} -gt 1 ]]; then echo "Multiple devices; pass --serial. Found: ${DEVS[*]}" >&2; exit 1; fi
   SERIAL="${DEVS[0]}"
@@ -84,12 +89,12 @@ fi
 launch_home
 sleep 2
 SCREENS=(
-  "01_offline_video_player|Open a SAMPLE video in the player; tap once so the HUD/controls are visible."
-  "02_video_formats|Go to the Video tab (or a folder) showing a grid of sample clips."
-  "03_subtitles|Open the subtitle selection sheet (player ⋮ → Subtitles) OR a clip with subtitles on."
-  "04_continue_watching|Go Home; show the Continue Watching hero with real resume progress."
-  "05_playback_controls|In the player, open the options panel OR trigger a brightness/volume/speed HUD."
-  "06_video_folders|Open the folder browser showing sample folders."
+  "01_home|Home (portrait): VixPlay logo, Continue Watching and Your Shows; wait for the logo's paint-on to finish."
+  "02_show|Open a show from Your Shows (portrait): hero, Resume button, season header and episodes."
+  "03_skip_intro|Play an episode (landscape) and pause on its title card with the Skip intro pill showing."
+  "04_next_episode|Same show (landscape): seek into the end credits so Watch credits / Next episode shows."
+  "05_options|In the player (landscape), open the options panel (top-bar menu) past the title card."
+  "06_library|Video tab (portrait): the folder list with the sample folders."
 )
 echo
 echo "Guided capture — navigate on the device, then press Enter at each prompt."

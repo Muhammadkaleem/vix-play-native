@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """VixPlay — ASO promotional composition pipeline.
 
-Turns AUTHENTIC app screenshots (assets/store/raw/) into Google-Play-ready promo
-screenshots (1080x1920) + a feature graphic (1024x500), using the app's real brand:
-Inter font (res/font) and the indigo->violet tokens. It never invents UI — the device
-screenshot is the only visual content; we add a dark background, a headline/subtitle,
-and a subtle accent frame around the real screenshot.
+Turns AUTHENTIC app screenshots (--raw) into Google-Play-ready promo screenshots
+(1080x1920) + a 1024x500 feature graphic (also Amazon's promotional image), in the app's
+brand: Rubik, the indigo->violet tokens and the VixPlay logo (scripts/aso/brand.py). It never
+invents UI — the device screenshot is the only app content; we add a dark background, a
+headline/subtitle and an accent frame. Landscape (player) captures are stacked upright,
+several to an image, so they stay readable in the portrait frame.
 
 Usage:  python3 scripts/aso/generate-assets.py [--raw DIR] [--out DIR]
-Missing raw sources are skipped with a warning, so partial runs work before all six
-captures exist.
+Missing raw sources are skipped with a warning, so partial runs work.
 """
 from __future__ import annotations
-import argparse, os, sys
+import argparse, importlib.util, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-FONT_DIR = os.path.join(ROOT, "app", "src", "main", "res", "font")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brand  # noqa: E402  (scripts/aso/brand.py)
+
+ROOT = brand.ROOT
+APP_ICON = os.path.join(ROOT, "config-vix-play", "player-design-assets", "launcher-icon-v2", "playstore",
+                        "ic_launcher-web-512.png")
 
 # Brand tokens (from CLAUDE.md / theme/Color.kt)
 BRAND_START = (0x6D, 0x5B, 0xFF)   # indigo
@@ -29,20 +33,16 @@ MUTED       = (0xA0, 0xA3, 0xAD)   # subtitle
 PHONE = (1080, 1920)
 FEATURE = (1024, 500)
 
-# Six screens: (raw source, output, headline, subtitle)
+# (output name, raw sources, headline, subtitle). Raw captures come from the sample library
+# (scripts/aso/make-sample-library.py) on the Amazon debug build (no ads), Dark theme, phone
+# portrait for the library screens and landscape for the player.
 SCREENS = [
-    ("01_offline_video_player", "01_offline_video_player", "Watch videos offline", "Your favorite videos, anytime."),
-    ("02_video_formats",        "02_video_formats",        "Play your favorite formats", "MP4, MKV, WebM and more."),
-    ("03_subtitles",            "03_subtitles",            "Subtitles made simple", "Enjoy videos with subtitles."),
-    ("04_continue_watching",    "04_continue_watching",    "Pick up where you left off", "Resume your videos effortlessly."),
-    ("05_playback_controls",    "05_playback_controls",    "Control every moment", "Smart gestures. Effortless playback."),
-    ("06_video_folders",        "06_video_folders",        "All your videos, organized", "Find what you want to watch."),
+    ("01_home",    ["01_home"],          "Your shows, in order",       "Pick up the next episode in one tap."),
+    ("02_show",    ["02_show"],          "Every episode, tracked",     "Seasons, progress and what's next."),
+    ("03_player",  ["03_skip_intro", "04_next_episode", "05_options"],
+                                         "Made for binge-watching",    "Skip intros. Next episode at the credits."),
+    ("04_library", ["06_library"],       "All your videos, organized", "MP4, MKV, WebM and more."),
 ]
-
-
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    p = os.path.join(FONT_DIR, name)
-    return ImageFont.truetype(p, size) if os.path.exists(p) else ImageFont.load_default()
 
 
 def lerp(a, b, t):
@@ -114,14 +114,14 @@ def place_screenshot(canvas, shot, box, radius=40, border=4):
     canvas.alpha_composite(shot, (x, y))
 
 
-def build_phone(shot, headline, subtitle):
+def build_phone(shots, headline, subtitle):
     canvas = vgradient(PHONE, BG_TOP, BG_BOTTOM).convert("RGBA")
     accent_glow(canvas, PHONE[0] // 2, 120, 520, BRAND_START, alpha=70)
     d = ImageDraw.Draw(canvas)
     M = 72
     maxw = PHONE[0] - 2 * M
-    hf = font("inter_bold.ttf", 74)
-    sf = font("inter_medium.ttf", 38)
+    hf = brand.rubik("bold", 74)
+    sf = brand.rubik("medium", 38)
     y = 104
     for line in wrap(d, headline, hf, maxw)[:2]:
         d.text((M, y), line, font=hf, fill=CONTENT)
@@ -133,7 +133,15 @@ def build_phone(shot, headline, subtitle):
         _bar(110, 8), (M, y)
     )
     y += 40
-    place_screenshot(canvas, shot, (M, y, maxw, PHONE[1] - y - 80))
+    if len(shots) == 1:
+        place_screenshot(canvas, shots[0], (M, y, maxw, PHONE[1] - y - 80))
+    else:  # landscape player captures, stacked at nearly full width
+        sx, sw, gap = 40, PHONE[0] - 80, 36
+        sh = min(round(sw * shots[0].height / shots[0].width), (PHONE[1] - y - 60 - gap * (len(shots) - 1)) // len(shots))
+        y += max(0, (PHONE[1] - y - 60 - len(shots) * sh - gap * (len(shots) - 1)) // 2)
+        for s in shots:
+            place_screenshot(canvas, s, (sx, y, sw, sh), radius=28, border=4)
+            y += sh + gap
     return canvas.convert("RGB")
 
 
@@ -143,21 +151,50 @@ def _bar(w, h):
     return bar
 
 
-def build_feature(shot):
-    canvas = vgradient(FEATURE, (0x23, 0x1B, 0x3A), BG_BOTTOM).convert("RGBA")
-    accent_glow(canvas, 180, 120, 300, BRAND_START, alpha=90)
-    d = ImageDraw.Draw(canvas)
+def _scene():
+    """The aurora night from the sample library (scripts/aso/make-sample-library.py), so the
+    graphic uses the same original art as the screenshots."""
+    spec = importlib.util.spec_from_file_location("samplelib", os.path.join(os.path.dirname(__file__), "make-sample-library.py"))
+    lib = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lib)
+    return lib.north_scene(31, "night", aurora_on=True)
+
+
+def _app_icon(size):
+    icon = Image.open(APP_ICON).convert("RGBA").resize((size, size), Image.LANCZOS)
+    icon.putalpha(rounded_mask((size, size), int(size * 0.22)))
+    return icon
+
+
+def build_feature():
+    """1024x500: Google Play feature graphic and Amazon promotional image."""
+    W, H = FEATURE
+    bg = _scene().resize((W, round(W * 1080 / 1920)), Image.LANCZOS)
+    top = (bg.height - H) // 2
+    canvas = bg.crop((0, top, W, top + H)).convert("RGBA")
+    # Darken the left so the logo and text stay readable over the sky.
+    shade = Image.new("L", (W, 1))
+    for x in range(W):
+        shade.putpixel((x, 0), round(240 * max(0.0, 1 - x / (W * 0.74)) ** 1.1))
+    canvas.paste(Image.new("RGBA", (W, H), BG_BOTTOM + (255,)), (0, 0), shade.resize((W, H)))
     M = 56
-    # wordmark: "Vix" white + "Play" accent-ish
-    wf = font("inter_bold.ttf", 76)
-    d.text((M, 70), "Vix", font=wf, fill=CONTENT)
-    vw = d.textlength("Vix", font=wf)
-    d.text((M + vw, 70), "Play", font=wf, fill=BRAND_END)
-    d.text((M, 182), "YOUR VIDEOS. YOUR WAY.", font=font("inter_bold.ttf", 46), fill=CONTENT)
-    d.text((M, 250), "Offline Video Player for Android", font=font("inter_medium.ttf", 28), fill=MUTED)
-    canvas.alpha_composite(_bar(120, 7), (M, 316))
-    if shot is not None:
-        place_screenshot(canvas, shot, (FEATURE[0] - 300, 40, 240, FEATURE[1] - 80), radius=28, border=3)
+    canvas.alpha_composite(_app_icon(88), (M, 52))
+    mark = brand.logo(104)
+    canvas.alpha_composite(mark, (M - 4, 162))
+    d = ImageDraw.Draw(canvas)
+    y = 162 + mark.height + 22
+    d.text((M, y), "Your videos. Your shows, in order.", font=brand.rubik("medium", 30), fill=(0xD9, 0xD3, 0xFF))
+    y += 62
+    cf = brand.rubik("regular", 19)
+    x = M
+    for label in ("Skip Intro", "Subtitles", "Picture-in-Picture", "Offline"):
+        w = round(d.textlength(label, font=cf)) + 28
+        pill = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        ImageDraw.Draw(pill).rounded_rectangle([x, y, x + w, y + 36], 18, fill=(255, 255, 255, 30),
+                                               outline=(255, 255, 255, 70), width=1)
+        canvas.alpha_composite(pill)
+        d.text((x + 14, y + 7), label, font=cf, fill=CONTENT)
+        x += w + 10
     return canvas.convert("RGB")
 
 
@@ -168,27 +205,21 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     made = 0
-    first_shot = None
-    for src, out, head, sub in SCREENS:
-        p = os.path.join(a.raw, src + ".png")
-        if not os.path.exists(p):
-            print(f"  skip {out}: missing raw/{src}.png"); continue
-        shot = Image.open(p).convert("RGB")
-        if first_shot is None:
-            first_shot = shot
-        img = build_phone(shot, head, sub)
+    for out, srcs, head, sub in SCREENS:
+        paths = [os.path.join(a.raw, src + ".png") for src in srcs]
+        missing = [p for p in paths if not os.path.exists(p)]
+        if missing:
+            print(f"  skip {out}: missing {', '.join(os.path.basename(p) for p in missing)}"); continue
+        img = build_phone([Image.open(p).convert("RGB") for p in paths], head, sub)
         dst = os.path.join(a.out, out + ".png")
         img.save(dst, "PNG", optimize=True)
         print(f"  wrote final/{out}.png  {img.size[0]}x{img.size[1]}")
         made += 1
-    # feature graphic (uses screen 01 if present)
-    fg_src = os.path.join(a.raw, "01_offline_video_player.png")
-    fg_shot = Image.open(fg_src).convert("RGB") if os.path.exists(fg_src) else first_shot
-    fg = build_feature(fg_shot)
-    fg.save(os.path.join(a.out, "feature_graphic.png"), "PNG", optimize=True)
-    print(f"  wrote final/feature_graphic.png  {fg.size[0]}x{fg.size[1]}")
-    print(f"Done: {made}/6 screenshots + feature graphic. Out: {a.out}")
-    if made < 6:
+    fg = build_feature()
+    fg.save(os.path.join(a.out, "feature_graphic_1024x500.png"), "PNG", optimize=True)
+    print(f"  wrote feature_graphic_1024x500.png  {fg.size[0]}x{fg.size[1]}")
+    print(f"Done: {made}/{len(SCREENS)} screenshots + feature graphic. Out: {a.out}")
+    if made < len(SCREENS):
         print("  (run the capture script to produce the remaining raw screenshots)")
 
 

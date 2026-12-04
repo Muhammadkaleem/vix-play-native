@@ -14,15 +14,13 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAX_BYTES = 8 * 1024 * 1024  # Play screenshot cap
 
-# (filename, expected_w, expected_h)
+# (filename, expected_w, expected_h) — what scripts/aso/generate-assets.py writes.
 EXPECTED = [
-    ("01_offline_video_player.png", 1080, 1920),
-    ("02_video_formats.png",        1080, 1920),
-    ("03_subtitles.png",            1080, 1920),
-    ("04_continue_watching.png",    1080, 1920),
-    ("05_playback_controls.png",    1080, 1920),
-    ("06_video_folders.png",        1080, 1920),
-    ("feature_graphic.png",         1024, 500),
+    ("01_home.png",                  1080, 1920),
+    ("02_show.png",                  1080, 1920),
+    ("03_player.png",                1080, 1920),
+    ("04_library.png",               1080, 1920),
+    ("feature_graphic_1024x500.png", 1024, 500),
 ]
 
 

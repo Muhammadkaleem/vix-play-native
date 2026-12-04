@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-FONT_BOLD = os.path.join(ROOT, "app", "src", "main", "res", "font", "inter_bold.ttf")
+FONT_BOLD = os.path.join(ROOT, "app", "src", "main", "res", "font", "rubik_bold.ttf")
 W, H = 1920, 1080
 RATE = 16000  # audio sample rate
 

@@ -5,8 +5,8 @@ Draws the two Fire TV images the Amazon listing requires, from the launcher-icon
 source (config-vix-play/player-design-assets/launcher-icon-v2/source/orbit-square.svg),
 redrawn here in PIL so no SVG renderer is needed:
 
-  firetv_icon_1280x720.png        App icon: Orbit mark + "VixPlay" wordmark (same layout as
-                                  the in-app TV banner, res/drawable-xhdpi/tv_banner.png)
+  firetv_icon_1280x720.png        App icon: Orbit mark + the VixPlay logo (Kaushan Script in
+                                  the brand gradient, as the app draws it; scripts/aso/brand.py)
   firetv_background_1920x1080.png Background: brand glow + a faint Orbit ring, no text
 
 Both are RGB (Amazon rejects transparency for Fire TV assets).
@@ -17,10 +17,12 @@ Usage:  python3 scripts/aso/make-firetv-assets.py [OUT_DIR]
 from __future__ import annotations
 import math, os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brand  # noqa: E402  (scripts/aso/brand.py)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-FONT = os.path.join(ROOT, "app", "src", "main", "res", "font", "inter_bold.ttf")
 DEFAULT_OUT = os.path.join(ROOT, "config-vix-play", "player-design-assets", "store", "amazon")
 
 # Tokens from the Orbit SVG / ui/theme/Color.kt
@@ -107,15 +109,13 @@ def firetv_icon() -> Image.Image:
     # Centre the *visible* lockup (the mark's square has wide empty margins).
     mark = orbit_mark(600)
     mark = mark.crop(mark.getbbox())
-    font = ImageFont.truetype(FONT, 168)
-    text = "VixPlay"
-    tl, tt, tr, tb = font.getbbox(text)
-    gap = 56
-    total = mark.width + gap + (tr - tl)
+    word = brand.logo(200)
+    gap = 52
+    total = mark.width + gap + word.width
     x = round((W - total) / 2)
     canvas.alpha_composite(mark, (x, (H - mark.height) // 2))
-    ty = (H - (tb - tt)) // 2 - tt
-    ImageDraw.Draw(canvas).text((x + mark.width + gap - tl, ty), text, font=font, fill=WHITE)
+    # The script's y tail hangs below the line; centre on the letters' body, not the tail.
+    canvas.alpha_composite(word, (x + mark.width + gap, (H - word.height) // 2 + round(word.height * 0.06)))
     return dither(canvas)
 
 

@@ -1,52 +1,51 @@
-# VixPlay — ASO Screenshot Generation Report
+# VixPlay — Store Screenshot Generation
 
-## Status
+Last regenerated **2026-12-04** for the brush-lettered VixPlay logo (Kaushan Script) and the
+Rubik UI font. The previous set (October, Inter, a Google test banner on Home) is retired.
 
-| Phase | Deliverable | State |
+## Current set
+
+| Asset | Size | Where |
 |---|---|---|
-| 1 | `docs/aso/APP_SCREEN_AUDIT.md` | ✅ Done — production-readiness audit; all 6 ASO screens map to production-ready surfaces. |
-| 2/6 | `scripts/aso/capture-screenshots.sh` | ✅ Done — demo-mode status-bar normalization (09:41, full signal, no notifications) + operator-guided capture into `assets/store/raw/`. |
-| 4/5 | `scripts/aso/generate-assets.py` | ✅ Done & **pipeline-tested** — composes authentic screenshots → 6× `1080×1920` promos + `1024×500` feature graphic, using the app's Inter font + indigo→violet brand tokens. |
-| 7 | `scripts/aso/validate-assets.py` | ✅ Done & **tested** — enforces exact dims, 9:16 aspect, PNG, <8 MB; non-zero exit on failure. |
-| 3 | Authentic captures (`assets/store/raw/*.png`) | ⛔ **Blocked on a decision** — see below. |
-| 5/9 | Final promos + feature graphic + ZIP (`assets/store/final/`) | ⛔ Waits on the authentic captures. |
+| `01_home.png` · "Your shows, in order" | 1080×1920 | Play phone screenshots; Amazon tablet screenshots |
+| `02_show.png` · "Every episode, tracked" | 1080×1920 | 〃 |
+| `03_player.png` · "Made for binge-watching" (Skip intro, Next episode, options panel) | 1080×1920 | 〃 |
+| `04_library.png` · "All your videos, organized" | 1080×1920 | 〃 |
+| `feature_graphic_1024x500.png` | 1024×500 | Play feature graphic; Amazon promotional image (`config-vix-play/player-design-assets/store/amazon/promotional_1024x500.png`) |
+| `firetv_screenshot_0{1..6}_*.png` | 1920×1080 | Amazon Fire TV screenshots |
+| `firetv_icon_1280x720.png`, `firetv_background_1920x1080.png` | | Amazon Fire TV icon / background (`config-vix-play/player-design-assets/store/amazon/`) |
 
-**Pipeline self-test (scratchpad, not published):** fed 6 placeholder images through
-`generate-assets.py` → 6 `1080×1920` + 1 `1024×500` PNGs; `validate-assets.py` → all 7 pass.
-The composition (dark gradient, Inter headline, accent frame around the real screenshot)
-is confirmed working end-to-end.
+The finished screenshots are kept **out of the repo**: `~/Desktop/VixPlay Play Store Assets/`
+(Play set + `raw/`) and `~/Desktop/VixPlay Amazon Assets/` (Fire TV set, promo image,
+`tablet-screenshots/`). The raw phone captures they're built from are in `assets/store/raw/`.
 
-## ⛔ The block: capture source (privacy)
+## Content
 
-The only connected device (`R5CX33WER1P`) holds the **owner's personal video library**.
-The library / folders / Continue-Watching screens render that content directly, so
-capturing them would put **personal media into a public Play Store listing** — which the
-brief forbids and which is effectively irreversible once published.
+All app content comes from the made-up sample library (`scripts/aso/make-sample-library.py`:
+drawn landscapes, synth music, three "shows" and a Nature folder), never a personal library.
+Captured on the **Amazon debug build** (no ads, no Pro card), **Dark theme**, status bar in demo
+mode (9:41). Phone: Pixel 10 Pro emulator, portrait for the library screens and landscape for
+the player. TV: Android TV 1080p emulator, driven with the remote.
 
-**Two safe ways forward (owner's choice):**
-1. **Seed safe sample media** — place a handful of original/CC0 clips (+ an `.srt`) into a
-   clean folder (or a fresh emulator) and capture the six screens from those. Clean,
-   publishable, brand-representative.
-2. **Owner hand-picks** which specific non-personal clips may appear, and we capture only those.
-
-Either way the pipeline is one command each:
+## Pipeline
 
 ```bash
-scripts/aso/capture-screenshots.sh            # guided capture → assets/store/raw/
-python3 scripts/aso/generate-assets.py        # raw → assets/store/final/ (6 promos + feature graphic)
-python3 scripts/aso/validate-assets.py        # gate dims / aspect / size
+bash scripts/aso/capture-screenshots.sh --serial <id>  # guided capture -> assets/store/raw/
+python3 scripts/aso/generate-assets.py                  # raw -> assets/store/final/ (4 promos + feature graphic)
+python3 scripts/aso/validate-assets.py                  # dims, 9:16, PNG, < 8 MB
+python3 scripts/aso/make-firetv-assets.py               # Fire TV icon + background
 ```
 
-## Formats-copy caveat (carried from the audit)
-Screenshot 02's suggested "AVI" is **not guaranteed** without the (not-yet-built) FFmpeg
-extension. Default copy uses **"MP4, MKV, WebM and more."** Change to include AVI only after
-confirming an `.avi` plays on a device.
+- `scripts/aso/brand.py` holds the fonts (Rubik) and draws the logo as the app does: "VixPlay"
+  in Kaushan Script, filled indigo -> violet -> magenta (the first half of `WordmarkSpectrum`).
+- Play limits a screenshot's long side to twice its short side, so the 1280×2856 phone
+  captures can't be uploaded as they are; the composer frames them in 1080×1920.
+- The player is landscape, so `03_player` stacks three upright player shots rather than
+  rotating one.
+- Fire TV screenshots are screencaps saved as RGB (Amazon rejects transparency); they need no
+  composing.
 
-## Follow-ups (not blocking)
-- **Compose-test capture route** (`app/src/androidTest/.../aso/*ScreenshotTest.kt`): needs
-  `Modifier.testTag(...)` added to the target composables for stable, coordinate-free
-  navigation. The shell script (operator-guided) is the reliable path until those tags exist.
-- `SCREENSHOT_COMPARISON.md` (Phase 8): only the **launcher icon** exists as a prior store
-  asset (`config-vix-play/player-design-assets/launcher-icon*/playstore/`); there are **no
-  prior Play Store screenshots** in the repo to compare against, so the comparison will be
-  "baseline: none" once the new set is produced.
+## Gaps
+- The TV launcher banner inside the app (`res/drawable-xhdpi/tv_banner.png`) still has the old
+  wordmark; changing it needs a new build.
+- Formats copy says "MP4, MKV, WebM and more." AVI isn't promised (no software video decoder).
