@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -42,8 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -223,14 +230,18 @@ private fun EndedAction(
     }
 }
 
+/** With no touch for this long, the lock prompt fades away (the player stays locked). */
+private const val LOCK_PROMPT_HIDE_AFTER_MS = 2_500L
+
 /**
- * Gesture-lock state, three phases:
- *  - **Locked (just locked):** a centred "Screen locked · Swipe up to unlock" prompt appears,
- *    then fades after a few seconds leaving a clean video view.
- *  - **Resting:** only a subtle lock indicator on the right edge remains.
- *  - **Tapped:** tapping the locked screen re-reveals the prompt (which fades again).
- * A decisive swipe up unlocks. The overlay swallows all single-finger touches so the video
- * surface owns nothing (player gestures are already disabled while locked).
+ * The locked player's surface. Locking itself is PlayerScreen's `locked`; this only decides
+ * whether the "Swipe up to unlock" prompt (with its lock badge) is on screen:
+ *  - shown when the screen locks, and again whenever a finger touches it;
+ *  - kept while a finger is down, then faded out after [LOCK_PROMPT_HIDE_AFTER_MS], leaving
+ *    a clean video — nothing stays on screen while locked.
+ * Hiding the prompt never unlocks. A decisive swipe up unlocks, whether or not the prompt is
+ * showing. The overlay takes every touch, so nothing reaches the video or controls beneath it
+ * (player gestures are off while locked too).
  */
 @Composable
 fun LockOverlay(
@@ -238,44 +249,57 @@ fun LockOverlay(
     modifier: Modifier = Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    var promptKey by remember { mutableIntStateOf(0) }
     var showPrompt by remember { mutableStateOf(true) }
-    // Each reveal (lock, tap, drag start) restarts the fade-out timer (kept short).
-    LaunchedEffect(promptKey) {
+    // Bumped by each touch; restarting the effect cancels the previous countdown, so there is
+    // only ever one timer.
+    var revealKey by remember { mutableIntStateOf(0) }
+    var touching by remember { mutableStateOf(false) }
+    LaunchedEffect(revealKey, touching) {
         showPrompt = true
-        delay(4600)
-        showPrompt = false
+        if (!touching) {
+            delay(LOCK_PROMPT_HIDE_AFTER_MS)
+            showPrompt = false
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            // Tap re-reveals the prompt; a decisive swipe up unlocks. Nothing reaches the video.
-            .pointerInput(Unit) { detectTapGestures { promptKey++ } }
+            .semantics {
+                contentDescription = "Screen locked. Swipe up to unlock."
+                customActions = listOf(CustomAccessibilityAction("Unlock") { onUnlock(); true })
+            }
+            // Any touch brings the prompt back and holds it while the finger is down. Watched in
+            // the Final pass and never consumed, so the unlock swipe below sees everything; a
+            // cancelled gesture arrives as the pointer going up, which ends the hold too.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    touching = true
+                    revealKey++
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        touching = false
+                    }
+                }
+            }
+            // A decisive swipe up unlocks.
             .pointerInput(Unit) {
                 var total = 0f
                 val threshold = 90.dp.toPx()
                 detectVerticalDragGestures(
-                    onDragStart = { total = 0f; promptKey++ },
+                    onDragStart = { total = 0f },
                     onDragEnd = { if (total <= -threshold) onUnlock() },
                 ) { _, dy -> total += dy }
             },
     ) {
-        // Resting indicator (right edge) — visible only once the prompt has faded.
-        AnimatedVisibility(
-            visible = !showPrompt,
-            enter = fadeIn(tween(240)),
-            exit = fadeOut(tween(180)),
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
-        ) {
-            LockEdgeIndicator(accent)
-        }
-
-        // Active prompt (bottom) — shown on lock and on each tap, fades after a few seconds.
         AnimatedVisibility(
             visible = showPrompt,
             enter = fadeIn(tween(200)) + scaleIn(tween(240), initialScale = 0.85f),
-            exit = fadeOut(tween(260)) + scaleOut(tween(260), targetScale = 0.9f),
+            exit = fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 0.9f),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -322,30 +346,5 @@ private fun UnlockPrompt(accent: Color) {
             tint = accent,
             modifier = Modifier.size(20.dp).rotate(180f).offset(y = dy.dp),
         )
-    }
-}
-
-@Composable
-private fun LockEdgeIndicator(accent: Color) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(ScrimStrong)
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_chevron_down),
-            contentDescription = null,
-            tint = OnScrim.copy(alpha = 0.7f),
-            modifier = Modifier.size(18.dp).rotate(180f),
-        )
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier.size(34.dp).clip(CircleShape).background(accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_lock), "Locked", tint = OnScrim, modifier = Modifier.size(18.dp))
-        }
     }
 }
