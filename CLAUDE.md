@@ -128,7 +128,7 @@ Not in the build yet: Play Billing, OkHttp, Cling/jUPnP (DLNA), Room FTS4 (searc
 
 ## Design system
 
-Brand: Orbit mark, indigo→violet (`#6D5BFF → #B24BFF`), dark bg `#121316`, AMOLED `#000000`. Fonts (in `res/font/`, defined in `ui/theme/Type.kt`): **Rubik** for UI (replaced Inter 2026-12-03; every Material style is set, so nothing falls back to Roboto), **JetBrains Mono** for timecodes, **Kaushan Script** (`LogoScript`) only for the VixPlay logo (`ui/common/VixPlayWordmark.kt`: splash, Home, Video tab).
+Brand: Orbit mark, indigo→violet (`#6D5BFF → #B24BFF`), dark bg `#121316`, AMOLED `#000000`. Fonts (in `res/font/`, defined in `ui/theme/Type.kt`): **Rubik** for UI (replaced Inter 2026-12-03; every Material style is set, so nothing falls back to Roboto; the few plain Android Views — the Play build's native ad card — set Rubik themselves), **JetBrains Mono** for timecodes, **Kaushan Script** (`LogoScript`) only for the VixPlay logo (`ui/common/VixPlayWordmark.kt`: splash, Home, Video tab).
 
 Source assets in `config-vix-play/player-design-assets/` (icons as SVG → VectorDrawables tinted at runtime; launcher icons; original colour/type specs). The launcher icon in use is `launcher-icon-v2`.
 
@@ -146,6 +146,15 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 ## Design implementation progress
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
+
+### 2026-12-07 — Rubik font review: the last two places not in Rubik — DONE, **recovery code checked on the Pixel 10 Pro phone emulator (API 36.1, Play debug) in Light and Dark; the ad card change is built and compiled but not seen on screen (Google's test native ad failed to load twice: "Incorrect native ad response", error 0). 184 unit tests pass on each flavour; `assemblePlayDebug` / `assembleAmazonDebug` OK.**
+- **User request:** Rubik everywhere in the UI with the right weights, no stray font overrides, sizes and spacing unchanged.
+- **Audit:** `PlayerTypography` already sets all 15 Material styles to Rubik (2026-12-03), and every Compose text reads them. Only the four shipped weights (Regular/Medium/SemiBold/Bold) are used anywhere; no italics; no `BasicText`/`BasicTextField`, `SpanStyle` or `LocalTextStyle` overrides; Media3's own controller is off (`useController = false`). Two misses:
+  - **Native ad card** (`src/play/.../ads/AdNativeCard.kt`): built from Android `TextView`s and a `Button`, which don't see the Compose theme, so it was in Roboto. Now `ResourcesCompat.getFont` per view: "Ad" badge and button Medium (like `labelSmall` / Material buttons), headline SemiBold (like the title styles), body Regular. Sizes unchanged.
+  - **Private Folder recovery code** used `FontFamily.Monospace`. Now Rubik at the same size, Medium weight (it's the thing to copy down). The code's alphabet already has no 0/O/1/I, so it doesn't need a monospace font to stay unambiguous.
+- **Kept on purpose:** JetBrains Mono for timecodes (`TimecodeStyle`), Kaushan Script for the logo, the subtitle typeface the user picks (Default/Sans/Serif/Mono) in the subtitle style preview and on `SubtitleView`. Not ours to style: banner and full-screen ad creatives (AdMob's web view), toasts, notifications and system dialogs (system font).
+- **Checked on the emulator:** the recovery code (Light and Dark, set up with a throwaway PIN; the test vault's `private_vault.preferences_pb` was deleted afterwards, so the emulator has no private folder again), the Video tab's sort menu and History's clear-history dialog (Light) are all Rubik with nothing clipped. Theme set back to Dark and the Amazon debug build reinstalled afterwards.
+- **Not verified:** the ad card on screen (see above), a real device, scripts Rubik doesn't cover (Android falls back per character, as noted on 2026-12-03).
 
 ### 2026-12-07 — Lock screen: the unlock prompt hides itself — DONE, **checked on the Pixel 10 Pro phone emulator (API 36.1, Amazon debug) in landscape and portrait with adb touches and timed screenshots. 184 unit tests pass on each flavour; `assemblePlayDebug` / `assembleAmazonDebug` OK. Not run on a real device or on TV.**
 - **User request:** on lock, show the lock icon, hide it after 2–3 s, show it again on a tap; the player stays locked while it's hidden.

@@ -41,9 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -175,7 +175,9 @@ private fun RecoveryCode(code: String, onDone: () -> Unit) {
         Text(
             text = code,
             style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
+            // Rubik like the rest of the app; the code's alphabet has no 0/O/1/I, so it needs no
+            // monospace to stay unambiguous. Medium: it's the one thing to copy down here.
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))

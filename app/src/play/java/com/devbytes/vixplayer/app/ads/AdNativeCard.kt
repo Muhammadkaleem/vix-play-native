@@ -16,7 +16,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.devbytes.vixplayer.app.R
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
@@ -67,6 +69,10 @@ private fun buildNativeAdView(ctx: Context, colors: AdColors): NativeAdView {
     val d = ctx.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt()
 
+    // Plain Views don't see the Compose typography, so the card sets Rubik itself, in the
+    // weights the Compose styles use: labels and buttons Medium, titles SemiBold, body Regular.
+    fun rubik(font: Int) = ResourcesCompat.getFont(ctx, font)
+
     val adView = NativeAdView(ctx)
 
     val root = LinearLayout(ctx).apply {
@@ -85,6 +91,7 @@ private fun buildNativeAdView(ctx: Context, colors: AdColors): NativeAdView {
     }
     val badge = TextView(ctx).apply {
         text = "Ad"
+        typeface = rubik(R.font.rubik_medium)
         setTextColor(colors.onPrimary)
         textSize = 10f
         setPadding(dp(6), dp(1), dp(6), dp(1))
@@ -94,6 +101,7 @@ private fun buildNativeAdView(ctx: Context, colors: AdColors): NativeAdView {
         }
     }
     val headline = TextView(ctx).apply {
+        typeface = rubik(R.font.rubik_semibold)
         setTextColor(colors.onSurface)
         textSize = 15f
         maxLines = 1
@@ -107,6 +115,7 @@ private fun buildNativeAdView(ctx: Context, colors: AdColors): NativeAdView {
     }
 
     val body = TextView(ctx).apply {
+        typeface = rubik(R.font.rubik_regular)
         setTextColor(colors.onSurfaceVariant)
         textSize = 13f
         maxLines = 2
@@ -114,6 +123,7 @@ private fun buildNativeAdView(ctx: Context, colors: AdColors): NativeAdView {
     }
 
     val cta = Button(ctx).apply {
+        typeface = rubik(R.font.rubik_medium)
         setTextColor(colors.onPrimary)
         isAllCaps = false
         background = GradientDrawable().apply {
