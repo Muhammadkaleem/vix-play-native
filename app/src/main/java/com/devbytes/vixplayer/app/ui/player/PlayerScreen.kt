@@ -27,6 +27,7 @@ import android.provider.Settings
 import android.util.Rational
 import android.view.PixelCopy
 import android.view.SurfaceView
+import android.view.WindowManager
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
@@ -71,6 +72,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -218,11 +220,15 @@ fun PlayerScreen(
     var volumeLevel by remember {
         mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat())
     }
-    var brightness by remember {
-        mutableFloatStateOf(
-            activity?.window?.attributes?.screenBrightness?.takeIf { it in 0f..1f }
-                ?: (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f)
-        )
+    // The brightness a swipe set for this player; null until the first one, when the screen
+    // follows the system setting. Saveable, so a trip to the equalizer and back keeps it. It is
+    // only on the window while the player is (see the brightness DisposableEffect below).
+    var playerBrightness by rememberSaveable { mutableStateOf<Float?>(null) }
+    var brightness by remember { mutableFloatStateOf(playerBrightness ?: systemBrightness(context)) }
+    fun applyBrightness(value: Float) {
+        brightness = value
+        playerBrightness = value
+        activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = value } }
     }
     // Transient drag HUD (brightness/volume) — orthogonal to controlsVisible.
     var hudKind by remember { mutableStateOf<GestureHudKind?>(null) }
@@ -708,6 +714,23 @@ fun PlayerScreen(
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    // Swipe brightness belongs to the player: put back on the window when the player shows again
+    // (back from the equalizer, say) and taken off when it leaves, so the rest of the app is at
+    // the system brightness. Only this player's own value is removed — if another player is
+    // already showing with its own brightness, that one stays.
+    DisposableEffect(activity) {
+        val window = activity?.window
+        playerBrightness?.let { b -> window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = b } } }
+        onDispose {
+            val mine = playerBrightness
+            if (window != null && mine != null && window.attributes.screenBrightness == mine) {
+                window.attributes = window.attributes.also {
+                    it.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                }
+            }
         }
     }
 
@@ -1534,7 +1557,17 @@ fun PlayerScreen(
                         }
                     }
                     is GestureEvent.VerticalDrag -> {
-                        if (dragOrigin == null) dragOrigin = volumeLevel to brightness
+                        if (dragOrigin == null) {
+                            // A new drag starts from the real levels. The volume keys, another
+                            // app or a new audio output may have changed the volume since the
+                            // last drag (the fraction is kept when they still agree, so slow
+                            // drags don't lose ground). Until a drag sets this player's own
+                            // brightness, the screen follows the system setting.
+                            val systemVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            if (systemVolume != volumeLevel.roundToInt()) volumeLevel = systemVolume.toFloat()
+                            if (playerBrightness == null) brightness = systemBrightness(context)
+                            dragOrigin = volumeLevel to brightness
+                        }
                         when (bindings.dragFor(event.side)) {
                             DragAction.VOLUME -> {
                                 volumeLevel = (volumeLevel + event.deltaFraction * maxVolume)
@@ -1546,10 +1579,7 @@ fun PlayerScreen(
                                 hudFraction = volumeLevel / maxVolume
                             }
                             DragAction.BRIGHTNESS -> {
-                                brightness = (brightness + event.deltaFraction).coerceIn(0.01f, 1f)
-                                activity?.window?.let { w ->
-                                    w.attributes = w.attributes.also { it.screenBrightness = brightness }
-                                }
+                                applyBrightness((brightness + event.deltaFraction).coerceIn(0.01f, 1f))
                                 hudKind = GestureHudKind.BRIGHTNESS
                                 hudFraction = brightness
                             }
@@ -1629,12 +1659,7 @@ fun PlayerScreen(
                                     AudioManager.STREAM_MUSIC, volume.roundToInt(), 0,
                                 )
                             }
-                            if (bright != brightness) {
-                                brightness = bright
-                                activity?.window?.let { w ->
-                                    w.attributes = w.attributes.also { it.screenBrightness = bright }
-                                }
-                            }
+                            if (bright != brightness) applyBrightness(bright)
                         }
                         dragOrigin = null
                         hudKind = null
@@ -2343,3 +2368,8 @@ private fun Tracks.hasSsaSubtitles(): Boolean = groups.any { group ->
         format.sampleMimeType == MimeTypes.TEXT_SSA || format.codecs == MimeTypes.TEXT_SSA
     }
 }
+
+/** The system brightness setting (0–255) as a window brightness, 0.01–1. */
+private fun systemBrightness(context: Context): Float =
+    (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f)
+        .coerceIn(0.01f, 1f)
