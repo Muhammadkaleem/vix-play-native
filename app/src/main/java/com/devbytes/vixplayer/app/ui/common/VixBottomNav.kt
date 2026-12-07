@@ -81,10 +81,11 @@ private val BarSideMargin = 12.dp
 private val BarInnerPadding = 5.dp
 private val CapsuleInset = 2.dp
 /**
- * Pill opacity: low enough for content to show through, high enough for labels to read. Light
- * surfaces need more: dark text behind a light pill competes with the tab labels.
+ * Pill opacity: content behind shows only faintly, so it never competes with the tab labels.
+ * Light surfaces need a little more: dark text behind a light pill shows through more. Dark was
+ * 0.78 until 2026-12-07, when bright thumbnails scrolling behind it read too strongly.
  */
-private const val BAR_ALPHA_DARK = 0.78f
+private const val BAR_ALPHA_DARK = 0.92f
 private const val BAR_ALPHA_LIGHT = 0.95f
 
 // ── Motion ───────────────────────────────────────────────────────────────────
