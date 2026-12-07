@@ -113,8 +113,9 @@ fun GestureRemapScreen(
 
             SectionHeader("Always on")
             Hint(
-                "Horizontal swipe scrubs the timeline, long-press holds fast-forward, " +
-                    "and pinch zooms the video. These can't be remapped.",
+                "Horizontal swipe scrubs the timeline, and pinch zooms the video. Hold the " +
+                    "video to play at 2×, slide left or right to change the speed, and let go " +
+                    "to return to normal. These can't be remapped.",
             )
         }
     }

@@ -61,13 +61,6 @@ import kotlin.math.abs
 /** The selectable playback-speed presets shown as dots on the inline pill. */
 val SPEED_PRESETS: List<Float> = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 4.0f)
 
-/**
- * How many preset steps a full screen-width horizontal speed-slide spans. Higher = more
- * sensitive (shorter drag to switch dots). At 15, the whole 6-preset range is covered by
- * dragging ~1/3 of the screen width, and one dot is ~7% of the width.
- */
-const val SPEED_DRAG_STEPS_PER_WIDTH = 15f
-
 /** "1×" / "1.5×" — trailing-zero-trimmed, suffixed with the multiplier glyph. */
 fun formatSpeed(speed: Float): String {
     val s = if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()
@@ -99,8 +92,8 @@ fun SpeedControlPill(
         if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) 0.65f
         else 0.45f
 
-    // Restart the idle-dismiss timer on open, on each dot tap, and on every speed change
-    // (so a gesture slide driving currentSpeed keeps the pill open while the finger moves).
+    // Restart the idle-dismiss timer on open, on each dot tap or drag, and on every speed
+    // change.
     var interactionKey by remember { mutableIntStateOf(0) }
     LaunchedEffect(visible, interactionKey, currentSpeed) {
         if (visible) {
@@ -162,42 +155,64 @@ private fun PillBody(
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        SpeedDotTrack(
+            speeds = SPEED_PRESETS,
+            selected = currentSpeed,
+            modifier = Modifier.fillMaxWidth(),
+            // One gesture handler owns both tap and drag-scrub across the dots.
+            dotsModifier = Modifier
+                .onSizeChanged { rowWidthPx = it.width.coerceAtLeast(1) }
+                .pointerInput(rowWidthPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        fun pickAt(x: Float) {
+                            val idx = ((x / rowWidthPx) * SPEED_PRESETS.size).toInt()
+                                .coerceIn(0, SPEED_PRESETS.lastIndex)
+                            onSelect(SPEED_PRESETS[idx])
+                        }
+                        pickAt(down.position.x)
+                        down.consume()
+                        drag(down.id) { change -> pickAt(change.position.x); change.consume() }
+                    }
+                },
+        )
+    }
+}
+
+/**
+ * The speed scale: one dot per speed on a track line (cool = slow, warm = fast), the label
+ * under each dot, and [selected] drawn as a ring. Shared by the speed picker above and the
+ * long-press booster ([SpeedBoostHud]), so the two read as one control. [dotsModifier] goes on
+ * the row of dots — the picker hangs its tap/drag handler there.
+ */
+@Composable
+internal fun SpeedDotTrack(
+    speeds: List<Float>,
+    selected: Float,
+    modifier: Modifier = Modifier,
+    dotsModifier: Modifier = Modifier,
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
             // Track line joining the dots, behind them. A gradient of the dot colours so each
-            // dot meets the line in its own colour; spans first→last dot centre (each dot sits
-            // in a 1/6 cell centred at (i+0.5)/6, so the span is 1/12..11/12 = 10/12) so the
-            // line never overflows the edge dots.
+            // dot meets the line in its own colour; it spans first→last dot centre (each dot
+            // sits in a 1/n cell centred at (i+0.5)/n, so the span is (n-1)/n) so the line
+            // never overflows the edge dots.
             Box(
                 Modifier
-                    .fillMaxWidth(10f / 12f)
+                    .fillMaxWidth((speeds.size - 1f) / speeds.size)
                     .height(3.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(SPEED_PRESETS.map { SpeedScale.colorFor(it) })),
+                    .background(Brush.horizontalGradient(speeds.map { SpeedScale.colorFor(it) })),
             )
-            // Dots — one gesture handler owns both tap and drag-scrub.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { rowWidthPx = it.width.coerceAtLeast(1) }
-                    .pointerInput(rowWidthPx) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            fun pickAt(x: Float) {
-                                val idx = ((x / rowWidthPx) * SPEED_PRESETS.size).toInt()
-                                    .coerceIn(0, SPEED_PRESETS.lastIndex)
-                                onSelect(SPEED_PRESETS[idx])
-                            }
-                            pickAt(down.position.x)
-                            down.consume()
-                            drag(down.id) { change -> pickAt(change.position.x); change.consume() }
-                        }
-                    },
+                modifier = Modifier.fillMaxWidth().then(dotsModifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SPEED_PRESETS.forEach { preset ->
+                speeds.forEach { speed ->
                     DotCell(
-                        preset = preset,
-                        selected = abs(preset - currentSpeed) < 0.001f,
+                        preset = speed,
+                        selected = abs(speed - selected) < 0.001f,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -206,16 +221,16 @@ private fun PillBody(
 
         Spacer(Modifier.height(10.dp))
 
-        // Numbers under each dot (kept as-is); the active dot also shows its value inside.
+        // Numbers under each dot.
         Row(Modifier.fillMaxWidth()) {
-            SPEED_PRESETS.forEach { preset ->
-                val selected = abs(preset - currentSpeed) < 0.001f
+            speeds.forEach { speed ->
+                val isSelected = abs(speed - selected) < 0.001f
                 Text(
-                    text = formatSpeed(preset),
+                    text = formatSpeed(speed),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) OnScrim else OnScrim.copy(alpha = 0.5f),
+                    color = if (isSelected) OnScrim else OnScrim.copy(alpha = 0.5f),
                     textAlign = TextAlign.Center,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.weight(1f),
                 )
             }

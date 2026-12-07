@@ -164,11 +164,10 @@ import com.devbytes.vixplayer.app.player.UnsupportedCodecException
 import com.devbytes.vixplayer.app.player.unsupportedMime
 import com.devbytes.vixplayer.app.ui.player.components.SleepTimerMode
 import com.devbytes.vixplayer.app.ui.player.components.SleepTimerSheet
-import com.devbytes.vixplayer.app.ui.player.components.SPEED_DRAG_STEPS_PER_WIDTH
-import com.devbytes.vixplayer.app.ui.player.components.SPEED_PRESETS
+import com.devbytes.vixplayer.app.ui.player.components.rememberSpeedBoostState
+import com.devbytes.vixplayer.app.ui.player.components.SpeedBoostHud
 import com.devbytes.vixplayer.app.ui.player.components.SpeedControlPill
 import com.devbytes.vixplayer.app.ui.player.components.formatSpeed
-import com.devbytes.vixplayer.app.ui.player.components.nearestSpeedPreset
 import com.devbytes.vixplayer.app.ui.player.components.ResumeChip
 import com.devbytes.vixplayer.app.ui.player.components.SubtitleSheet
 import com.devbytes.vixplayer.app.ui.player.components.SubtitleStyleEditor
@@ -229,6 +228,9 @@ fun PlayerScreen(
     var hudKind by remember { mutableStateOf<GestureHudKind?>(null) }
     var hudFraction by remember { mutableFloatStateOf(0f) }
     var hudDismissKey by remember { mutableIntStateOf(0) }
+    // Volume and brightness when the current vertical drag began, so a drag that turns into a
+    // pinch (GestureEvent.DragCancel) can be undone. Null between drags; never drawn.
+    var dragOrigin by remember { mutableStateOf<Pair<Float, Float>?>(null) }
 
     // Horizontal seek scrub — preview-only until release (commit-on-release).
     var scrubbing by remember { mutableStateOf(false) }
@@ -237,11 +239,10 @@ fun PlayerScreen(
     var scrubLastFraction by remember { mutableFloatStateOf(0f) }
     var scrubPrecision by remember { mutableStateOf(SeekPrecision.COARSE) }
 
-    // Long-press on the video opens the speed picker pill (see speedPillOpen below) and a
-    // horizontal slide drives its dot selection live; speedPreview holds that in-gesture value
-    // (null when not dragging), speedStartIndex is the dot the slide began on.
-    var speedPreview by remember { mutableStateOf<Float?>(null) }
-    var speedStartIndex by remember { mutableIntStateOf(0) }
+    // Long-press speed booster (MX Player style): hold the video to play faster, slide to pick
+    // the speed, let go to return to the normal speed. Never saved — the Speed menu
+    // (speedPillOpen below) is where the persisted speed is chosen.
+    val speedBoost = rememberSpeedBoostState()
     LaunchedEffect(hudDismissKey) {
         if (hudDismissKey > 0) {
             delay(600)
@@ -591,9 +592,21 @@ fun PlayerScreen(
     }
 
     // Persisted global playback speed — the stored value drives the player on load
-    // and on every pick. The speed-hold gesture reverts to this (reads player speed).
+    // and on every pick. A long-press boost returns to this when it ends.
     val playbackSpeed by viewModel.playbackSpeed.collectAsState()
     LaunchedEffect(playbackSpeed) { player.setPlaybackSpeed(playbackSpeed) }
+
+    /** Ends a long-press boost: back to the normal speed, and paused again if it was. */
+    fun endSpeedBoost() {
+        if (!speedBoost.end()) return
+        player.setPlaybackSpeed(playbackSpeed)
+        if (speedBoost.wasPaused) player.pause()
+    }
+    // The gesture layer always ends a hold, but if the screen goes away first (the player is
+    // shared app-wide), don't leave the next thing playing fast.
+    DisposableEffect(Unit) {
+        onDispose { if (speedBoost.end()) player.setPlaybackSpeed(playbackSpeed) }
+    }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -759,7 +772,7 @@ fun PlayerScreen(
     // exclusive — its scrub preview is part of the HUD.)
     val gestureSliderActive = hudKind != null
     val exclusiveOverlayActive =
-        optionsPanelOpen || speedPillOpen || sheetOpen || gestureSliderActive || scrubbing
+        optionsPanelOpen || speedPillOpen || speedBoost.active || sheetOpen || gestureSliderActive || scrubbing
     LaunchedEffect(controlsVisible, isPlaying, controlsHeldOpen, locked, remoteActivity) {
         if (controlsVisible && isPlaying && !controlsHeldOpen && !locked) {
             delay(3_000)
@@ -1372,7 +1385,8 @@ fun PlayerScreen(
     // values: Compose can keep a handler (and the local functions it calls) from an earlier
     // composition, since references to the same local function compare equal.
     fun overlayActiveNow() =
-        optionsPanelOpen || speedPillOpen || currentSheet != null || hudKind != null || scrubbing
+        optionsPanelOpen || speedPillOpen || speedBoost.active || currentSheet != null || hudKind != null ||
+            scrubbing
     fun hudShownNow() = controlsVisible && !locked && playbackError == null && !pipMode &&
         !ended && !overlayActiveNow()
     // Playing with nothing on top but the controls (or not even those).
@@ -1393,7 +1407,7 @@ fun PlayerScreen(
     /** Back closes what's open, then hides the controls while playing, then leaves. */
     fun closeTopLayer(allowHide: Boolean): Boolean {
         when {
-            speedPillOpen -> { speedPillOpen = false; speedPreview = null }
+            speedPillOpen -> speedPillOpen = false
             optionsPanelOpen -> optionsPanelOpen = false
             showSyncHud -> showSyncHud = false
             showIntroHud -> showIntroHud = false
@@ -1502,8 +1516,6 @@ fun PlayerScreen(
             // Locked → LockOverlay owns all touches; ended → the Up Next overlay owns them;
             // optionsPanelOpen → the slide-out menu owns them (so its vertical scroll can't leak
             // into volume/brightness/seek). The surface gesture layer is inert in all three.
-            // (The speed pill is intentionally NOT excluded: its slide-to-pick is driven by
-            // this very gesture layer.)
             .playerGestures(
                 enabled = !locked && !ended && !optionsPanelOpen,
                 zoomed = zoomScale > 1f,
@@ -1511,21 +1523,18 @@ fun PlayerScreen(
                 when (event) {
                     GestureEvent.ToggleControls -> controlsVisible = !controlsVisible
                     is GestureEvent.DoubleTapSeek -> {
+                        // Seeks zoomed or not, and leaves the zoom as it is (it used to reset the
+                        // zoom while zoomed in, so a double-tap meant to skip lost the zoom).
+                        // Pinching back in to 1× is how a zoom is undone.
                         val side = event.side
-                        // While zoomed, double-tap resets the zoom instead of seeking, so
-                        // the familiar seek gesture is unchanged unless you've zoomed in.
-                        if (zoomScale > 1f) {
-                            zoomScale = 1f
-                            zoomOffset = Offset.Zero
-                        } else {
-                            val skipMs = bindings.tapFor(side).skipMs
-                            if (skipMs != 0L) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                seekWithFeedback(side, skipMs)
-                            }
+                        val skipMs = bindings.tapFor(side).skipMs
+                        if (skipMs != 0L) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            seekWithFeedback(side, skipMs)
                         }
                     }
                     is GestureEvent.VerticalDrag -> {
+                        if (dragOrigin == null) dragOrigin = volumeLevel to brightness
                         when (bindings.dragFor(event.side)) {
                             DragAction.VOLUME -> {
                                 volumeLevel = (volumeLevel + event.deltaFraction * maxVolume)
@@ -1590,27 +1599,46 @@ fun PlayerScreen(
                         }
                     }
                     GestureEvent.SpeedHoldStart -> {
-                        // Long-press opens the speed picker (replaces the old temporary-boost
-                        // gesture); a slide then drives the dots, committing on release.
-                        speedPillOpen = true
-                        speedStartIndex = SPEED_PRESETS.indexOf(nearestSpeedPreset(playbackSpeed))
-                        speedPreview = playbackSpeed
+                        // Long-press boost: play faster while the finger stays down (starting
+                        // playback if it was paused), with the controls out of the way.
+                        val paused = !player.playWhenReady
+                        player.setPlaybackSpeed(speedBoost.start(playbackSpeed, paused))
+                        if (paused) player.play()
+                        controlsVisible = false
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                     is GestureEvent.SpeedHoldChange -> {
-                        // Map the horizontal slide to a dot; SPEED_DRAG_STEPS_PER_WIDTH sets
-                        // how sensitive that mapping is (short drags switch dots).
-                        val steps = (event.totalFraction * SPEED_DRAG_STEPS_PER_WIDTH).roundToInt()
-                        val idx = (speedStartIndex + steps).coerceIn(0, SPEED_PRESETS.lastIndex)
-                        val preset = SPEED_PRESETS[idx]
-                        speedPreview = preset
-                        player.setPlaybackSpeed(preset) // live preview, persisted on release
+                        speedBoost.move(event.deltaDp)?.let { speed ->
+                            player.setPlaybackSpeed(speed)
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                     }
-                    GestureEvent.SpeedHoldEnd -> {
-                        // Commit the slid-to preset as the persisted default.
-                        speedPreview?.let { viewModel.setPlaybackSpeed(it) }
+                    GestureEvent.SpeedHoldEnd -> endSpeedBoost()
+                    GestureEvent.DragEnd -> {
+                        dragOrigin = null
+                        hudDismissKey++
                     }
-                    GestureEvent.DragEnd -> hudDismissKey++
+                    GestureEvent.DragCancel -> {
+                        // The drag became a pinch (or was cut off): no seek, and volume and
+                        // brightness go back to where the drag found them.
+                        scrubbing = false
+                        dragOrigin?.let { (volume, bright) ->
+                            if (volume != volumeLevel) {
+                                volumeLevel = volume
+                                audioManager.setStreamVolume(
+                                    AudioManager.STREAM_MUSIC, volume.roundToInt(), 0,
+                                )
+                            }
+                            if (bright != brightness) {
+                                brightness = bright
+                                activity?.window?.let { w ->
+                                    w.attributes = w.attributes.also { it.screenBrightness = bright }
+                                }
+                            }
+                        }
+                        dragOrigin = null
+                        hudKind = null
+                    }
                 }
             },
     ) {
@@ -1676,9 +1704,16 @@ fun PlayerScreen(
         // other player surfaces; freezes the controls auto-hide via controlsHeldOpen.
         SpeedControlPill(
             visible = speedPillOpen && !locked && !pipMode && playbackError == null,
-            currentSpeed = speedPreview ?: playbackSpeed,
+            currentSpeed = playbackSpeed,
             onSelect = { viewModel.setPlaybackSpeed(it) },
-            onDismiss = { speedPillOpen = false; speedPreview = null },
+            onDismiss = { speedPillOpen = false },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Long-press speed booster's indicator. It takes no touches: the finger stays on the
+        // video, whose gesture layer drives it (and never starts a hold while locked or zoomed).
+        SpeedBoostHud(
+            state = speedBoost,
             modifier = Modifier.fillMaxSize(),
         )
 

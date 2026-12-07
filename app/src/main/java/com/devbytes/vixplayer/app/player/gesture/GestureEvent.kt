@@ -41,17 +41,27 @@ sealed interface GestureEvent {
     /** Horizontal scrub released — commit the previewed target. */
     data object SeekCommit : GestureEvent
 
-    /** Long-press engaged — hold playback at a boosted speed until release. */
+    /** Long-press engaged — play at a boosted speed until the finger lifts (see SpeedBoost.kt). */
     data object SpeedHoldStart : GestureEvent
 
-    /** Cumulative vertical displacement since speed-hold engaged (+up = faster). */
-    data class SpeedHoldChange(val totalFraction: Float) : GestureEvent
+    /** Horizontal travel since the last event while holding, in dp (+right = faster). */
+    data class SpeedHoldChange(val deltaDp: Float) : GestureEvent
 
-    /** Speed-hold released — restore the prior speed. */
+    /**
+     * The hold is over — the finger lifted, a second finger landed, or the gesture was
+     * cancelled. Always sent after [SpeedHoldStart]; restores the normal speed.
+     */
     data object SpeedHoldEnd : GestureEvent
 
     /** A vertical drag gesture ended — starts the transient HUD's dismiss timer. */
     data object DragEnd : GestureEvent
+
+    /**
+     * The one-finger drag in progress (a seek scrub, or a volume/brightness drag) is void: a
+     * second finger turned it into a pinch, or the gesture was cut off. Undo it — no seek, and
+     * volume/brightness back to where the drag began — instead of committing it.
+     */
+    data object DragCancel : GestureEvent
 }
 
 enum class SeekSide { LEFT, RIGHT }

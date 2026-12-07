@@ -65,7 +65,18 @@ object SpeedScale {
         4.0f  to Color(0xFFFF5B5B), // red         — fastest
     )
 
-    /** The scale colour for [speed], matched to the nearest known stop. */
-    fun colorFor(speed: Float): Color =
-        stops.minByOrNull { kotlin.math.abs(it.first - speed) }!!.second
+    /**
+     * The scale colour for [speed]: a stop's own colour at that stop, blended between the two
+     * neighbouring stops in between (so the booster's 2.5× and 3× warm from pink towards red
+     * instead of all reading as 2×'s pink). Clamped to the end colours outside 0.25×–4×.
+     */
+    fun colorFor(speed: Float): Color {
+        if (speed <= stops.first().first) return stops.first().second
+        val upper = stops.indexOfFirst { it.first >= speed }
+        if (upper < 0) return stops.last().second
+        val (hiSpeed, hiColor) = stops[upper]
+        if (hiSpeed == speed) return hiColor
+        val (loSpeed, loColor) = stops[upper - 1]
+        return androidx.compose.ui.graphics.lerp(loColor, hiColor, (speed - loSpeed) / (hiSpeed - loSpeed))
+    }
 }
