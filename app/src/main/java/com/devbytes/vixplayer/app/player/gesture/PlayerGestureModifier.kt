@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -66,14 +64,21 @@ private const val EDGE_ZONE_FRACTION = 0.25f
 /**
  * Single owner of all player-surface pointer input.
  *
- * Tap/double-tap/long-press ride the canonical [detectTapGestures] detector.
- * Long-press flips [speedActive] and starts the speed boost; the parallel drag loop
- * then turns horizontal travel into [GestureEvent.SpeedHoldChange] and owns the end of
- * the hold — release, a second finger, or a cancelled gesture all send exactly one
- * [GestureEvent.SpeedHoldEnd] (its `finally`), so the speed can't stay boosted. A quick
- * drag (which cancels the long-press before it fires) axis-locks to
- * volume/brightness/seek instead. The drag loop consumes moves, so a committed drag
- * never double-fires a tap.
+ * Three detectors, one job each: the pinch (two or more fingers), taps and double-taps
+ * ([detectTapGestures]), and the touch loop, which owns everything else one finger does —
+ * drags, the long-press and the speed hold it starts. The long-press lives in the touch loop,
+ * not in the tap detector, because that loop sees every finger: a press only becomes a
+ * long-press while it is the one finger down, still within touch slop, when the system's
+ * long-press time runs out. A second finger at any point makes the gesture a pinch for as long
+ * as any finger stays down, so the boost can't start during a pinch.
+ *
+ * The touch loop then turns horizontal travel into [GestureEvent.SpeedHoldChange] and ends
+ * the hold exactly once: lifting the finger or a cancelled gesture sends
+ * [GestureEvent.SpeedHoldEnd] (its `finally`, so the speed can't stay boosted); a second
+ * finger joining sends [GestureEvent.SpeedHoldCancel] — the press was the start of a pinch,
+ * so the boost is undone rather than ended. A press that outlasts the long-press time is
+ * never a tap (its release is consumed). A quick drag axis-locks to volume/brightness/seek
+ * instead. The touch loop consumes moves, so a committed drag never double-fires a tap.
  *
  * A drag that starts in a system edge strip ([SystemEdges]) is left to the system: a swipe
  * in from the top or bottom never moves volume, brightness, the playhead or a zoomed view,
@@ -93,7 +98,6 @@ fun Modifier.playerGestures(
     zoomed: Boolean,
     onEvent: (GestureEvent) -> Unit,
 ): Modifier {
-    val speedActive = remember { mutableStateOf(false) }
     val zoomedState = rememberUpdatedState(zoomed)
     val systemEdges = rememberUpdatedState(rememberSystemEdges())
     return this
@@ -125,32 +129,21 @@ fun Modifier.playerGestures(
         }
         .pointerInput(enabled) {
             if (!enabled) return@pointerInput
+            // Taps only: the long-press is the touch loop's (below), which sees every finger.
+            // A press the touch loop has claimed (a drag, a long-press, a pinch) consumes its
+            // events, which cancels the tap.
             detectTapGestures(
                 onTap = { onEvent(GestureEvent.ToggleControls) },
                 onDoubleTap = { offset ->
                     val side = if (offset.x < size.width / 2f) SeekSide.LEFT else SeekSide.RIGHT
                     onEvent(GestureEvent.DoubleTapSeek(side))
                 },
-                onLongPress = {
-                    // Speed-hold is a drag gesture, so it's suspended while zoomed (the
-                    // pointer belongs to panning); a long-press then does nothing.
-                    if (!zoomedState.value) {
-                        speedActive.value = true
-                        onEvent(GestureEvent.SpeedHoldStart)
-                    }
-                },
             )
         }
         .pointerInput(enabled) {
             if (!enabled) return@pointerInput
             val slop = viewConfiguration.touchSlop
-            // Ends a speed hold, if one is on. Safe to call more than once.
-            fun endHold() {
-                if (speedActive.value) {
-                    speedActive.value = false
-                    onEvent(GestureEvent.SpeedHoldEnd)
-                }
-            }
+            val longPressMs = viewConfiguration.longPressTimeoutMillis
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 // A drag that starts on a control belongs to that control. The seek bar consumes
@@ -169,6 +162,8 @@ fun Modifier.playerGestures(
                     down.position.x < edges.left || down.position.x > size.width - edges.right
                 // The one-finger drag this gesture committed to, until it is committed or cancelled.
                 var openAxis: DragAxis? = null
+                // A speed hold this gesture started and hasn't ended yet.
+                var holding = false
                 try {
                     // Zoomed: carve out the brightness/volume edge zones so vertical edge swipes
                     // keep working; everything else pans the viewport (free 2D). The zones are in
@@ -192,7 +187,14 @@ fun Modifier.playerGestures(
                                 break
                             }
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
+                            if (!change.pressed) {
+                                // Held past the long-press time: not a tap (the speed hold is
+                                // off while zoomed, so the long-press itself does nothing).
+                                if (change.uptimeMillis - down.uptimeMillis >= longPressMs) {
+                                    change.consume()
+                                }
+                                break
+                            }
                             if (ignored) {
                                 change.consume()
                                 continue
@@ -250,11 +252,39 @@ fun Modifier.playerGestures(
                     var last = down.position
                     var scrubTotal = 0f
                     var dragged = false
-                    var holding = false
+                    // The press outlasted the long-press time — alone and still — so it isn't a
+                    // tap, whatever it does next.
+                    var longPressed = false
+                    var lastUptime = down.uptimeMillis
                     while (true) {
-                        val event = awaitPointerEvent()
+                        // While the press is still undecided (no drag, no second finger, no
+                        // long-press yet), wait for the next event only until the long-press
+                        // time runs out. Running out with the finger still the only one down,
+                        // and still within touch slop, is the long-press: it starts the hold.
+                        val undecided = axis == null && !ignored && !longPressed
+                        val event = if (undecided) {
+                            val left = longPressMs - (lastUptime - down.uptimeMillis)
+                            withTimeoutOrNull(left.coerceAtLeast(0L)) { awaitPointerEvent() }
+                        } else {
+                            awaitPointerEvent()
+                        }
+                        if (event == null) {
+                            longPressed = true
+                            val pressed = currentEvent.changes.filter { it.pressed }
+                            if (pressed.size == 1 && pressed[0].id == down.id) {
+                                holding = true
+                                last = pressed[0].position
+                                onEvent(GestureEvent.SpeedHoldStart)
+                            }
+                            continue
+                        }
+                        lastUptime = event.changes.maxOf { it.uptimeMillis }
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
+                        if (!change.pressed) {
+                            // A long-press's release is not a tap.
+                            if (longPressed) change.consume()
+                            break
+                        }
 
                         // A second finger means a pinch is starting — hand the gesture to the
                         // pinch detector and abandon any single-finger interpretation, so the
@@ -262,7 +292,12 @@ fun Modifier.playerGestures(
                         // zooming. A speed hold ends at once. (The zoomed one-finger pan path has
                         // the same guard.)
                         if (!ignored && event.changes.count { it.pressed } >= 2) {
-                            endHold()
+                            // A hold the first finger had started was the start of this pinch,
+                            // not a boost: undo it.
+                            if (holding) {
+                                holding = false
+                                onEvent(GestureEvent.SpeedHoldCancel)
+                            }
                             // A drag the first finger had already started (a pinch often starts
                             // with one finger moving) is undone, not committed: otherwise its seek
                             // preview stayed on screen, or its volume/brightness change stuck.
@@ -279,11 +314,7 @@ fun Modifier.playerGestures(
                         // Speed hold: once the long-press has fired, horizontal travel picks the
                         // speed (right = faster). Measured from where the finger was when the hold
                         // began, in dp, so a stop is the same distance on every screen.
-                        if (speedActive.value) {
-                            if (!holding) {
-                                holding = true
-                                last = change.position
-                            }
+                        if (holding) {
                             val dx = change.position.x - last.x
                             last = change.position
                             if (dx != 0f) onEvent(GestureEvent.SpeedHoldChange(dx.toDp().value))
@@ -345,7 +376,7 @@ fun Modifier.playerGestures(
                     }
                     openAxis = null
                 } finally {
-                    endHold()
+                    if (holding) onEvent(GestureEvent.SpeedHoldEnd)
                     // Cut off mid-drag (gestures turned off, the pointer input cancelled): undo it.
                     if (openAxis != null) onEvent(GestureEvent.DragCancel)
                 }

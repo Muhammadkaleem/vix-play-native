@@ -3,14 +3,16 @@ package com.devbytes.vixplayer.app.data.repository
 import android.graphics.Color
 
 /**
- * Typeface choices. The four system families rather than a font picker — Media3 takes a
- * `Typeface`, and bundling or scanning custom fonts is a separate feature.
+ * Typeface choices: the four system families, plus Quicksand (Medium, bundled in
+ * `res/font`). Not a font picker — Media3 takes a `Typeface`, and scanning the device for
+ * fonts is a separate feature. Saved by name, so new entries go at the end.
  */
 enum class SubtitleTypeface(val label: String) {
     DEFAULT("Default"),
     SANS("Sans"),
     SERIF("Serif"),
     MONO("Monospace"),
+    QUICKSAND("Quicksand"),
 }
 
 /**

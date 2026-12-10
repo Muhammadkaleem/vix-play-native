@@ -10,17 +10,24 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -43,8 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.media3.exoplayer.ExoPlayer
 import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.player.chapters.within
 import com.devbytes.vixplayer.app.ui.common.LocalIsTv
 import com.devbytes.vixplayer.app.ui.common.TvSafeHorizontal
 import com.devbytes.vixplayer.app.ui.common.TvSafeVertical
@@ -90,6 +100,8 @@ fun PlayerHud(
     /** The file's chapters, marked on the seek bar; empty when it has none. */
     chapters: List<com.devbytes.vixplayer.app.player.chapters.Chapter> = emptyList(),
     onChaptersClick: (() -> Unit)? = null,
+    /** Where the bottom controls are, for what has to keep clear of them (subtitles, pills). */
+    clearance: HudClearance? = null,
     modifier: Modifier = Modifier,
 ) {
     // TV overscan: controls keep clear of edges a TV may crop; the scrim still reaches them.
@@ -161,8 +173,9 @@ fun PlayerHud(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                // Priority top-bar controls (most-used first): Audio track, Subtitles, Speed,
-                // then Lock. Audio track sits first — the clip's audio switcher lives here.
+                // Priority top-bar controls (most-used first): Audio track, Subtitles, Speed.
+                // Audio track sits first — the clip's audio switcher lives here. (Lock is at the
+                // bottom left, beside the transport.)
                 // Only shown when the media carries a real audio choice (>= 2 tracks).
                 if (showAudioTrack) {
                     HudButton(onClick = onAudioClick) {
@@ -197,15 +210,6 @@ fun PlayerHud(
                         )
                     }
                 }
-                if (showLock) {
-                    HudButton(onClick = onLockClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_lock),
-                            contentDescription = "Lock controls",
-                            tint = OnScrim,
-                        )
-                    }
-                }
                 HudButton(onClick = onMoreClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
@@ -215,74 +219,114 @@ fun PlayerHud(
                 }
             }
 
-            // Bottom controls
-            Column(
+            // Bottom controls: seek bar, then Lock · transport · Chapters + Picture in Picture.
+            val sideInsets = WindowInsets.displayCutout.union(WindowInsets.navigationBars)
+            val bottomInsets = sideInsets.only(WindowInsetsSides.Bottom)
+            val density = LocalDensity.current
+            val direction = LocalLayoutDirection.current
+            val sideInset = with(density) {
+                maxOf(sideInsets.getLeft(density, direction), sideInsets.getRight(density, direction)).toDp()
+            }
+            val hasChapters = onChaptersClick != null &&
+                remember(chapters, durationMs) { chapters.within(durationMs).isNotEmpty() }
+            HudBottomControls(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
                     // Clear the nav bar + any display cutout so the seek bar / transport
-                    // controls aren't clipped by a cutout (esp. in landscape).
-                    .navigationBarsPadding()
-                    .displayCutoutPadding()
+                    // controls aren't clipped by a cutout (esp. in landscape). The sides get the
+                    // same inset — the larger one — so Lock and Picture in Picture sit as far
+                    // from their edges as each other when the cut-out is on one side only.
+                    .windowInsetsPadding(bottomInsets)
+                    .padding(horizontal = sideInset)
                     .then(safeArea)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                PlayerSeekBar(
-                    positionMs = positionMs,
-                    bufferedMs = bufferedMs,
-                    durationMs = durationMs,
-                    onSeek = { player.seekTo(it) },
-                    onScrubbingChange = onScrubbingChange,
-                    frameLoader = frameLoader,
-                    chapters = chapters,
-                    onChaptersClick = onChaptersClick,
-                    onStep = { delta ->
-                        val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
-                        player.seekTo((player.currentPosition + delta).coerceIn(0L, max))
-                        positionMs = player.currentPosition
-                    },
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HudButton(onClick = { player.seekBack() }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_rewind),
-                            contentDescription = "Rewind",
-                            tint = OnScrim,
-                            modifier = Modifier.size(28.dp),
-                        )
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    // Subtitles and the pills above the seek bar keep clear of this.
+                    .onGloballyPositioned { clearance?.controlsTop = it.boundsInRoot().top },
+                onExtraRow = { clearance?.extraRow = it },
+                seekBar = {
+                    PlayerSeekBar(
+                        positionMs = positionMs,
+                        bufferedMs = bufferedMs,
+                        durationMs = durationMs,
+                        onSeek = { player.seekTo(it) },
+                        onScrubbingChange = onScrubbingChange,
+                        frameLoader = frameLoader,
+                        chapters = chapters,
+                        onChaptersClick = onChaptersClick,
+                        onStep = { delta ->
+                            val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+                            player.seekTo((player.currentPosition + delta).coerceIn(0L, max))
+                            positionMs = player.currentPosition
+                        },
+                    )
+                },
+                transport = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        HudButton(onClick = { player.seekBack() }, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_rewind),
+                                contentDescription = "Rewind",
+                                tint = OnScrim,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        HudButton(
+                            onClick = { if (player.isPlaying) player.pause() else player.play() },
+                            modifier = Modifier
+                                .size(56.dp)
+                                .then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+                        ) {
+                            Icon(
+                                painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = OnScrim,
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        HudButton(onClick = { player.seekForward() }, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_forward),
+                                contentDescription = "Forward",
+                                tint = OnScrim,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(16.dp))
-                    HudButton(
-                        onClick = { if (player.isPlaying) player.pause() else player.play() },
-                        modifier = Modifier
-                            .size(56.dp)
-                            .then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
-                    ) {
-                        Icon(
-                            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = OnScrim,
-                            modifier = Modifier.size(36.dp),
-                        )
+                },
+                start = {
+                    if (showLock) {
+                        HudButton(onClick = onLockClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lock),
+                                contentDescription = "Lock controls",
+                                tint = OnScrim,
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(16.dp))
-                    HudButton(onClick = { player.seekForward() }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_forward),
-                            contentDescription = "Forward",
-                            tint = OnScrim,
-                            modifier = Modifier.size(28.dp),
-                        )
+                },
+                end = {
+                    if (hasChapters || showPip) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (hasChapters && onChaptersClick != null) HudChaptersPill(onClick = onChaptersClick)
+                            if (showPip) {
+                                HudButton(onClick = onEnterPip) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_pip),
+                                        contentDescription = "Picture in picture",
+                                        tint = OnScrim,
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
-            }
+                },
+            )
         }
     }
 }

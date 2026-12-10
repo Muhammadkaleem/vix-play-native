@@ -128,6 +128,13 @@ import com.devbytes.vixplayer.app.player.planTracks
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import com.devbytes.vixplayer.app.ui.player.components.HudClearanceEffect
+import com.devbytes.vixplayer.app.ui.player.components.HudClearance
+import com.devbytes.vixplayer.app.player.subtitle.LiftedSubtitles
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import com.devbytes.vixplayer.app.player.gesture.DragAction
 import com.devbytes.vixplayer.app.player.gesture.GestureEvent
@@ -178,7 +185,6 @@ import com.devbytes.vixplayer.app.ui.player.components.NextEpisodePill
 import com.devbytes.vixplayer.app.ui.player.components.CreditsMarkHud
 import com.devbytes.vixplayer.app.ui.player.components.SkipIntroPill
 import com.devbytes.vixplayer.app.ui.player.components.SubtitleSyncHud
-import com.devbytes.vixplayer.app.ui.player.components.applySubtitleStyle
 import com.devbytes.vixplayer.app.ui.player.components.SubtitleTrackUi
 import com.devbytes.vixplayer.app.ui.theme.AmoledBackground
 import com.devbytes.vixplayer.app.ui.theme.OnScrim
@@ -205,6 +211,8 @@ fun PlayerScreen(
     /** Another screen loaded a different file into the shared player — leave quietly. */
     onTakenOver: () -> Unit = onBack,
     onOpenEqualizer: () -> Unit = {},
+    /** False takes the video picture off the screen (its surface hidden); the player plays on. */
+    showVideo: Boolean = true,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     var currentSheet by remember { mutableStateOf<PlayerSheet?>(null) }
@@ -249,6 +257,8 @@ fun PlayerScreen(
     // the speed, let go to return to the normal speed. Never saved — the Speed menu
     // (speedPillOpen below) is where the persisted speed is chosen.
     val speedBoost = rememberSpeedBoostState()
+    // Whether the controls were up when a boost began, so a boost a pinch cancels puts them back.
+    var controlsBeforeBoost by remember { mutableStateOf(false) }
     LaunchedEffect(hudDismissKey) {
         if (hudDismissKey > 0) {
             delay(600)
@@ -318,6 +328,10 @@ fun PlayerScreen(
 
     // Held so the screenshot capture can reach the video SurfaceView for PixelCopy.
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
+    // The subtitles, drawn so they can move up clear of the controls (made with the PlayerView).
+    var liftedSubtitles by remember { mutableStateOf<LiftedSubtitles?>(null) }
+    // Where the bottom controls sit, for the subtitles and the pills that keep clear of them.
+    val hudClearance = remember { HudClearance() }
     val scope = rememberCoroutineScope()
 
     // Scrub-preview frames. One retriever kept open per file; released on dispose and
@@ -1530,6 +1544,10 @@ fun PlayerScreen(
             .background(AmoledBackground)
             // Surface size, so pan can be clamped to the zoomed content's bounds.
             .onSizeChanged { containerSize = it }
+            .onGloballyPositioned {
+                hudClearance.surfaceTop = it.boundsInRoot().top
+                hudClearance.surfaceHeight = it.size.height.toFloat()
+            }
             .focusRequester(rootFocus)
             .onFocusChanged { rootFocused = it.isFocused; rootHasFocus = it.hasFocus }
             // A lambda, not ::onRemoteKey: references to a local function compare equal across
@@ -1544,7 +1562,9 @@ fun PlayerScreen(
                 zoomed = zoomScale > 1f,
             ) { event ->
                 when (event) {
-                    GestureEvent.ToggleControls -> controlsVisible = !controlsVisible
+                    // Not during a boost: a tap just before the long-press (a double-tap whose
+                    // second press is held) would otherwise bring the controls up over it.
+                    GestureEvent.ToggleControls -> if (!speedBoost.active) controlsVisible = !controlsVisible
                     is GestureEvent.DoubleTapSeek -> {
                         // Seeks zoomed or not, and leaves the zoom as it is (it used to reset the
                         // zoom while zoomed in, so a double-tap meant to skip lost the zoom).
@@ -1632,6 +1652,7 @@ fun PlayerScreen(
                         // Long-press boost: play faster while the finger stays down (starting
                         // playback if it was paused), with the controls out of the way.
                         val paused = !player.playWhenReady
+                        controlsBeforeBoost = controlsVisible
                         player.setPlaybackSpeed(speedBoost.start(playbackSpeed, paused))
                         if (paused) player.play()
                         controlsVisible = false
@@ -1644,6 +1665,12 @@ fun PlayerScreen(
                         }
                     }
                     GestureEvent.SpeedHoldEnd -> endSpeedBoost()
+                    GestureEvent.SpeedHoldCancel -> {
+                        // The hold turned into a pinch: undo it rather than end it.
+                        val boosting = speedBoost.active
+                        endSpeedBoost()
+                        if (boosting) controlsVisible = controlsBeforeBoost
+                    }
                     GestureEvent.DragEnd -> {
                         dragOrigin = null
                         hudDismissKey++
@@ -1670,15 +1697,22 @@ fun PlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    this.player = player
+                    // Controller off before the player is attached: attaching shows Media3's
+                    // own controller, and turning it off afterwards fades it out over the video.
                     useController = false
+                    this.player = player
                     keepScreenOn = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
                     playerView = this
+                    liftedSubtitles = LiftedSubtitles(this, player)
                 }
             },
-            update = { it.resizeMode = aspectMode.resizeMode },
+            update = {
+                it.resizeMode = aspectMode.resizeMode
+                it.videoSurfaceView?.visibility =
+                    if (showVideo) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -1687,14 +1721,27 @@ fun PlayerScreen(
                     translationX = zoomOffset.x
                     translationY = zoomOffset.y
                 },
-            onRelease = { it.player = null; playerView = null },
+            onRelease = {
+                liftedSubtitles?.release()
+                liftedSubtitles = null
+                it.player = null
+                playerView = null
+            },
         )
 
-        // Push the persisted appearance onto Media3's SubtitleView; re-applied whenever
-        // the style changes so edits from the sheet land on the live subtitles.
-        LaunchedEffect(playerView, subtitleStyle) {
-            playerView?.subtitleView?.applySubtitleStyle(subtitleStyle)
+        // Push the persisted appearance onto the subtitles; re-applied whenever the style
+        // changes so edits from the sheet land on the live subtitles.
+        LaunchedEffect(liftedSubtitles, subtitleStyle) {
+            liftedSubtitles?.setStyle(subtitleStyle)
         }
+        // While the controls show, subtitles move up above them (and back down as they hide).
+        HudClearanceEffect(
+            clearance = hudClearance,
+            controlsShown = hudShown,
+            subtitles = liftedSubtitles,
+            zoomScale = { zoomScale },
+            zoomOffsetY = { zoomOffset.y },
+        )
 
         DoubleTapSeekOverlay(
             side = doubleTapSide,
@@ -1879,7 +1926,7 @@ fun PlayerScreen(
                 introPositionMs = player.currentPosition
             },
             focusRequester = skipIntroFocus,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
         )
 
         NextEpisodePill(
@@ -1892,7 +1939,7 @@ fun PlayerScreen(
                 logUpNext("watch_credits")
             },
             focusRequester = nextEpisodeFocus,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
         )
         // On TV a pill that appears over playback takes focus, so OK presses it.
         val skipPillUp = introChromeAllowed && (offerSkip || showIntroSkipped)
@@ -1951,6 +1998,7 @@ fun PlayerScreen(
             playFocusRequester = playFocus,
             chapters = chapters,
             onChaptersClick = { currentSheet = PlayerSheet.Chapters },
+            clearance = hudClearance,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -1972,7 +2020,8 @@ fun PlayerScreen(
                 .navigationBarsPadding()
                 // On TV it clears the seek bar, so ↑ from the seek bar reaches Restart (focus search
                 // passes over anything overlapping the control it starts from).
-                .padding(bottom = if (isTv) 144.dp else 96.dp),
+                .padding(bottom = if (isTv) 144.dp else 96.dp)
+                .offset { IntOffset(0, -hudClearance.pillRaise()) },
         ) {
             ResumeChip(
                 positionMs = resumePos,

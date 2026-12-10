@@ -48,10 +48,17 @@ sealed interface GestureEvent {
     data class SpeedHoldChange(val deltaDp: Float) : GestureEvent
 
     /**
-     * The hold is over — the finger lifted, a second finger landed, or the gesture was
-     * cancelled. Always sent after [SpeedHoldStart]; restores the normal speed.
+     * The hold is over — the finger lifted, or the gesture was cancelled. Sent after
+     * [SpeedHoldStart] unless [SpeedHoldCancel] was; restores the normal speed.
      */
     data object SpeedHoldEnd : GestureEvent
+
+    /**
+     * A second finger joined the hold: the press was the start of a pinch, not a boost. Undo
+     * the boost as if it hadn't started — normal speed, paused again if it was, the controls
+     * as they were. Sent after [SpeedHoldStart] instead of [SpeedHoldEnd].
+     */
+    data object SpeedHoldCancel : GestureEvent
 
     /** A vertical drag gesture ended — starts the transient HUD's dismiss timer. */
     data object DragEnd : GestureEvent

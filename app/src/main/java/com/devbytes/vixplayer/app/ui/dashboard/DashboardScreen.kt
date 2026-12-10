@@ -96,6 +96,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.unit.Dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -465,6 +473,7 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
             .fillMaxWidth()
             .aspectRatio(aspect)
             .clip(RoundedCornerShape(18.dp))
+            .cardEdge(18.dp, cardEdgeColor())
             .clickable { onResume(video) },
     ) {
         AsyncImage(
@@ -563,6 +572,44 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
     }
 }
 
+/** The colour of [cardEdge]: the app's card hairline (as on the mini-player and the nav pill),
+ *  a touch stronger so it holds up over a thumbnail. Follows the theme: dark on Light, light on Dark. */
+@Composable
+private fun cardEdgeColor() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+
+/**
+ * The edge of the dashboard's cards (Continue Watching, "From this folder", "How much time do you
+ * have?", "HD & 4K", and the "Your library" card and its stat tiles): a hairline outline that is a
+ * little heavier along the bottom, so a card reads as sitting on the page — a quiet take on a
+ * bold outlined card. Drawn inside the card's bounds, over its content, so the card's size and
+ * layout don't change; [corner] is the card's corner radius.
+ */
+private fun Modifier.cardEdge(corner: Dp, color: Color, width: Dp = 1.dp, bottom: Dp = 2.5.dp): Modifier =
+    drawWithCache {
+        val w = width.toPx()
+        val b = bottom.toPx()
+        val r = corner.toPx()
+        val outer = Path().apply {
+            addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(r)))
+        }
+        val top = CornerRadius((r - w).coerceAtLeast(0f))
+        val low = CornerRadius((r - b).coerceAtLeast(0f))
+        val inner = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = w, top = w, right = size.width - w, bottom = size.height - b,
+                    topLeftCornerRadius = top, topRightCornerRadius = top,
+                    bottomRightCornerRadius = low, bottomLeftCornerRadius = low,
+                ),
+            )
+        }
+        val ring = Path.combine(PathOperation.Difference, outer, inner)
+        onDrawWithContent {
+            drawContent()
+            drawPath(ring, color)
+        }
+    }
+
 @Composable
 private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -596,6 +643,7 @@ private fun FolderPillCard(item: VideoWithPosition, onClick: () -> Unit) {
     Row(
         Modifier.width(280.dp).clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+            .cardEdge(16.dp, cardEdgeColor())
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -661,7 +709,7 @@ private fun VideoRail(videos: List<VideoFile>, onClick: (VideoFile) -> Unit) {
 /**
  * Compact sibling of the Continue Watching card — same cinematic language (full-card frame +
  * bottom-to-top gradient + overlaid info, no separate metadata block), just smaller: a 4:5
- * poster so more fit per row. Used by "From this folder", "Recently added", and "HD & 4K".
+ * poster so more fit per row. Used by "HD & 4K".
  */
 @Composable
 private fun CinematicVideoCard(video: VideoFile, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -669,6 +717,7 @@ private fun CinematicVideoCard(video: VideoFile, modifier: Modifier = Modifier, 
         modifier
             .aspectRatio(4f / 5f)
             .clip(RoundedCornerShape(13.dp))
+            .cardEdge(13.dp, cardEdgeColor())
             .clickable(onClick = onClick),
     ) {
         AsyncImage(
@@ -742,7 +791,7 @@ private fun LibraryStatsCard(
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+            .cardEdge(20.dp, cardEdgeColor())
             .padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -788,6 +837,7 @@ private fun LibraryStatsCard(
 private fun StatTile(modifier: Modifier, value: String, label: String) {
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+            .cardEdge(14.dp, cardEdgeColor())
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -898,7 +948,10 @@ private fun TimeWindowSection(pool: List<VideoFile>, onClick: (VideoFile) -> Uni
 @Composable
 private fun TimeCard(video: VideoFile, onClick: () -> Unit) {
     Column(Modifier.width(236.dp).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
+                .cardEdge(14.dp, cardEdgeColor()),
+        ) {
             AsyncImage(
                 model = thumbRequest(video.uri),
                 contentDescription = null,

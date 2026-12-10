@@ -35,6 +35,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Canvas
 import com.devbytes.vixplayer.app.ui.theme.OnScrim
 import androidx.compose.ui.graphics.Color
@@ -98,9 +100,18 @@ fun PlayerSeekBar(
     }
 
     Column(modifier = modifier) {
-        // Preview rides above the thumb, clamped so it never runs off either edge.
+        // Preview rides above the thumb, clamped so it never runs off either edge. It takes no
+        // room in the layout (drawn above the bar instead), so the controls — and the subtitles
+        // kept clear of them — don't move while scrubbing.
         if (isDragging && frameLoader != null) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        val preview = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                        layout(preview.width, 0) { preview.place(0, -preview.height) }
+                    },
+            ) {
                 val cardWidth = 172.dp
                 val maxOffset = (maxWidth - cardWidth).coerceAtLeast(0.dp)
                 val offset = (maxWidth * displayFraction - cardWidth / 2)

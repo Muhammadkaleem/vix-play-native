@@ -136,6 +136,21 @@ import com.devbytes.vixplayer.app.ui.settings.SettingsScreen
 import com.devbytes.vixplayer.app.ui.settings.SubtitleDefaultsScreen
 import com.devbytes.vixplayer.app.ui.settings.ThemeSkinsScreen
 import com.devbytes.vixplayer.app.ui.splash.SplashScreen
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.navigation.NavOptionsBuilder
+import com.devbytes.vixplayer.app.ui.player.PlayerOrientation
+import com.devbytes.vixplayer.app.ui.player.ROTATION_FAILSAFE_MS
+import com.devbytes.vixplayer.app.ui.player.probeVideoOrientation
+import com.devbytes.vixplayer.app.ui.theme.AmoledBackground
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Sentinel for "expand whatever is already playing" — the mini-player has no track to
@@ -247,6 +262,36 @@ fun VixPlayNavGraph(
     val context = LocalContext.current
     val adsViewModel: AdsViewModel = hiltViewModel()
 
+    // The video player's orientation hand-over (see PlayerOrientation): the window turns for the
+    // video before the player is drawn and back before the screen under it is drawn again.
+    val isTvDevice = LocalIsTv.current
+    val playerOrientation = remember(context, isTvDevice) {
+        PlayerOrientation(context as? Activity, isTvDevice)
+    }
+    val openScope = rememberCoroutineScope()
+    var openingPlayer by remember { mutableStateOf(false) }
+    /** The back-stack id of the player entry that has been composed (on screen), if any. */
+    var playerOnScreen by remember { mutableStateOf<String?>(null) }
+
+    /** Reads the video's shape, prepares its orientation, then pushes the player route.
+     *  Every way into the player goes through here; returns once the route is pushed. */
+    suspend fun showPlayer(uri: String, navOptions: NavOptionsBuilder.() -> Unit = {}) {
+        val orientation = withContext(Dispatchers.IO) {
+            probeVideoOrientation(context, Uri.parse(uri))
+        }
+        playerOrientation.beforeEnter(orientation)
+        navController.navigate(playerRoute(Uri.encode(uri)), navOptions)
+    }
+
+    /** [showPlayer] for a tap: ignores further taps until this one has opened the player. */
+    fun openPlayer(uri: String, navOptions: NavOptionsBuilder.() -> Unit = {}) {
+        if (openingPlayer) return
+        openingPlayer = true
+        openScope.launch {
+            try { showPlayer(uri, navOptions) } finally { openingPlayer = false }
+        }
+    }
+
     // Crash breadcrumb: which screen the user was on when a crash hit.
     LaunchedEffect(currentRoute) {
         FirebaseCrashlytics.getInstance().setCustomKey("route", currentRoute ?: "none")
@@ -262,7 +307,9 @@ fun VixPlayNavGraph(
         if (externalUri != null) {
             // Leaving a player another app opened must never show an interstitial.
             adsViewModel.markExternalPlayerVisit()
-            navController.navigate(playerRoute(Uri.encode(externalUri))) {
+            // Consumed only once the player is pushed: until then the splash must keep
+            // waiting (its autoRequest reads externalUri), or it routes to Home over the player.
+            showPlayer(externalUri) {
                 popUpTo(SPLASH_ROUTE) { inclusive = true }
                 launchSingleTop = true
             }
@@ -279,7 +326,7 @@ fun VixPlayNavGraph(
                 popUpTo(SPLASH_ROUTE) { inclusive = true }
                 launchSingleTop = true
             }
-            navController.navigate(playerRoute(Uri.encode(pulsePlayUri)))
+            showPlayer(pulsePlayUri)
             onPulsePlayConsumed()
         }
     }
@@ -296,20 +343,31 @@ fun VixPlayNavGraph(
         }
     }
 
-    val isFullScreen = currentRoute == PLAYER_ROUTE
-            || currentRoute == AUDIO_PLAYER_ROUTE
-            || currentRoute == SHORTS_FEED_ROUTE
-            || currentRoute == SPLASH_ROUTE
-            || currentRoute == BRIEFING_ROUTE
-            || currentRoute == BRIEFING_SETUP_ROUTE
-            || currentRoute == BRIEFING_SETTINGS_ROUTE
+    // The chrome (bottom bar, banner, selected tab) follows the screen on display. Pushing the
+    // player changes the back stack a frame before the NavHost swaps it in, and the player's
+    // first composition is slow; until it has been composed, the screen underneath is still
+    // what's showing, so it keeps its chrome instead of losing the bar and shifting its
+    // content while still on screen. (No screen underneath — an external open — counts as
+    // full screen.)
+    val playerPending = currentRoute == PLAYER_ROUTE && playerOnScreen != backStackEntry?.id
+    val shownEntry = if (playerPending) navController.previousBackStackEntry else backStackEntry
+    val shownDestination = shownEntry?.destination
+    val shownRoute = shownDestination?.route
+    val isFullScreen = shownEntry == null
+            || shownRoute == PLAYER_ROUTE
+            || shownRoute == AUDIO_PLAYER_ROUTE
+            || shownRoute == SHORTS_FEED_ROUTE
+            || shownRoute == SPLASH_ROUTE
+            || shownRoute == BRIEFING_ROUTE
+            || shownRoute == BRIEFING_SETUP_ROUTE
+            || shownRoute == BRIEFING_SETTINGS_ROUTE
 
     // "Library chrome" excludes Settings — no ads while configuring the app or reading
     // legal text. Players/splash are already excluded by isFullScreen.
-    val inSettingsTab = currentDestination?.hierarchy?.any { it.route == TAB_SETTINGS_ROUTE } == true
+    val inSettingsTab = shownDestination?.hierarchy?.any { it.route == TAB_SETTINGS_ROUTE } == true
     // The folder browser hosts its own inline native/banner ads, so the app-level banner
     // is suppressed there to avoid stacking two ads on one screen.
-    val inFolderBrowser = currentRoute == FOLDER_BROWSER_ROUTE
+    val inFolderBrowser = shownRoute == FOLDER_BROWSER_ROUTE
 
     val canRequestAds by adsViewModel.canRequestAds.collectAsState()
     val adsEnabled by adsViewModel.adsEnabled.collectAsState()
@@ -320,6 +378,8 @@ fun VixPlayNavGraph(
     var previousRoute by remember { mutableStateOf<String?>(null) }
     var skipPlayerExit by remember { mutableStateOf(false) }
     LaunchedEffect(currentRoute) {
+        // The rotation that came with this player swap is done with; the next swap fades again.
+        playerOrientation.instantSwap = false
         val prev = previousRoute
         previousRoute = currentRoute
         when {
@@ -365,7 +425,8 @@ fun VixPlayNavGraph(
     // The margins go on the screens and on the bottom chrome, not on the Scaffold, which clips to its
     // bounds and would cut the nav pill's shadow off square.
     val tvSafe = LocalIsTv.current &&
-        currentRoute != PLAYER_ROUTE && currentRoute != SHORTS_FEED_ROUTE && currentRoute != SPLASH_ROUTE
+        shownEntry != null &&
+        shownRoute != PLAYER_ROUTE && shownRoute != SHORTS_FEED_ROUTE && shownRoute != SPLASH_ROUTE
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -405,7 +466,7 @@ fun VixPlayNavGraph(
                         },
                     )
                     VixBottomNav(
-                        currentDestination = currentDestination,
+                        currentDestination = shownDestination,
                         onNavigate = { tabRoute -> switchTab(navController, tabRoute) },
                     )
                 }
@@ -437,10 +498,24 @@ fun VixPlayNavGraph(
                     isTv -> Modifier.padding(bottom = bottomChrome)
                     else -> Modifier
                 },
-                    enterTransition = { enterFor(classifyMotion(initialState, targetState), slidePx) },
-                exitTransition = { exitFor(classifyMotion(initialState, targetState), slidePx) },
-                popEnterTransition = { popEnterFor(classifyMotion(initialState, targetState), slidePx) },
-                popExitTransition = { popExitFor(classifyMotion(initialState, targetState), slidePx) },
+                // A player swap that turns the window happens without the fade: the rotation is
+                // the transition, and a fading screen would be drawn turned the wrong way.
+                enterTransition = {
+                    if (playerOrientation.instantSwap) EnterTransition.None
+                    else enterFor(classifyMotion(initialState, targetState), slidePx)
+                },
+                exitTransition = {
+                    if (playerOrientation.instantSwap) ExitTransition.None
+                    else exitFor(classifyMotion(initialState, targetState), slidePx)
+                },
+                popEnterTransition = {
+                    if (playerOrientation.instantSwap) EnterTransition.None
+                    else popEnterFor(classifyMotion(initialState, targetState), slidePx)
+                },
+                popExitTransition = {
+                    if (playerOrientation.instantSwap) ExitTransition.None
+                    else popExitFor(classifyMotion(initialState, targetState), slidePx)
+                },
             ) {
 
                 // ── Splash / Permission gate ─────────────────────────────────────
@@ -464,21 +539,107 @@ fun VixPlayNavGraph(
                     arguments = listOf(navArgument("uri") { type = NavType.StringType }),
                 ) { entry ->
                     val encodedUri = entry.arguments?.getString("uri") ?: return@composable
-                    PlayerScreen(
-                        uri = Uri.decode(encodedUri),
-                        // Nothing left to pop ⇒ this was an external open and the player is the
-                        // root, so finish and return to the launching app.
-                        onBack = {
-                            if (!navController.popBackStack()) (context as? Activity)?.finish()
-                        },
-                        // Another player screen took over the shared player while this one sat
-                        // in the background. Not a "player exit" for the interstitial.
-                        onTakenOver = {
-                            skipPlayerExit = true
-                            if (!navController.popBackStack()) (context as? Activity)?.finish()
-                        },
-                        onOpenEqualizer = { navController.navigate(EQUALIZER_ROUTE) },
-                    )
+                    val windowOrientation = LocalConfiguration.current.orientation
+
+                    // Entry: when opening this player turns the window, draw nothing but black
+                    // until it has turned, so the player is never shown the wrong way round.
+                    val entering = remember(entry) { playerOrientation.takeEnteringOrientation() }
+                    // Composed: the chrome of the screen underneath can go now (see shownEntry).
+                    DisposableEffect(entry) {
+                        playerOnScreen = entry.id
+                        onDispose { if (playerOnScreen == entry.id) playerOnScreen = null }
+                    }
+                    // Asked for now that this route (black until turned) is what's on screen.
+                    DisposableEffect(entry) {
+                        playerOrientation.applyEntering()
+                        onDispose { }
+                    }
+                    var turned by remember(entry) {
+                        mutableStateOf(entering == null || entering == windowOrientation)
+                    }
+                    LaunchedEffect(windowOrientation) { if (windowOrientation == entering) turned = true }
+                    LaunchedEffect(Unit) {
+                        if (!turned) {
+                            delay(ROTATION_FAILSAFE_MS)
+                            turned = true
+                        }
+                    }
+
+                    // Exit: the window turns back to the previous screen's orientation while the
+                    // player is still up (drawing black), and the route is popped once it has.
+                    fun popPlayer() {
+                        if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
+                    }
+                    // Back to the screen under the player — or, with nothing to pop (an external
+                    // open, where the player is the root), finish back to whatever opened it.
+                    fun closePlayer() {
+                        if (navController.previousBackStackEntry == null) {
+                            (context as? Activity)?.finish()
+                        } else {
+                            popPlayer()
+                        }
+                    }
+                    // Either way the window turns first, behind the black player, so what's
+                    // underneath (this app's screen or another app) appears the right way up.
+                    var closing by remember { mutableStateOf(false) }
+                    val exitPlayer: () -> Unit = {
+                        if (!closing) {
+                            closing = true
+                            playerOrientation.leave(::closePlayer)
+                        }
+                    }
+                    val leaving = playerOrientation.leaving
+                    LaunchedEffect(leaving, windowOrientation) {
+                        if (leaving && windowOrientation == playerOrientation.leaveTarget) {
+                            playerOrientation.finishLeave(::closePlayer)
+                        }
+                    }
+                    LaunchedEffect(leaving) {
+                        if (leaving) {
+                            delay(ROTATION_FAILSAFE_MS)
+                            playerOrientation.finishLeave(::closePlayer)
+                        }
+                    }
+                    DisposableEffect(Unit) {
+                        playerOrientation.startTracking(context)
+                        onDispose {
+                            playerOrientation.stopTracking()
+                            playerOrientation.cancelLeave()
+                        }
+                    }
+                    // System Back and the back gesture take the same way out. Composed before the
+                    // player, so the player's own Back handlers (open panels, cards) come first.
+                    BackHandler(enabled = !closing) { exitPlayer() }
+
+                    val draw = turned && !leaving
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(AmoledBackground)
+                            // Covered rather than skipped: the video is a SurfaceView, which
+                            // shows through unless something opaque is drawn over it.
+                            .drawWithContent {
+                                drawContent()
+                                if (!draw) drawRect(AmoledBackground)
+                            },
+                    ) {
+                        PlayerScreen(
+                            uri = Uri.decode(encodedUri),
+                            onBack = exitPlayer,
+                            // The video is a SurfaceView, which can't fade with the route: taken
+                            // off as the player starts to leave, so the exit fades out a black
+                            // player instead of the picture staying fully opaque and then
+                            // vanishing at the end.
+                            showVideo = !closing,
+                            // Another player screen took over the shared player while this one sat
+                            // in the background. Not a "player exit" for the interstitial.
+                            onTakenOver = {
+                                skipPlayerExit = true
+                                if (!navController.popBackStack()) (context as? Activity)?.finish()
+                            },
+                            onOpenEqualizer = { navController.navigate(EQUALIZER_ROUTE) },
+                        )
+                    }
                 }
 
                 // ── Top-level: Shorts feed (TikTok-style vertical pager) ─────────
@@ -524,7 +685,7 @@ fun VixPlayNavGraph(
                     composable(HOME_ROUTE) {
                         DashboardScreen(
                             onVideoClick = { video ->
-                                navController.navigate(playerRoute(Uri.encode(video.uri.toString())))
+                                openPlayer(video.uri.toString())
                             },
                             // Tap a folder tile → its video list; "Browse all" → the Videos tab.
                             onFolderClick = { bucketId, name ->
@@ -545,7 +706,7 @@ fun VixPlayNavGraph(
                         val showKey = entry.arguments?.getString("showKey")?.let { Uri.decode(it) } ?: return@composable
                         ShowScreen(
                             showKey = showKey,
-                            onPlay = { video -> navController.navigate(playerRoute(Uri.encode(video.uri.toString()))) },
+                            onPlay = { video -> openPlayer(video.uri.toString()) },
                             onBack = { navController.popBackStack() },
                         )
                     }
@@ -560,7 +721,7 @@ fun VixPlayNavGraph(
                         VideoListScreen(
                             source = source,
                             onVideoClick = { video ->
-                                navController.navigate(playerRoute(Uri.encode(video.uri.toString())))
+                                openPlayer(video.uri.toString())
                             },
                             onBack = { navController.popBackStack() },
                         )
@@ -579,7 +740,7 @@ fun VixPlayNavGraph(
                             folderBucketId = bucketId,
                             folderTitle = title,
                             onVideoClick = { video ->
-                                navController.navigate(playerRoute(Uri.encode(video.uri.toString())))
+                                openPlayer(video.uri.toString())
                             },
                             onBack = { navController.popBackStack() },
                         )
@@ -602,7 +763,7 @@ fun VixPlayNavGraph(
                     ) {
                         FolderBrowserScreen(
                             onVideoClick = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri.toString())))
+                                openPlayer(uri.toString())
                             },
                             onSearchClick = { navController.navigate(searchRoute()) },
                             onHistoryClick = { navController.navigate(HISTORY_ROUTE) },
@@ -624,7 +785,7 @@ fun VixPlayNavGraph(
                         SearchScreen(
                             initialQuery = entry.arguments?.getString("query")?.let { Uri.decode(it) },
                             onVideoClick = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri.toString())))
+                                openPlayer(uri.toString())
                             },
                             onAudioClick = { id -> navController.navigate(audioPlayerRoute(id)) },
                             onFolderClick = { bucketId, name ->
@@ -637,7 +798,7 @@ fun VixPlayNavGraph(
                     composable(HISTORY_ROUTE) {
                         HistoryScreen(
                             onVideoClick = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri.toString())))
+                                openPlayer(uri.toString())
                             },
                             onBack = { navController.popBackStack() },
                         )
@@ -700,7 +861,7 @@ fun VixPlayNavGraph(
                     composable(NETWORK_STREAM_ROUTE) {
                         NetworkStreamScreen(
                             onPlayUrl = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri.toString())))
+                                openPlayer(uri.toString())
                             },
                             onBack = { navController.popBackStack() },
                         )
@@ -719,7 +880,7 @@ fun VixPlayNavGraph(
                         SmbBrowserScreen(
                             initialPath = entry.arguments?.getString("path")?.let { Uri.decode(it) },
                             onFileClick = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri.toString())))
+                                openPlayer(uri.toString())
                             },
                             onBack = { navController.popBackStack() },
                         )
@@ -761,7 +922,7 @@ fun VixPlayNavGraph(
                         PrivateFolderScreen(
                             onBack = { navController.popBackStack() },
                             onPlay = { uri ->
-                                navController.navigate(playerRoute(Uri.encode(uri)))
+                                openPlayer(uri)
                             },
                         )
                     }

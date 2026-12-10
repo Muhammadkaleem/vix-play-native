@@ -51,7 +51,7 @@ private val OSS_LICENSES = listOf(
     OssLicense("Coil", "Apache License 2.0"),
     OssLicense("Tencent MMKV", "BSD 3-Clause License"),
     OssLicense("Kotlin & Coroutines", "Apache License 2.0"),
-    OssLicense("Rubik, Kaushan Script and JetBrains Mono (fonts)", "SIL Open Font License 1.1"),
+    OssLicense("Rubik, Kaushan Script, Quicksand and JetBrains Mono (fonts)", "SIL Open Font License 1.1"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

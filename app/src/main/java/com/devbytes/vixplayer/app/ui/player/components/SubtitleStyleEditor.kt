@@ -35,6 +35,12 @@ import com.devbytes.vixplayer.app.data.repository.SubtitleEdge
 import com.devbytes.vixplayer.app.data.repository.SubtitlePreset
 import com.devbytes.vixplayer.app.data.repository.SubtitleStyle
 import com.devbytes.vixplayer.app.data.repository.SubtitleTypeface
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.res.ResourcesCompat
+import com.devbytes.vixplayer.app.R
 
 /**
  * Shared subtitle-appearance editor, hosted both full-screen in Settings and as a bottom
@@ -44,6 +50,7 @@ import com.devbytes.vixplayer.app.data.repository.SubtitleTypeface
  * [showPreview] is false in the player, where the real subtitles on the video are a far
  * better preview than a sample string.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubtitleStyleEditor(
     style: SubtitleStyle,
@@ -118,7 +125,8 @@ fun SubtitleStyleEditor(
         }
 
         SectionLabel("Font")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Wraps: five fonts don't fit one row on a phone.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SubtitleTypeface.entries.forEach { face ->
                 FilterChip(
                     selected = style.typeface == face,
@@ -248,6 +256,7 @@ private fun SubtitlePreviewStrip(style: SubtitleStyle) {
                 SubtitleTypeface.MONO -> FontFamily.Monospace
                 SubtitleTypeface.SANS -> FontFamily.SansSerif
                 SubtitleTypeface.DEFAULT -> FontFamily.Default
+                SubtitleTypeface.QUICKSAND -> QuicksandFamily
             },
             modifier = Modifier
                 .background(Color(style.backgroundColor))
@@ -255,6 +264,9 @@ private fun SubtitlePreviewStrip(style: SubtitleStyle) {
         )
     }
 }
+
+/** Quicksand for the subtitle preview (the one weight shipped, Medium). */
+private val QuicksandFamily = FontFamily(Font(R.font.quicksand_medium, FontWeight.Medium))
 
 /**
  * Pushes [style] onto Media3's [SubtitleView].
@@ -285,6 +297,10 @@ fun SubtitleView.applySubtitleStyle(style: SubtitleStyle) {
                 SubtitleTypeface.MONO -> Typeface.MONOSPACE
                 SubtitleTypeface.SANS -> Typeface.SANS_SERIF
                 SubtitleTypeface.DEFAULT -> Typeface.DEFAULT
+                // Cached by ResourcesCompat after the first load; falls back if it can't load.
+                SubtitleTypeface.QUICKSAND ->
+                    runCatching { ResourcesCompat.getFont(context, R.font.quicksand_medium) }.getOrNull()
+                        ?: Typeface.DEFAULT
             },
         )
     )
