@@ -74,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -215,7 +216,11 @@ fun PlayerScreen(
     showVideo: Boolean = true,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
-    var currentSheet by remember { mutableStateOf<PlayerSheet?>(null) }
+    // Synchronous MMKV read — safe on main thread. First, because it records the file's
+    // MediaStore id, which the subtitle offset below is read for.
+    val resumePos = remember { viewModel.initMedia(uri) }
+    // The screen's state (see PlayerScreenState for why it's one object, not locals).
+    val ui = remember { PlayerScreenState(viewModel.player, uri, viewModel.getSubtitleOffsetMs()) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -238,57 +243,27 @@ fun PlayerScreen(
         playerBrightness = value
         activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = value } }
     }
-    // Transient drag HUD (brightness/volume) — orthogonal to controlsVisible.
-    var hudKind by remember { mutableStateOf<GestureHudKind?>(null) }
-    var hudFraction by remember { mutableFloatStateOf(0f) }
-    var hudDismissKey by remember { mutableIntStateOf(0) }
     // Volume and brightness when the current vertical drag began, so a drag that turns into a
     // pinch (GestureEvent.DragCancel) can be undone. Null between drags; never drawn.
     var dragOrigin by remember { mutableStateOf<Pair<Float, Float>?>(null) }
-
-    // Horizontal seek scrub — preview-only until release (commit-on-release).
-    var scrubbing by remember { mutableStateOf(false) }
-    var scrubStartPos by remember { mutableLongStateOf(0L) }
-    var scrubTargetMs by remember { mutableLongStateOf(0L) }
-    var scrubLastFraction by remember { mutableFloatStateOf(0f) }
-    var scrubPrecision by remember { mutableStateOf(SeekPrecision.COARSE) }
 
     // Long-press speed booster (MX Player style): hold the video to play faster, slide to pick
     // the speed, let go to return to the normal speed. Never saved — the Speed menu
     // (speedPillOpen below) is where the persisted speed is chosen.
     val speedBoost = rememberSpeedBoostState()
-    // Whether the controls were up when a boost began, so a boost a pinch cancels puts them back.
-    var controlsBeforeBoost by remember { mutableStateOf(false) }
-    LaunchedEffect(hudDismissKey) {
-        if (hudDismissKey > 0) {
+    LaunchedEffect(ui.hudDismissKey) {
+        if (ui.hudDismissKey > 0) {
             delay(600)
-            hudKind = null
+            ui.hudKind = null
         }
     }
-
-    // Synchronous MMKV read — safe on main thread.
-    val resumePos = remember { viewModel.initMedia(uri) }
-
-    // The URI currently loaded. Swapped in place on "Play next" so per-URI state
-    // (title, subtitle configs, resume id) re-derives without recreating the screen.
-    var currentUri by remember { mutableStateOf(uri) }
 
     // Per-file subtitle timing offset. Read synchronously (like resumePos) so prepareFor
     // seeds the holder before prepare() — a remembered offset costs no extra re-prepare.
     val subtitleOffsetHolder = viewModel.subtitleOffset
-    var subtitleOffsetMs by remember { mutableLongStateOf(viewModel.getSubtitleOffsetMs()) }
 
-    // Pinch-zoom transform, applied to the video surface. 1x = no zoom.
-    var zoomScale by remember { mutableFloatStateOf(1f) }
-    var zoomOffset by remember { mutableStateOf(Offset.Zero) }
-    // Surface size in px, used to clamp pan to the zoomed content's bounds.
-    var containerSize by remember { mutableStateOf(IntSize.Zero) }
     // Remappable gesture assignments; PlayerScreen resolves side -> action.
     val bindings by viewModel.gestureBindings.collectAsState()
-
-    // Declared early: the ON_STOP background-pause rule below must consult it, and PiP is
-    // the one case where backgrounding must NOT pause (the video is still on screen).
-    var pipMode by remember { mutableStateOf(false) }
 
     // App-scoped player (owned by PlayerController so playback can outlive this Activity).
     // Never released here — only prepared, and paused on exit when appropriate.
@@ -298,7 +273,7 @@ fun PlayerScreen(
     // second one over the first. Only the screen whose file is loaded may save its position,
     // pause it or stop it — otherwise a screen left behind writes another file's position under
     // its own episode, or pauses the video that just opened.
-    fun ownsPlayer() = player.currentMediaItem?.localConfiguration?.uri?.toString() == currentUri
+    fun ownsPlayer() = player.currentMediaItem?.localConfiguration?.uri?.toString() == ui.currentUri
     val playerOwner = remember { PlayerOwner(activity?.taskId ?: -1) }
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsState()
     val subtitleStyle by viewModel.subtitleStyle.collectAsState()
@@ -317,50 +292,36 @@ fun PlayerScreen(
     val externalSubs = remember { mutableStateListOf<MediaItem.SubtitleConfiguration>() }
     // Online subtitle search (OpenSubtitles): offered when this build has an API key.
     val subtitleSearchAvailable = remember { BuildConfig.OPENSUBTITLES_API_KEY.isNotBlank() }
-    var subtitleSearchQuery by remember { mutableStateOf(SubtitleQuery("")) }
 
     LaunchedEffect(Unit) {
         // Subtitles added to this file before (from a file or OpenSubtitles) come back with it.
         val remembered = viewModel.rememberedSubtitles()
         externalSubs.addAll(remembered)
-        viewModel.prepareFor(uri, subtitleOffsetMs, externalName, playerOwner, remembered)
+        viewModel.prepareFor(uri, ui.subtitleOffsetMs, externalName, playerOwner, remembered)
     }
 
-    // Held so the screenshot capture can reach the video SurfaceView for PixelCopy.
-    var playerView by remember { mutableStateOf<PlayerView?>(null) }
-    // The subtitles, drawn so they can move up clear of the controls (made with the PlayerView).
-    var liftedSubtitles by remember { mutableStateOf<LiftedSubtitles?>(null) }
     // Where the bottom controls sit, for the subtitles and the pills that keep clear of them.
     val hudClearance = remember { HudClearance() }
     val scope = rememberCoroutineScope()
 
     // Scrub-preview frames. One retriever kept open per file; released on dispose and
     // rebuilt when playNext swaps currentUri.
-    val thumbnails = remember(currentUri) { ThumbnailProvider(context, Uri.parse(currentUri)) }
+    val thumbnails = remember(ui.currentUri) { ThumbnailProvider(context, Uri.parse(ui.currentUri)) }
     DisposableEffect(thumbnails) { onDispose { thumbnails.release() } }
-    var scrubFrame by remember { mutableStateOf<Bitmap?>(null) }
     // Keyed on the 5s bucket, so a drag only decodes when it crosses a boundary; the
     // effect's cancellation gives latest-wins for free on a fast drag.
-    LaunchedEffect(scrubbing, scrubTargetMs / 5_000L) {
-        scrubFrame = if (scrubbing) thumbnails.frameAt(scrubTargetMs) else null
+    LaunchedEffect(ui.scrubbing, ui.scrubTargetMs / 5_000L) {
+        ui.scrubFrame = if (ui.scrubbing) thumbnails.frameAt(ui.scrubTargetMs) else null
     }
     // Chapters from the file itself (MKV / MP4); re-read when playNext swaps the file.
-    val chapters = rememberChapters(currentUri)
-
-    // Externally side-loaded subtitle configs (survive the MediaItem rebuild) + a live
-    // snapshot of the player's tracks, refreshed by the listener's onTracksChanged.
-    var tracks by remember { mutableStateOf(player.currentTracks) }
-    // Mime of a track with no decoder on this device (see UnsupportedCodec.kt); derived
-    // from `tracks` below, read by File Info and the unsupported-codec UI.
-    var unsupportedVideoMime by remember { mutableStateOf<String?>(null) }
-    var unsupportedAudioMime by remember { mutableStateOf<String?>(null) }
+    val chapters = rememberChapters(ui.currentUri)
 
     // Rebuild the item with the current external subs, preserving position + play state.
     fun reloadWithSubtitles() {
         val pos = player.currentPosition
         val wasPlaying = player.playWhenReady
         // From the loaded item, so its title (notification, lock screen) survives the rebuild.
-        val item = (player.currentMediaItem?.buildUpon() ?: MediaItem.Builder().setUri(currentUri))
+        val item = (player.currentMediaItem?.buildUpon() ?: MediaItem.Builder().setUri(ui.currentUri))
             .setSubtitleConfigurations(externalSubs.toList())
             .build()
         player.setMediaItem(item)
@@ -369,52 +330,26 @@ fun PlayerScreen(
         player.playWhenReady = wasPlaying
     }
 
-    // Sync-adjust surface + debounced commit. Stepping updates the readout instantly,
-    // but the re-prepare (Media3 stamps cue timings at parse time, so a new offset only
-    // reaches already-buffered cues via a re-parse) waits for the user to settle.
-    var showSyncHud by remember { mutableStateOf(false) }
-
-    // Skip intro (Series Mode phase 3a): the current episode's intro, the marking panel's
-    // unsaved marks, and the playhead they're judged against.
-    var intro by remember { mutableStateOf(IntroSettings.NONE) }
-    var showIntroHud by remember { mutableStateOf(false) }
-    var markStartMs by remember { mutableStateOf<Long?>(null) }
-    var markEndMs by remember { mutableStateOf<Long?>(null) }
-    var introPositionMs by remember { mutableLongStateOf(0L) }
-    // Auto-skip fires once per opened file, so seeking back to watch the intro sticks.
-    var autoSkippedUri by remember { mutableStateOf<String?>(null) }
-    var showIntroSkipped by remember { mutableStateOf(false) }
-    // A background scan of this season for its intro is queued or running (phase 3b).
-    var introDetecting by remember { mutableStateOf(false) }
-    // End credits (phase 4): where they start in this episode, whether the viewer chose to
-    // watch them (once per opened file), and the autoplay countdown while it runs.
-    var credits by remember { mutableStateOf<CreditsWindow?>(null) }
-    var creditsSource by remember { mutableStateOf<CreditsSource?>(null) }
-    // The credits marking card and its unsaved mark.
-    var showCreditsHud by remember { mutableStateOf(false) }
-    var markCreditsStartMs by remember { mutableStateOf<Long?>(null) }
-    var watchingCreditsUri by remember { mutableStateOf<String?>(null) }
-    // The show is set to play its credits through ("Always watch credits" in the credits card).
-    var alwaysWatchCredits by remember { mutableStateOf(false) }
-    var creditsCountdown by remember { mutableStateOf<Int?>(null) }
-    var pendingOffsetKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pendingOffsetKey) {
-        if (pendingOffsetKey > 0) {
+    // Sync-adjust debounced commit. Stepping updates the readout instantly, but the
+    // re-prepare (Media3 stamps cue timings at parse time, so a new offset only reaches
+    // already-buffered cues via a re-parse) waits for the user to settle.
+    LaunchedEffect(ui.pendingOffsetKey) {
+        if (ui.pendingOffsetKey > 0) {
             delay(350)
-            subtitleOffsetHolder.offsetUs = subtitleOffsetMs * 1_000L
-            viewModel.saveSubtitleOffsetMs(subtitleOffsetMs)
+            subtitleOffsetHolder.offsetUs = ui.subtitleOffsetMs * 1_000L
+            viewModel.saveSubtitleOffsetMs(ui.subtitleOffsetMs)
             reloadWithSubtitles()
         }
     }
     fun stepSubtitleOffset(deltaMs: Long) {
-        subtitleOffsetMs = (subtitleOffsetMs + deltaMs).coerceIn(-60_000L, 60_000L)
-        pendingOffsetKey++
+        ui.subtitleOffsetMs = (ui.subtitleOffsetMs + deltaMs).coerceIn(-60_000L, 60_000L)
+        ui.pendingOffsetKey++
     }
 
     // Styled SSA in MKV goes through libass unless the user overrides embedded styles; that's
     // decided as the file is read, so a change re-reads a file that has SSA subtitles.
     LaunchedEffect(subtitleStyle.overrideEmbedded) {
-        if (viewModel.setAssOverride(subtitleStyle.overrideEmbedded) && tracks.hasSsaSubtitles()) {
+        if (viewModel.setAssOverride(subtitleStyle.overrideEmbedded) && ui.tracks.hasSsaSubtitles()) {
             reloadWithSubtitles()
         }
     }
@@ -446,7 +381,6 @@ fun PlayerScreen(
     //  - trivial (<=5s in) → start from 0, no chip;
     //  - finished (>=95%) → start over silently;
     //  - otherwise → seek to saved position and offer a transient Restart chip.
-    var showResumeChip by remember { mutableStateOf(false) }
     LaunchedEffect(resumePos) {
         if (resumePos <= 5_000L) return@LaunchedEffect
         var duration = player.duration
@@ -458,14 +392,14 @@ fun PlayerScreen(
             player.seekTo(0L)
         } else {
             player.seekTo(resumePos)
-            showResumeChip = true
+            ui.showResumeChip = true
         }
     }
     // Auto-dismiss the resume chip — later on TV, where reaching Restart takes a couple of presses.
-    LaunchedEffect(showResumeChip) {
-        if (showResumeChip) {
+    LaunchedEffect(ui.showResumeChip) {
+        if (ui.showResumeChip) {
             delay(if (isTv) 8_000 else 5_000)
-            showResumeChip = false
+            ui.showResumeChip = false
         }
     }
 
@@ -477,124 +411,100 @@ fun PlayerScreen(
         }
     }
 
-    // Authoritative playback state, driven by the player itself.
-    var isPlaying by remember { mutableStateOf(player.isPlaying) }
-    // Stamp "last played = now" once when this item actually starts, so the floating resume
-    // button targets it immediately (reset per file in playNext).
-    var playedStamped by remember { mutableStateOf(false) }
-    var isBuffering by remember { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
-    var playbackError by remember { mutableStateOf<PlaybackException?>(player.playerError) }
-    // Video dimensions — drive screen orientation to the video's shape.
-    var videoWidth by remember { mutableIntStateOf(player.videoSize.width) }
-    var videoHeight by remember { mutableIntStateOf(player.videoSize.height) }
-
-    // Terminal "finished" state (STATE_ENDED) + what plays next: the show's following
-    // episode, or the next file in the folder in natural order. Resolved when a file starts —
-    // so the options panel's Play Next works mid-video — and refreshed when it ends.
-    var ended by remember { mutableStateOf(player.playbackState == Player.STATE_ENDED) }
-    var upNext by remember { mutableStateOf(UpNext.NONE) }
-    // The file [upNext] was resolved for — track choice waits until it's this one.
-    var upNextUri by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(currentUri, ended) {
-        upNext = viewModel.resolveUpNext(8)
-        upNextUri = currentUri
+    LaunchedEffect(ui.currentUri, ui.ended) {
+        ui.upNext = viewModel.resolveUpNext(8)
+        ui.upNextUri = ui.currentUri
     }
-    val nextVideo = upNext.next
+    val nextVideo = ui.upNext.next
 
     // ── Skip intro ───────────────────────────────────────────────────────────────────────
     // Only episodes of a show (Up Next resolved a show key for this very file) have one —
     // and end credits, found by the same scan, load alongside.
     suspend fun reloadIntro() {
-        val key = upNext.showKey.takeIf { upNextUri == currentUri }
-        intro = if (key == null) IntroSettings.NONE else viewModel.loadIntro(key, player.duration)
+        val key = ui.upNext.showKey.takeIf { ui.upNextUri == ui.currentUri }
+        ui.intro = if (key == null) IntroSettings.NONE else viewModel.loadIntro(key, player.duration)
         val found = key?.let { viewModel.loadCredits(it, player.duration) }
-        credits = found?.first
-        creditsSource = found?.second
-        alwaysWatchCredits = key?.let { viewModel.alwaysWatchCredits(it) } == true
+        ui.credits = found?.first
+        ui.creditsSource = found?.second
+        ui.alwaysWatchCredits = key?.let { viewModel.alwaysWatchCredits(it) } == true
     }
     fun saveIntroMarks(episodeOnly: Boolean) {
-        val key = upNext.showKey ?: return
-        val start = markStartMs ?: return
-        val end = markEndMs ?: return
+        val key = ui.upNext.showKey ?: return
+        val start = ui.markStartMs ?: return
+        val end = ui.markEndMs ?: return
         if (introMarkError(start, end, player.duration) != null) return
         scope.launch {
             viewModel.saveIntro(key, IntroWindow(start, end), episodeOnly)
             Analytics.log(context, Analytics.INTRO_MARKED, "scope" to if (episodeOnly) "episode" else "show")
             reloadIntro()
-            showIntroHud = false
+            ui.showIntroHud = false
             // Just marked while watching it — don't immediately auto-skip what was marked.
-            autoSkippedUri = currentUri
+            ui.autoSkippedUri = ui.currentUri
         }
     }
     // Load once Up Next knows the show and the duration is known (the window must fit in it).
-    LaunchedEffect(currentUri, upNextUri) {
-        if (upNextUri != currentUri) return@LaunchedEffect
+    LaunchedEffect(ui.currentUri, ui.upNextUri) {
+        if (ui.upNextUri != ui.currentUri) return@LaunchedEffect
         withTimeoutOrNull(5_000) { while (player.duration <= 0) delay(200) }
         reloadIntro()
-        upNext.showKey?.let { viewModel.startIntroDetection(it) }
+        ui.upNext.showKey?.let { viewModel.startIntroDetection(it) }
     }
     // As soon as this episode's result is in (before the rest of the season), pick it up.
-    LaunchedEffect(upNext.showKey, upNextUri == currentUri) {
-        val key = upNext.showKey.takeIf { upNextUri == currentUri } ?: return@LaunchedEffect
+    LaunchedEffect(ui.upNext.showKey, ui.upNextUri == ui.currentUri) {
+        val key = ui.upNext.showKey.takeIf { ui.upNextUri == ui.currentUri } ?: return@LaunchedEffect
         viewModel.introEpisodeReady(key).drop(1).collect { reloadIntro() }
     }
     // When a scan finishes, pick up what it found for this episode.
-    LaunchedEffect(upNext.showKey, upNextUri == currentUri) {
-        val key = upNext.showKey.takeIf { upNextUri == currentUri } ?: return@LaunchedEffect
+    LaunchedEffect(ui.upNext.showKey, ui.upNextUri == ui.currentUri) {
+        val key = ui.upNext.showKey.takeIf { ui.upNextUri == ui.currentUri } ?: return@LaunchedEffect
         viewModel.introDetecting(key).collect { running ->
-            if (introDetecting && !running) reloadIntro()
-            introDetecting = running
+            if (ui.introDetecting && !running) reloadIntro()
+            ui.introDetecting = running
         }
     }
     // The playhead, while there's an intro or credits to judge it against, or the marking panel is open.
-    LaunchedEffect(intro.window, showIntroHud, credits, showCreditsHud) {
-        while (intro.window != null || showIntroHud || credits != null || showCreditsHud) {
-            if (ownsPlayer()) introPositionMs = player.currentPosition
+    LaunchedEffect(ui.intro.window, ui.showIntroHud, ui.credits, ui.showCreditsHud) {
+        while (ui.intro.window != null || ui.showIntroHud || ui.credits != null || ui.showCreditsHud) {
+            if (ownsPlayer()) ui.introPositionMs = player.currentPosition
             delay(250)
         }
     }
     // Auto-skip: once per opened file, when the playhead first lands inside the intro.
-    LaunchedEffect(introPositionMs) {
-        val window = intro.window ?: return@LaunchedEffect
-        if (intro.autoSkip && !showIntroHud && autoSkippedUri != currentUri && window.offersSkipAt(introPositionMs)) {
-            autoSkippedUri = currentUri
+    LaunchedEffect(ui.introPositionMs) {
+        val window = ui.intro.window ?: return@LaunchedEffect
+        if (ui.intro.autoSkip && !ui.showIntroHud && ui.autoSkippedUri != ui.currentUri && window.offersSkipAt(ui.introPositionMs)) {
+            ui.autoSkippedUri = ui.currentUri
             player.seekTo(window.endMs)
             Analytics.log(context, Analytics.INTRO_SKIP, "source" to "auto")
-            showIntroSkipped = true
+            ui.showIntroSkipped = true
         }
     }
-    LaunchedEffect(showIntroSkipped) {
-        if (showIntroSkipped) {
+    LaunchedEffect(ui.showIntroSkipped) {
+        if (ui.showIntroSkipped) {
             delay(4_000)
-            showIntroSkipped = false
+            ui.showIntroSkipped = false
         }
     }
 
     // Autoplay preferences (single source of truth, shared with Settings).
     val autoplayNext by viewModel.autoplayNext.collectAsState()
     val askBeforePlayingNext by viewModel.askBeforePlayingNext.collectAsState()
-    // Autoplay countdown: non-null while an auto-advance is pending at end-of-video. A
-    // "Not Now"/"Cancel" suppresses this transition's auto-advance (the effect is below,
-    // after playNext is declared). confirmMode = ask-but-don't-autoplay.
-    var autoCountdown by remember { mutableStateOf<Int?>(null) }
-    var autoplaySuppressed by remember { mutableStateOf(false) }
+    // confirmMode = ask before playing next, but don't autoplay.
     val confirmMode = !autoplayNext && askBeforePlayingNext && nextVideo != null
 
-    // In-app review: watching a video to the end is a positive signal. Track whether a codec
-    // error occurred this visit (never ask after a bad experience), ask at most once per
-    // screen instance, and let the Play API enforce its own frequency/quota. No-op unless the
-    // build was installed from Play — runCatching keeps a failed flow from touching playback.
-    var hadPlaybackError by remember { mutableStateOf(false) }
-    var reviewRequested by remember { mutableStateOf(false) }
+    // In-app review: watching a video to the end is a positive signal. Never ask after a codec
+    // error this visit, ask at most once per screen instance, and let the Play API enforce its
+    // own frequency/quota. No-op unless the build was installed from Play — runCatching keeps a
+    // failed flow from touching playback.
     val reviewManager = remember { ReviewManagerFactory.create(context) }
-    LaunchedEffect(ended) {
+    LaunchedEffect(ui.ended) {
         // Count the completion either way, but don't prompt while autoplay is about to start
         // the next video under the sheet — a later ending without autoplay will ask instead.
-        if (ended && !hadPlaybackError && !reviewRequested &&
+        if (ui.ended && !ui.hadPlaybackError && !ui.reviewRequested &&
             viewModel.recordCompletionAndShouldAskReview() &&
             !(autoplayNext && nextVideo != null)
         ) {
-            reviewRequested = true
+            ui.reviewRequested = true
             activity?.let { act ->
                 // Play decides whether the dialog actually appears and never says, so these
                 // record that we asked and whether the flow ran — not that a review was left.
@@ -631,10 +541,10 @@ fun PlayerScreen(
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
+                ui.isPlaying = playing
                 // First time this file actually plays → record it as the most-recent play.
-                if (playing && !playedStamped && ownsPlayer()) {
-                    playedStamped = true
+                if (playing && !ui.playedStamped && ownsPlayer()) {
+                    ui.playedStamped = true
                     viewModel.markPlayed()
                 }
                 // Pausing flushes the resume point immediately (steady-state 5s tick
@@ -643,14 +553,14 @@ fun PlayerScreen(
             }
 
             override fun onPlaybackStateChanged(state: Int) {
-                isBuffering = state == Player.STATE_BUFFERING
-                ended = state == Player.STATE_ENDED
+                ui.isBuffering = state == Player.STATE_BUFFERING
+                ui.ended = state == Player.STATE_ENDED
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                playbackError = error
+                ui.playbackError = error
                 // A failed playback must never lead into a review prompt.
-                hadPlaybackError = true
+                ui.hadPlaybackError = true
                 // The one curated non-fatal: quantifies the real "plays everything" gap
                 // (the FFmpeg go/no-go signal) — a swallowed error the UI shows but no one
                 // would otherwise see aggregated. Keyed by code so Crashlytics groups them.
@@ -661,12 +571,12 @@ fun PlayerScreen(
             }
 
             override fun onTracksChanged(newTracks: Tracks) {
-                tracks = newTracks
+                ui.tracks = newTracks
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
-                videoWidth = videoSize.width
-                videoHeight = videoSize.height
+                ui.videoWidth = videoSize.width
+                ui.videoHeight = videoSize.height
             }
 
             override fun onPositionDiscontinuity(
@@ -688,14 +598,14 @@ fun PlayerScreen(
     // MMKV alone is enough here: resume reads MMKV and it survives process death;
     // the durable Room persist stays on onDispose (deterministic teardown).
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, backgroundPlayback, pipMode) {
+    DisposableEffect(lifecycleOwner, backgroundPlayback, ui.pipMode) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && ownsPlayer()) {
                 flushPositionFast(player, viewModel)
                 // Default is to pause on background — this is a video player, and silent
                 // continued playback reads as a battery bug. PiP is its own case: the
                 // video is still on screen, so it must keep playing.
-                if (!backgroundPlayback && !pipMode) player.pause()
+                if (!backgroundPlayback && !ui.pipMode) player.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -748,41 +658,27 @@ fun PlayerScreen(
         }
     }
 
-    // Orientation override — session-local, persists across a Play-next swap (a
-    // per-session viewing choice, not a per-file property), resets to Auto only on
-    // leaving the player. A cycle flashes a transient OrientationHud pill.
-    var orientationMode by remember { mutableStateOf(OrientationMode.AUTO) }
-    var showOrientationHud by remember { mutableStateOf(false) }
-    var orientationHudKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(orientationHudKey) {
-        if (orientationHudKey > 0) {
-            showOrientationHud = true
+    LaunchedEffect(ui.orientationHudKey) {
+        if (ui.orientationHudKey > 0) {
+            ui.showOrientationHud = true
             delay(800)
-            showOrientationHud = false
+            ui.showOrientationHud = false
         }
     }
 
     // Single writer of requestedOrientation (rules in OrientationMode.requestFor). AUTO follows
     // the video's shape and holds the current orientation while the size is unknown (between
     // episodes); a manual override hard-pins the device, even after a Play-next swap.
-    LaunchedEffect(videoWidth, videoHeight, orientationMode) {
+    LaunchedEffect(ui.videoWidth, ui.videoHeight, ui.orientationMode) {
         if (isTv) return@LaunchedEffect // a TV screen doesn't rotate
-        orientationMode.requestFor(videoWidth, videoHeight)?.let { activity?.requestedOrientation = it }
+        ui.orientationMode.requestFor(ui.videoWidth, ui.videoHeight)?.let { activity?.requestedOrientation = it }
     }
 
-    // Gesture-lock state — when locked, only the unlock chip is live.
-    var locked by remember { mutableStateOf(false) }
-
-    // Video surface scaling — session-local, resets to Fit on each open. Applied to
-    // the PlayerView's resizeMode; a cycle flashes a transient AspectHud pill.
-    var aspectMode by remember { mutableStateOf(AspectMode.FIT) }
-    var showAspectHud by remember { mutableStateOf(false) }
-    var aspectHudKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(aspectHudKey) {
-        if (aspectHudKey > 0) {
-            showAspectHud = true
+    LaunchedEffect(ui.aspectHudKey) {
+        if (ui.aspectHudKey > 0) {
+            ui.showAspectHud = true
             delay(800)
-            showAspectHud = false
+            ui.showAspectHud = false
         }
     }
 
@@ -792,14 +688,8 @@ fun PlayerScreen(
     //  - locked hides the HUD entirely (LockOverlay owns the surface);
     //  - "held open" = an open sheet, the overflow menu, or an active seek-bar
     //    scrub — any user engagement that must not vanish mid-interaction.
-    var controlsVisible by remember { mutableStateOf(true) }
-    // Bumped by every remote key, so the controls stay up while the remote is in use.
-    var remoteActivity by remember { mutableIntStateOf(0) }
-    var optionsPanelOpen by remember { mutableStateOf(false) }
-    var speedPillOpen by remember { mutableStateOf(false) }
-    var seekBarDragging by remember { mutableStateOf(false) }
-    val sheetOpen = currentSheet != null
-    val controlsHeldOpen = sheetOpen || optionsPanelOpen || speedPillOpen || seekBarDragging || showIntroHud || showCreditsHud
+    val sheetOpen = ui.currentSheet != null
+    val controlsHeldOpen = sheetOpen || ui.optionsPanelOpen || ui.speedPillOpen || ui.seekBarDragging || ui.showIntroHud || ui.showCreditsHud
 
     // Centralized overlay coordination: the user only sees the control they're using. Any of
     // these "exclusive" surfaces suppresses the standard HUD controls and the resume chip, so
@@ -807,31 +697,24 @@ fun PlayerScreen(
     // (volume/brightness) > surface seek-scrub. (Player gestures are already disabled while the
     // panel is open, so a slider can't fire over it; dragging the seek bar itself is NOT
     // exclusive — its scrub preview is part of the HUD.)
-    val gestureSliderActive = hudKind != null
+    val gestureSliderActive = ui.hudKind != null
     val exclusiveOverlayActive =
-        optionsPanelOpen || speedPillOpen || speedBoost.active || sheetOpen || gestureSliderActive || scrubbing
-    LaunchedEffect(controlsVisible, isPlaying, controlsHeldOpen, locked, remoteActivity) {
-        if (controlsVisible && isPlaying && !controlsHeldOpen && !locked) {
+        ui.optionsPanelOpen || ui.speedPillOpen || speedBoost.active || sheetOpen || gestureSliderActive || ui.scrubbing
+    LaunchedEffect(ui.controlsVisible, ui.isPlaying, controlsHeldOpen, ui.locked, ui.remoteActivity) {
+        if (ui.controlsVisible && ui.isPlaying && !controlsHeldOpen && !ui.locked) {
             delay(3_000)
-            controlsVisible = false
+            ui.controlsVisible = false
         }
     }
     // Pausing always reveals the controls.
-    LaunchedEffect(isPlaying) {
-        if (!isPlaying) controlsVisible = true
+    LaunchedEffect(ui.isPlaying) {
+        if (!ui.isPlaying) ui.controlsVisible = true
     }
 
-    // Double-tap seek state
-    var doubleTapSide by remember { mutableStateOf<SeekSide?>(null) }
-    var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
-    var doubleTapKey by remember { mutableIntStateOf(0) }
-    var lastTapSide by remember { mutableStateOf<SeekSide?>(null) }
-    var lastTapTime by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(doubleTapKey) {
-        if (doubleTapKey > 0) {
+    LaunchedEffect(ui.doubleTapKey) {
+        if (ui.doubleTapKey > 0) {
             delay(800)
-            doubleTapSide = null
+            ui.doubleTapSide = null
         }
     }
 
@@ -844,73 +727,70 @@ fun PlayerScreen(
     // re-seed the resume id, clear external subs, start fresh at 0, dismiss the overlay.
     fun playNext(video: VideoFile) {
         val newUri = video.uri.toString()
-        currentUri = newUri
+        ui.currentUri = newUri
         externalSubs.clear()
         viewModel.initMedia(newUri)
         // Offsets are per file — pick up the incoming file's stored value before
         // prepare() so its cues parse at the right offset, not the previous file's.
-        subtitleOffsetMs = viewModel.getSubtitleOffsetMs()
-        showSyncHud = false
-        intro = IntroSettings.NONE
-        showIntroHud = false
-        showIntroSkipped = false
-        credits = null
-        creditsSource = null
-        showCreditsHud = false
-        creditsCountdown = null
+        ui.subtitleOffsetMs = viewModel.getSubtitleOffsetMs()
+        ui.showSyncHud = false
+        ui.intro = IntroSettings.NONE
+        ui.showIntroHud = false
+        ui.showIntroSkipped = false
+        ui.credits = null
+        ui.creditsSource = null
+        ui.showCreditsHud = false
+        ui.creditsCountdown = null
         val remembered = viewModel.rememberedSubtitles()
         externalSubs.addAll(remembered)
-        viewModel.prepareFor(newUri, subtitleOffsetMs, owner = playerOwner, subtitles = remembered)
-        showResumeChip = false
-        ended = false
-        playedStamped = false
-        upNext = UpNext.NONE
-        autoplaySuppressed = false
+        viewModel.prepareFor(newUri, ui.subtitleOffsetMs, owner = playerOwner, subtitles = remembered)
+        ui.showResumeChip = false
+        ui.ended = false
+        ui.playedStamped = false
+        ui.upNext = UpNext.NONE
+        ui.autoplaySuppressed = false
         // Fresh file → fresh error-tracking for the review signal (a prior file's error
         // shouldn't suppress a prompt after this one plays cleanly to the end).
-        hadPlaybackError = false
+        ui.hadPlaybackError = false
         // A zoom is a "look closer at this shot" intent tied to the current file; a new
         // video (likely a different resolution) starts un-zoomed and centred.
-        zoomScale = 1f
-        zoomOffset = Offset.Zero
+        ui.zoomScale = 1f
+        ui.zoomOffset = Offset.Zero
     }
 
     // How the end-of-video screen was answered — Up Next acceptance, split by episodes.
     fun logUpNext(result: String) = Analytics.log(
-        context, Analytics.UP_NEXT_RESULT, "result" to result, "episodic" to (upNext.showTitle != null),
+        context, Analytics.UP_NEXT_RESULT, "result" to result, "episodic" to (ui.upNext.showTitle != null),
     )
 
     // Autoplay auto-advance: when the video ends with autoplay on and a next video exists,
     // count down (giving a Cancel/Not Now window) then advance. Suppressed per-transition by
     // Not Now/Cancel. Repeat-one never reaches here (the player loops instead of ending).
-    LaunchedEffect(ended, autoplayNext, nextVideo, autoplaySuppressed) {
-        if (ended && autoplayNext && nextVideo != null && !autoplaySuppressed) {
+    LaunchedEffect(ui.ended, autoplayNext, nextVideo, ui.autoplaySuppressed) {
+        if (ui.ended && autoplayNext && nextVideo != null && !ui.autoplaySuppressed) {
             var n = 5
-            autoCountdown = n
+            ui.autoCountdown = n
             while (n > 0) {
                 delay(1000)
                 n--
-                autoCountdown = n
+                ui.autoCountdown = n
             }
-            autoCountdown = null
+            ui.autoCountdown = null
             nextVideo?.let {
                 logUpNext("autoplay")
                 playNext(it)
             }
         } else {
-            autoCountdown = null
+            ui.autoCountdown = null
         }
     }
 
-    // File Info sheet data — loaded once on first open (file metadata via MediaStore,
-    // stream info snapshotted off the player).
-    var fileInfo by remember { mutableStateOf<FileInfo?>(null) }
-    LaunchedEffect(currentSheet) {
-        if (currentSheet is PlayerSheet.FileInfo && fileInfo == null) {
+    LaunchedEffect(ui.currentSheet) {
+        if (ui.currentSheet is PlayerSheet.FileInfo && ui.fileInfo == null) {
             val vf = viewModel.loadFileInfo()
             val videoFormat = player.videoFormat
             val size = player.videoSize
-            fileInfo = FileInfo(
+            ui.fileInfo = FileInfo(
                 name = vf?.name ?: title,
                 path = vf?.path,
                 sizeBytes = vf?.sizeBytes?.takeIf { it > 0 },
@@ -922,45 +802,41 @@ fun PlayerScreen(
                 frameRate = videoFormat?.frameRate?.takeIf { it > 0f },
                 videoDecoder = viewModel.videoDecoder.value,
                 audioDecoder = viewModel.audioDecoder.value,
-                unsupportedVideoMime = unsupportedVideoMime,
-                unsupportedAudioMime = unsupportedAudioMime,
+                unsupportedVideoMime = ui.unsupportedVideoMime,
+                unsupportedAudioMime = ui.unsupportedAudioMime,
             )
         }
     }
 
+    LaunchedEffect(ui.codecHudKey) {
+        if (ui.codecHudKey > 0) {
+            ui.showCodecHud = true
+            delay(4_000)
+            ui.showCodecHud = false
+        }
+    }
     // Unsupported codec = a track no renderer can decode. ExoPlayer raises no error for it
     // (it just leaves the track unselected), so detect it from the track list: audio →
     // one transient pill per file (the video still plays), video → terminal overlay (there
     // is nothing to watch). Both record a non-fatal so Crashlytics counts how often the
     // excluded AC-3/DTS decoders bite — the data the "revisit at 1.0" decision needs.
-    var showCodecHud by remember { mutableStateOf(false) }
-    var codecHudLabel by remember { mutableStateOf("") }
-    var codecHudKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(codecHudKey) {
-        if (codecHudKey > 0) {
-            showCodecHud = true
-            delay(4_000)
-            showCodecHud = false
-        }
-    }
-    var notifiedUnsupportedFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(tracks, currentUri) {
-        unsupportedVideoMime = tracks.unsupportedMime(C.TRACK_TYPE_VIDEO)
-        unsupportedAudioMime = tracks.unsupportedMime(C.TRACK_TYPE_AUDIO)
-        val audioMime = unsupportedAudioMime ?: return@LaunchedEffect
-        val key = "$currentUri|$audioMime"
-        if (notifiedUnsupportedFor == key) return@LaunchedEffect
-        notifiedUnsupportedFor = key
-        codecHudLabel = "No audio — this device can't play ${prettyCodec(audioMime)}"
-        codecHudKey++
+    LaunchedEffect(ui.tracks, ui.currentUri) {
+        ui.unsupportedVideoMime = ui.tracks.unsupportedMime(C.TRACK_TYPE_VIDEO)
+        ui.unsupportedAudioMime = ui.tracks.unsupportedMime(C.TRACK_TYPE_AUDIO)
+        val audioMime = ui.unsupportedAudioMime ?: return@LaunchedEffect
+        val key = "${ui.currentUri}|$audioMime"
+        if (ui.notifiedUnsupportedFor == key) return@LaunchedEffect
+        ui.notifiedUnsupportedFor = key
+        ui.codecHudLabel = "No audio — this device can't play ${prettyCodec(audioMime)}"
+        ui.codecHudKey++
         Log.w("PlayerScreen", "Unsupported audio codec: $audioMime")
         FirebaseCrashlytics.getInstance().apply {
             setCustomKey("unsupported_codec", audioMime)
             recordException(UnsupportedCodecException(audioMime, "audio"))
         }
     }
-    LaunchedEffect(unsupportedVideoMime, currentUri) {
-        val mime = unsupportedVideoMime ?: return@LaunchedEffect
+    LaunchedEffect(ui.unsupportedVideoMime, ui.currentUri) {
+        val mime = ui.unsupportedVideoMime ?: return@LaunchedEffect
         // Without this the audio keeps playing under the overlay and runs into Up Next.
         player.pause()
         FirebaseCrashlytics.getInstance().apply {
@@ -970,9 +846,9 @@ fun PlayerScreen(
     }
 
     // Presentational subtitle track list, derived from the live tracks snapshot.
-    val subtitleTracks = remember(tracks) {
+    val subtitleTracks = remember(ui.tracks) {
         buildList {
-            tracks.groups.forEachIndexed { groupIndex, group ->
+            ui.tracks.groups.forEachIndexed { groupIndex, group ->
                 if (group.type == C.TRACK_TYPE_TEXT) {
                     for (trackIndex in 0 until group.length) {
                         val format = group.getTrackFormat(trackIndex)
@@ -995,7 +871,7 @@ fun PlayerScreen(
 
     fun selectSubtitle(id: String) {
         val (groupIndex, trackIndex) = id.split(":").map { it.toInt() }
-        val group = tracks.groups[groupIndex]
+        val group = ui.tracks.groups[groupIndex]
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, trackIndex))
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
@@ -1012,9 +888,9 @@ fun PlayerScreen(
     // Presentational audio track list, derived from the live tracks snapshot. Unlike
     // subtitles there's no "Off" (a video always plays one audio track); the picker
     // only surfaces when there's a real choice (>= 2 tracks).
-    val audioTracks = remember(tracks) {
+    val audioTracks = remember(ui.tracks) {
         buildList {
-            tracks.groups.forEachIndexed { groupIndex, group ->
+            ui.tracks.groups.forEachIndexed { groupIndex, group ->
                 if (group.type == C.TRACK_TYPE_AUDIO) {
                     for (trackIndex in 0 until group.length) {
                         val format = group.getTrackFormat(trackIndex)
@@ -1036,7 +912,7 @@ fun PlayerScreen(
 
     fun selectAudioTrack(id: String) {
         val (groupIndex, trackIndex) = id.split(":").map { it.toInt() }
-        val group = tracks.groups[groupIndex]
+        val group = ui.tracks.groups[groupIndex]
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, trackIndex))
             .build()
@@ -1047,15 +923,15 @@ fun PlayerScreen(
     // file's show, and checks the tracks are this file's, not the episode just left. Once only,
     // so a pick in the sheet holds for the rest of the file.
     val autoSubtitles by viewModel.autoSubtitles.collectAsState()
-    var tracksPlanned by remember(currentUri) { mutableStateOf(false) }
-    LaunchedEffect(currentUri, tracks, upNextUri, autoSubtitles) {
-        val ready = upNextUri == currentUri && tracks.groups.isNotEmpty() && tracks == player.currentTracks &&
-            player.currentMediaItem?.localConfiguration?.uri?.toString() == currentUri
+    var tracksPlanned by remember(ui.currentUri) { mutableStateOf(false) }
+    LaunchedEffect(ui.currentUri, ui.tracks, ui.upNextUri, autoSubtitles) {
+        val ready = ui.upNextUri == ui.currentUri && ui.tracks.groups.isNotEmpty() && ui.tracks == player.currentTracks &&
+            player.currentMediaItem?.localConfiguration?.uri?.toString() == ui.currentUri
         if (tracksPlanned || !ready) return@LaunchedEffect
         tracksPlanned = true
-        val remembered = upNext.showKey?.let { viewModel.rememberedTracks(it) }
+        val remembered = ui.upNext.showKey?.let { viewModel.rememberedTracks(it) }
         val plan = planTracks(
-            tracks.candidates(C.TRACK_TYPE_AUDIO), tracks.candidates(C.TRACK_TYPE_TEXT),
+            ui.tracks.candidates(C.TRACK_TYPE_AUDIO), ui.tracks.candidates(C.TRACK_TYPE_TEXT),
             remembered, autoSubtitles, Locale.getDefault(),
         )
         plan.audioId?.let(::selectAudioTrack)
@@ -1087,7 +963,7 @@ fun PlayerScreen(
     fun enterPip() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity != null) {
             activity.enterPictureInPictureMode(
-                buildPipParams(context, videoWidth, videoHeight, player.isPlaying)
+                buildPipParams(context, ui.videoWidth, ui.videoHeight, player.isPlaying)
             )
         }
     }
@@ -1095,7 +971,7 @@ fun PlayerScreen(
     // Register the leave-hint contract with the Activity while on screen; clear on exit.
     val pipController = remember(activity) { (activity as? MainActivity)?.pipController }
     DisposableEffect(pipController) {
-        pipController?.onModeChanged = { pipMode = it }
+        pipController?.onModeChanged = { ui.pipMode = it }
         onDispose {
             pipController?.canEnterPip = { false }
             pipController?.buildParams = { null }
@@ -1116,7 +992,7 @@ fun PlayerScreen(
                 if (position > 0) viewModel.persistPositionNow(position)
                 val host = activity
                 when {
-                    host == null || !pipMode -> currentOnTakenOver()
+                    host == null || !ui.pipMode -> currentOnTakenOver()
                     byTaskId == host.taskId -> {
                         host.taskBaseIntent()?.let { base ->
                             runCatching {
@@ -1137,76 +1013,66 @@ fun PlayerScreen(
     DisposableEffect(Unit) { onDispose { viewModel.releaseOwner(playerOwner) } }
 
     // Keep the auto-enter predicate + params fresh with current playback state.
-    LaunchedEffect(pipController, supportsPip, isPlaying, playbackError, ended, videoWidth, videoHeight) {
-        pipController?.canEnterPip = { supportsPip && isPlaying && playbackError == null && !ended && ownsPlayer() }
+    LaunchedEffect(pipController, supportsPip, ui.isPlaying, ui.playbackError, ui.ended, ui.videoWidth, ui.videoHeight) {
+        pipController?.canEnterPip = { supportsPip && ui.isPlaying && ui.playbackError == null && !ui.ended && ownsPlayer() }
         pipController?.buildParams = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                buildPipParams(context, videoWidth, videoHeight, isPlaying)
+                buildPipParams(context, ui.videoWidth, ui.videoHeight, ui.isPlaying)
             else null
         }
     }
     // While in PiP, refresh the params so the action icon flips play↔pause.
-    LaunchedEffect(pipMode, isPlaying) {
-        if (pipMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    LaunchedEffect(ui.pipMode, ui.isPlaying) {
+        if (ui.pipMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             activity?.setPictureInPictureParams(
-                buildPipParams(context, videoWidth, videoHeight, isPlaying)
+                buildPipParams(context, ui.videoWidth, ui.videoHeight, ui.isPlaying)
             )
         }
     }
 
-    // Sleep timer — session-local, wall-clock (independent of isPlaying). Minute modes
-    // run a deadline countdown that pauses on elapse; End-of-video pauses when the file
-    // finishes (suppressing the Ended overlay). No persistence — a per-sitting choice.
-    var sleepMode by remember { mutableStateOf<SleepTimerMode>(SleepTimerMode.Off) }
-    var sleepDeadline by remember { mutableLongStateOf(0L) }
-    var sleepRemainingMs by remember { mutableLongStateOf(0L) }
-    // Suppresses the Ended/replay overlay after an End-of-video timer fires.
-    var sleepPausedByTimer by remember { mutableStateOf(false) }
-    // Transient confirmation pill (arm / off / paused), on its own dismiss timer.
-    var showSleepHud by remember { mutableStateOf(false) }
-    var sleepHudLabel by remember { mutableStateOf("") }
-    var sleepHudKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(sleepHudKey) {
-        if (sleepHudKey > 0) {
-            showSleepHud = true
+    // Sleep timer: minute modes run a deadline countdown that pauses on elapse; End-of-video
+    // pauses when the file finishes (suppressing the Ended overlay).
+    LaunchedEffect(ui.sleepHudKey) {
+        if (ui.sleepHudKey > 0) {
+            ui.showSleepHud = true
             delay(1_200)
-            showSleepHud = false
+            ui.showSleepHud = false
         }
     }
 
     fun setSleepTimer(mode: SleepTimerMode) {
-        sleepMode = mode
-        sleepPausedByTimer = false
+        ui.sleepMode = mode
+        ui.sleepPausedByTimer = false
         when (mode) {
             is SleepTimerMode.Minutes -> {
-                sleepDeadline = SystemClock.elapsedRealtime() + mode.value * 60_000L
-                sleepRemainingMs = mode.value * 60_000L
-                sleepHudLabel = "Sleep timer: ${mode.value} min"
+                ui.sleepDeadline = SystemClock.elapsedRealtime() + mode.value * 60_000L
+                ui.sleepRemainingMs = mode.value * 60_000L
+                ui.sleepHudLabel = "Sleep timer: ${mode.value} min"
             }
             SleepTimerMode.EndOfVideo -> {
-                sleepRemainingMs = 0L
-                sleepHudLabel = "Sleep timer: end of video"
+                ui.sleepRemainingMs = 0L
+                ui.sleepHudLabel = "Sleep timer: end of video"
             }
             SleepTimerMode.Off -> {
-                sleepRemainingMs = 0L
-                sleepHudLabel = "Sleep timer off"
+                ui.sleepRemainingMs = 0L
+                ui.sleepHudLabel = "Sleep timer off"
             }
         }
-        sleepHudKey++
+        ui.sleepHudKey++
     }
 
     // Minute-mode countdown: tick the remaining time (for the overflow label) and pause
     // when the deadline passes. Reads sleepDeadline live, so re-arming extends it.
-    LaunchedEffect(sleepMode) {
-        if (sleepMode is SleepTimerMode.Minutes) {
+    LaunchedEffect(ui.sleepMode) {
+        if (ui.sleepMode is SleepTimerMode.Minutes) {
             while (true) {
-                val remaining = sleepDeadline - SystemClock.elapsedRealtime()
-                sleepRemainingMs = remaining.coerceAtLeast(0L)
+                val remaining = ui.sleepDeadline - SystemClock.elapsedRealtime()
+                ui.sleepRemainingMs = remaining.coerceAtLeast(0L)
                 if (remaining <= 0L) {
                     player.pause()
-                    sleepHudLabel = "Paused by sleep timer"
-                    sleepHudKey++
-                    sleepMode = SleepTimerMode.Off
+                    ui.sleepHudLabel = "Paused by sleep timer"
+                    ui.sleepHudKey++
+                    ui.sleepMode = SleepTimerMode.Off
                     break
                 }
                 delay(1_000)
@@ -1216,12 +1082,12 @@ fun PlayerScreen(
 
     // End-of-video mode: when the file finishes, pause stays (STATE_ENDED) and we flash
     // the pill + suppress the replay overlay, then disarm.
-    LaunchedEffect(ended) {
-        if (ended && sleepMode is SleepTimerMode.EndOfVideo) {
-            sleepPausedByTimer = true
-            sleepHudLabel = "Paused by sleep timer"
-            sleepHudKey++
-            sleepMode = SleepTimerMode.Off
+    LaunchedEffect(ui.ended) {
+        if (ui.ended && ui.sleepMode is SleepTimerMode.EndOfVideo) {
+            ui.sleepPausedByTimer = true
+            ui.sleepHudLabel = "Paused by sleep timer"
+            ui.sleepHudKey++
+            ui.sleepMode = SleepTimerMode.Off
         }
     }
 
@@ -1230,56 +1096,55 @@ fun PlayerScreen(
     // counts down — only while the video plays, and not when the sleep timer is set to stop
     // at the end of this one. Moving on saves this episode as watched to the end.
     val offerNextEpisode = offersNextEpisode(
-        credits = credits,
-        positionMs = introPositionMs,
+        credits = ui.credits,
+        positionMs = ui.introPositionMs,
         durationMs = player.duration,
-        hasNext = nextVideo != null && upNext.showKey != null,
-        watchingCredits = alwaysWatchCredits || watchingCreditsUri == currentUri,
-    ) && !showIntroHud && !showCreditsHud && !locked && !pipMode && playbackError == null && !ended
+        hasNext = nextVideo != null && ui.upNext.showKey != null,
+        watchingCredits = ui.alwaysWatchCredits || ui.watchingCreditsUri == ui.currentUri,
+    ) && !ui.showIntroHud && !ui.showCreditsHud && !ui.locked && !ui.pipMode && ui.playbackError == null && !ui.ended
     fun nextFromCredits(result: String) {
         val next = nextVideo ?: return
         // Hide the pill and stop the countdown now, so a second tap during the save can't start it twice.
-        credits = null
+        ui.credits = null
         scope.launch {
             viewModel.finishEpisode(player.duration)
             logUpNext(result)
             playNext(next)
         }
     }
-    LaunchedEffect(offerNextEpisode, autoplayNext, sleepMode) {
-        if (!offerNextEpisode || !autoplayNext || sleepMode is SleepTimerMode.EndOfVideo) {
-            creditsCountdown = null
+    LaunchedEffect(offerNextEpisode, autoplayNext, ui.sleepMode) {
+        if (!offerNextEpisode || !autoplayNext || ui.sleepMode is SleepTimerMode.EndOfVideo) {
+            ui.creditsCountdown = null
             return@LaunchedEffect
         }
         var left = CREDITS_COUNTDOWN_S
-        creditsCountdown = left
+        ui.creditsCountdown = left
         while (left > 0) {
             delay(1_000)
             if (player.isPlaying) left--
-            creditsCountdown = left
+            ui.creditsCountdown = left
         }
         nextFromCredits("credits_autoplay")
     }
 
     // Self-describing overflow label: idle name, or the live remaining / mode when armed.
-    val sleepTimerLabel = when (sleepMode) {
+    val sleepTimerLabel = when (ui.sleepMode) {
         SleepTimerMode.Off -> "Sleep timer"
-        is SleepTimerMode.Minutes -> "Sleep timer: ${formatSleepRemaining(sleepRemainingMs)}"
+        is SleepTimerMode.Minutes -> "Sleep timer: ${formatSleepRemaining(ui.sleepRemainingMs)}"
         SleepTimerMode.EndOfVideo -> "Sleep timer: end of video"
     }
 
     // ── Options panel: repeat mode, share, and the tiles' live value labels ──
-    var repeatMode by remember { mutableIntStateOf(player.repeatMode) }
     fun cycleRepeat() {
-        val next = when (repeatMode) {
+        val next = when (ui.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
             Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
             else -> Player.REPEAT_MODE_OFF
         }
         player.repeatMode = next
-        repeatMode = next
+        ui.repeatMode = next
     }
-    val repeatLabel = when (repeatMode) {
+    val repeatLabel = when (ui.repeatMode) {
         Player.REPEAT_MODE_ONE -> "One"
         Player.REPEAT_MODE_ALL -> "All"
         else -> "Off"
@@ -1289,7 +1154,7 @@ fun PlayerScreen(
         runCatching {
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "video/*"
-                putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(currentUri))
+                putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(ui.currentUri))
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(android.content.Intent.createChooser(send, null))
@@ -1303,26 +1168,26 @@ fun PlayerScreen(
         },
         audioLabel = if (audioTracks.size >= 2)
             audioTracks.firstOrNull { it.selected }?.label ?: "Audio" else null,
-        subtitlesLabel = if (tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) "On" else "Off",
-        aspectLabel = aspectMode.label,
+        subtitlesLabel = if (ui.tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) "On" else "Off",
+        aspectLabel = ui.aspectMode.label,
         repeatLabel = repeatLabel,
-        sleepLabel = when (val m = sleepMode) {
+        sleepLabel = when (val m = ui.sleepMode) {
             SleepTimerMode.Off -> "Off"
-            is SleepTimerMode.Minutes -> formatSleepRemaining(sleepRemainingMs)
+            is SleepTimerMode.Minutes -> formatSleepRemaining(ui.sleepRemainingMs)
             SleepTimerMode.EndOfVideo -> "End"
         },
-        orientationLabel = orientationMode.label,
+        orientationLabel = ui.orientationMode.label,
         touchControls = !isTv,
         backgroundOn = backgroundPlayback,
         isFavorite = isFavorite,
         canFavorite = canFavorite,
         hasNext = nextVideo != null,
         supportsPip = supportsPip,
-        introLabel = if (upNext.showKey != null) {
-            intro.window?.label() ?: if (introDetecting) "Finding…" else "Not set"
+        introLabel = if (ui.upNext.showKey != null) {
+            ui.intro.window?.label() ?: if (ui.introDetecting) "Finding…" else "Not set"
         } else null,
-        creditsLabel = if (upNext.showKey != null) {
-            if (alwaysWatchCredits) "Always watched" else credits?.label() ?: if (introDetecting) "Finding…" else "Not set"
+        creditsLabel = if (ui.upNext.showKey != null) {
+            if (ui.alwaysWatchCredits) "Always watched" else ui.credits?.label() ?: if (ui.introDetecting) "Finding…" else "Not set"
         } else null,
         chaptersLabel = chapters.within(player.duration.coerceAtLeast(0L)).takeIf { it.isNotEmpty() }?.let { list ->
             val index = list.indexAt(player.currentPosition)
@@ -1332,28 +1197,23 @@ fun PlayerScreen(
 
     // Screenshot — clean-frame PixelCopy off the video SurfaceView (no chrome/subs),
     // saved to Pictures/VixPlay via MediaStore. Confirmed by a transient pill.
-    var showScreenshotHud by remember { mutableStateOf(false) }
-    var screenshotHudLabel by remember { mutableStateOf("") }
-    // Non-null once a shot has saved, so the pill can offer Share.
-    var lastScreenshotUri by remember { mutableStateOf<Uri?>(null) }
-    var screenshotHudKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(screenshotHudKey) {
-        if (screenshotHudKey > 0) {
-            showScreenshotHud = true
+    LaunchedEffect(ui.screenshotHudKey) {
+        if (ui.screenshotHudKey > 0) {
+            ui.showScreenshotHud = true
             // A pill you're meant to tap needs long enough to notice and reach;
             // a plain failure message keeps the original quick flash.
-            delay(if (lastScreenshotUri != null) 4_000 else 1_200)
-            showScreenshotHud = false
+            delay(if (ui.lastScreenshotUri != null) 4_000 else 1_200)
+            ui.showScreenshotHud = false
         }
     }
     fun flashScreenshotHud(label: String, savedUri: Uri? = null) {
-        screenshotHudLabel = label
-        lastScreenshotUri = savedUri
-        screenshotHudKey++
+        ui.screenshotHudLabel = label
+        ui.lastScreenshotUri = savedUri
+        ui.screenshotHudKey++
     }
     // Capture the surface, then compress + insert off the main thread.
     fun captureScreenshot() {
-        val surface = playerView?.videoSurfaceView as? SurfaceView
+        val surface = ui.playerView?.videoSurfaceView as? SurfaceView
         if (surface == null || surface.width == 0 || surface.height == 0) {
             flashScreenshotHud("Couldn't capture frame")
             return
@@ -1403,11 +1263,11 @@ fun PlayerScreen(
     fun seekWithFeedback(side: SeekSide, skipMs: Long) {
         val delta = if (side == SeekSide.LEFT) -skipMs else skipMs
         val now = System.currentTimeMillis()
-        accumulatedSeekMs = if (lastTapSide == side && now - lastTapTime < 800L) accumulatedSeekMs + delta else delta
-        lastTapSide = side
-        lastTapTime = now
-        doubleTapSide = side
-        doubleTapKey++
+        ui.accumulatedSeekMs = if (ui.lastTapSide == side && now - ui.lastTapTime < 800L) ui.accumulatedSeekMs + delta else delta
+        ui.lastTapSide = side
+        ui.lastTapTime = now
+        ui.doubleTapSide = side
+        ui.doubleTapKey++
         val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
         player.seekTo((player.currentPosition + delta).coerceIn(0L, max))
     }
@@ -1422,13 +1282,13 @@ fun PlayerScreen(
     // values: Compose can keep a handler (and the local functions it calls) from an earlier
     // composition, since references to the same local function compare equal.
     fun overlayActiveNow() =
-        optionsPanelOpen || speedPillOpen || speedBoost.active || currentSheet != null || hudKind != null ||
-            scrubbing
-    fun hudShownNow() = controlsVisible && !locked && playbackError == null && !pipMode &&
-        !ended && !overlayActiveNow()
+        ui.optionsPanelOpen || ui.speedPillOpen || speedBoost.active || ui.currentSheet != null || ui.hudKind != null ||
+            ui.scrubbing
+    fun hudShownNow() = ui.controlsVisible && !ui.locked && ui.playbackError == null && !ui.pipMode &&
+        !ui.ended && !overlayActiveNow()
     // Playing with nothing on top but the controls (or not even those).
-    fun bareSurfaceNow() = !ended && playbackError == null && unsupportedVideoMime == null && !locked &&
-        !overlayActiveNow() && !showSyncHud && !showIntroHud && !showCreditsHud
+    fun bareSurfaceNow() = !ui.ended && ui.playbackError == null && ui.unsupportedVideoMime == null && !ui.locked &&
+        !overlayActiveNow() && !ui.showSyncHud && !ui.showIntroHud && !ui.showCreditsHud
     val hudShown = hudShownNow()
     val bareSurface = bareSurfaceNow()
     val rootFocus = remember { FocusRequester() }
@@ -1436,26 +1296,22 @@ fun PlayerScreen(
     val skipIntroFocus = remember { FocusRequester() }
     val nextEpisodeFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    var rootFocused by remember { mutableStateOf(false) }
-    var rootHasFocus by remember { mutableStateOf(false) }
 
     fun togglePlay() = if (player.isPlaying) player.pause() else player.play()
 
     /** Back closes what's open, then hides the controls while playing, then leaves. */
     fun closeTopLayer(allowHide: Boolean): Boolean {
         when {
-            speedPillOpen -> speedPillOpen = false
-            optionsPanelOpen -> optionsPanelOpen = false
-            showSyncHud -> showSyncHud = false
-            showIntroHud -> showIntroHud = false
-            showCreditsHud -> showCreditsHud = false
-            allowHide && hudShownNow() && isPlaying -> controlsVisible = false
+            ui.speedPillOpen -> ui.speedPillOpen = false
+            ui.optionsPanelOpen -> ui.optionsPanelOpen = false
+            ui.showSyncHud -> ui.showSyncHud = false
+            ui.showIntroHud -> ui.showIntroHud = false
+            ui.showCreditsHud -> ui.showCreditsHud = false
+            allowHide && hudShownNow() && ui.isPlaying -> ui.controlsVisible = false
             else -> return false
         }
         return true
     }
-    // A Back handled on key-down; its key-up is swallowed too, or the activity would act on it.
-    var remoteBackDown by remember { mutableStateOf(false) }
 
     @OptIn(ExperimentalComposeUiApi::class)
     fun onRemoteKey(event: KeyEvent): Boolean {
@@ -1464,25 +1320,25 @@ fun PlayerScreen(
         if (isTv && event.key == Key.Back) {
             if (event.type == KeyEventType.KeyDown) {
                 if (event.nativeKeyEvent.repeatCount == 0) {
-                    remoteBackDown = true
+                    ui.remoteBackDown = true
                     if (!closeTopLayer(allowHide = true)) onBack()
                 }
                 return true
             }
-            if (event.type == KeyEventType.KeyUp && remoteBackDown) {
-                remoteBackDown = false
+            if (event.type == KeyEventType.KeyUp && ui.remoteBackDown) {
+                ui.remoteBackDown = false
                 return true
             }
         }
         if (event.type != KeyEventType.KeyDown) return false
-        remoteActivity++
+        ui.remoteActivity++
         when (event.key) {
             Key.MediaPlayPause -> { togglePlay(); return true }
             Key.MediaPlay -> { player.play(); return true }
             Key.MediaPause -> { player.pause(); return true }
             Key.MediaFastForward -> { seekWithFeedback(SeekSide.RIGHT, KEY_STEP_MS); return true }
             Key.MediaRewind -> { seekWithFeedback(SeekSide.LEFT, KEY_STEP_MS); return true }
-            Key.Menu -> if (bareSurfaceNow()) { optionsPanelOpen = true; return true }
+            Key.Menu -> if (bareSurfaceNow()) { ui.optionsPanelOpen = true; return true }
         }
         val select = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
         val arrow = event.key == Key.DirectionLeft || event.key == Key.DirectionRight ||
@@ -1493,13 +1349,13 @@ fun PlayerScreen(
             when (event.key) {
                 Key.DirectionLeft -> seekWithFeedback(SeekSide.LEFT, KEY_STEP_MS)
                 Key.DirectionRight -> seekWithFeedback(SeekSide.RIGHT, KEY_STEP_MS)
-                Key.DirectionUp, Key.DirectionDown -> controlsVisible = true
+                Key.DirectionUp, Key.DirectionDown -> ui.controlsVisible = true
                 // OK on a focused Skip intro / Next episode pill presses that instead.
-                else -> if (rootFocused) { togglePlay(); controlsVisible = true } else return false
+                else -> if (ui.rootFocused) { togglePlay(); ui.controlsVisible = true } else return false
             }
             return true
         }
-        if (!rootFocused) return false // a control has focus: normal D-pad navigation
+        if (!ui.rootFocused) return false // a control has focus: normal D-pad navigation
         when {
             bareSurface && select -> togglePlay()
             bareSurface -> runCatching { playFocus.requestFocus() }
@@ -1509,24 +1365,24 @@ fun PlayerScreen(
     }
 
     // Nothing focused (a focused control just went away) → the screen takes focus back.
-    LaunchedEffect(isTv, rootHasFocus) {
-        if (isTv && !rootHasFocus) {
+    LaunchedEffect(isTv, ui.rootHasFocus) {
+        if (isTv && !ui.rootHasFocus) {
             delay(100)
             runCatching { rootFocus.requestFocus() }
         }
     }
     // The controls appear, or the screen takes focus back while they're up → the remote lands on
     // Play/Pause.
-    LaunchedEffect(isTv, hudShown, rootFocused) {
+    LaunchedEffect(isTv, hudShown, ui.rootFocused) {
         if (isTv && hudShown) {
             delay(80)
-            if (rootFocused || !rootHasFocus) runCatching { playFocus.requestFocus() }
+            if (ui.rootFocused || !ui.rootHasFocus) runCatching { playFocus.requestFocus() }
         }
     }
     // Up Next, the options panel, a marking card or an error → focus moves into it.
-    val overlayUp = !bareSurface && !pipMode
-    LaunchedEffect(isTv, overlayUp, rootFocused) {
-        if (isTv && overlayUp && rootFocused) {
+    val overlayUp = !bareSurface && !ui.pipMode
+    LaunchedEffect(isTv, overlayUp, ui.rootFocused) {
+        if (isTv && overlayUp && ui.rootFocused) {
             delay(150)
             @OptIn(ExperimentalComposeUiApi::class)
             focusManager.moveFocus(FocusDirection.Enter)
@@ -1534,7 +1390,7 @@ fun PlayerScreen(
     }
     // The system Back (gesture or button) closes an open panel, picker or card rather than leaving
     // the player. (A TV remote's Back is taken in onRemoteKey first.)
-    BackHandler(enabled = optionsPanelOpen || speedPillOpen || showSyncHud || showIntroHud || showCreditsHud) {
+    BackHandler(enabled = ui.optionsPanelOpen || ui.speedPillOpen || ui.showSyncHud || ui.showIntroHud || ui.showCreditsHud) {
         closeTopLayer(allowHide = false)
     }
 
@@ -1543,13 +1399,13 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(AmoledBackground)
             // Surface size, so pan can be clamped to the zoomed content's bounds.
-            .onSizeChanged { containerSize = it }
+            .onSizeChanged { ui.containerSize = it }
             .onGloballyPositioned {
                 hudClearance.surfaceTop = it.boundsInRoot().top
                 hudClearance.surfaceHeight = it.size.height.toFloat()
             }
             .focusRequester(rootFocus)
-            .onFocusChanged { rootFocused = it.isFocused; rootHasFocus = it.hasFocus }
+            .onFocusChanged { ui.rootFocused = it.isFocused; ui.rootHasFocus = it.hasFocus }
             // A lambda, not ::onRemoteKey: references to a local function compare equal across
             // recompositions, so Compose would keep the first one and its stale state.
             .onPreviewKeyEvent { onRemoteKey(it) }
@@ -1558,13 +1414,13 @@ fun PlayerScreen(
             // optionsPanelOpen → the slide-out menu owns them (so its vertical scroll can't leak
             // into volume/brightness/seek). The surface gesture layer is inert in all three.
             .playerGestures(
-                enabled = !locked && !ended && !optionsPanelOpen,
-                zoomed = zoomScale > 1f,
+                enabled = !ui.locked && !ui.ended && !ui.optionsPanelOpen,
+                zoomed = ui.zoomScale > 1f,
             ) { event ->
                 when (event) {
                     // Not during a boost: a tap just before the long-press (a double-tap whose
                     // second press is held) would otherwise bring the controls up over it.
-                    GestureEvent.ToggleControls -> if (!speedBoost.active) controlsVisible = !controlsVisible
+                    GestureEvent.ToggleControls -> if (!speedBoost.active) ui.controlsVisible = !ui.controlsVisible
                     is GestureEvent.DoubleTapSeek -> {
                         // Seeks zoomed or not, and leaves the zoom as it is (it used to reset the
                         // zoom while zoomed in, so a double-tap meant to skip lost the zoom).
@@ -1595,67 +1451,67 @@ fun PlayerScreen(
                                 audioManager.setStreamVolume(
                                     AudioManager.STREAM_MUSIC, volumeLevel.roundToInt(), 0,
                                 )
-                                hudKind = GestureHudKind.VOLUME
-                                hudFraction = volumeLevel / maxVolume
+                                ui.hudKind = GestureHudKind.VOLUME
+                                ui.hudFraction = volumeLevel / maxVolume
                             }
                             DragAction.BRIGHTNESS -> {
                                 applyBrightness((brightness + event.deltaFraction).coerceIn(0.01f, 1f))
-                                hudKind = GestureHudKind.BRIGHTNESS
-                                hudFraction = brightness
+                                ui.hudKind = GestureHudKind.BRIGHTNESS
+                                ui.hudFraction = brightness
                             }
                             DragAction.NONE -> Unit
                         }
                     }
                     is GestureEvent.Zoom -> {
-                        zoomScale = (zoomScale * event.scale).coerceIn(1f, 4f)
+                        ui.zoomScale = (ui.zoomScale * event.scale).coerceIn(1f, 4f)
                         // Snap back to centre once fully zoomed out; otherwise re-clamp the
                         // existing offset to the new (smaller, when pinching out) bounds so
                         // the image can't stay stranded off-centre.
-                        zoomOffset = if (zoomScale == 1f) Offset.Zero else clampPan(zoomOffset, zoomScale, containerSize)
+                        ui.zoomOffset = if (ui.zoomScale == 1f) Offset.Zero else clampPan(ui.zoomOffset, ui.zoomScale, ui.containerSize)
                     }
                     is GestureEvent.Pan -> {
-                        if (zoomScale > 1f) {
-                            zoomOffset = clampPan(
-                                Offset(zoomOffset.x + event.dx, zoomOffset.y + event.dy),
-                                zoomScale,
-                                containerSize,
+                        if (ui.zoomScale > 1f) {
+                            ui.zoomOffset = clampPan(
+                                Offset(ui.zoomOffset.x + event.dx, ui.zoomOffset.y + event.dy),
+                                ui.zoomScale,
+                                ui.containerSize,
                             )
                         }
                     }
                     GestureEvent.SeekScrubStart -> {
-                        scrubStartPos = player.currentPosition
-                        scrubTargetMs = scrubStartPos
-                        scrubLastFraction = 0f
-                        scrubPrecision = SeekPrecision.COARSE
-                        scrubbing = true
+                        ui.scrubStartPos = player.currentPosition
+                        ui.scrubTargetMs = ui.scrubStartPos
+                        ui.scrubLastFraction = 0f
+                        ui.scrubPrecision = SeekPrecision.COARSE
+                        ui.scrubbing = true
                     }
                     is GestureEvent.SeekScrub -> {
                         // Accumulate incrementally rather than recomputing from the total,
                         // so changing tier mid-drag alters sensitivity going forward
                         // instead of snapping the target to a new mapping.
                         val tier = SeekPrecision.fromVerticalFraction(event.verticalFraction)
-                        scrubPrecision = tier
-                        val stepFraction = event.totalFraction - scrubLastFraction
-                        scrubLastFraction = event.totalFraction
+                        ui.scrubPrecision = tier
+                        val stepFraction = event.totalFraction - ui.scrubLastFraction
+                        ui.scrubLastFraction = event.totalFraction
                         val dur = player.duration
                         val max = if (dur > 0) dur else Long.MAX_VALUE
-                        scrubTargetMs = (scrubTargetMs + (stepFraction * tier.rangeMs).toLong())
+                        ui.scrubTargetMs = (ui.scrubTargetMs + (stepFraction * tier.rangeMs).toLong())
                             .coerceIn(0L, max)
                     }
                     GestureEvent.SeekCommit -> {
-                        if (scrubbing) {
-                            player.seekTo(scrubTargetMs)
-                            scrubbing = false
+                        if (ui.scrubbing) {
+                            player.seekTo(ui.scrubTargetMs)
+                            ui.scrubbing = false
                         }
                     }
                     GestureEvent.SpeedHoldStart -> {
                         // Long-press boost: play faster while the finger stays down (starting
                         // playback if it was paused), with the controls out of the way.
                         val paused = !player.playWhenReady
-                        controlsBeforeBoost = controlsVisible
+                        ui.controlsBeforeBoost = ui.controlsVisible
                         player.setPlaybackSpeed(speedBoost.start(playbackSpeed, paused))
                         if (paused) player.play()
-                        controlsVisible = false
+                        ui.controlsVisible = false
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                     is GestureEvent.SpeedHoldChange -> {
@@ -1669,16 +1525,16 @@ fun PlayerScreen(
                         // The hold turned into a pinch: undo it rather than end it.
                         val boosting = speedBoost.active
                         endSpeedBoost()
-                        if (boosting) controlsVisible = controlsBeforeBoost
+                        if (boosting) ui.controlsVisible = ui.controlsBeforeBoost
                     }
                     GestureEvent.DragEnd -> {
                         dragOrigin = null
-                        hudDismissKey++
+                        ui.hudDismissKey++
                     }
                     GestureEvent.DragCancel -> {
                         // The drag became a pinch (or was cut off): no seek, and volume and
                         // brightness go back to where the drag found them.
-                        scrubbing = false
+                        ui.scrubbing = false
                         dragOrigin?.let { (volume, bright) ->
                             if (volume != volumeLevel) {
                                 volumeLevel = volume
@@ -1689,7 +1545,7 @@ fun PlayerScreen(
                             if (bright != brightness) applyBrightness(bright)
                         }
                         dragOrigin = null
-                        hudKind = null
+                        ui.hudKind = null
                     }
                 }
             },
@@ -1704,81 +1560,81 @@ fun PlayerScreen(
                     keepScreenOn = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                    playerView = this
-                    liftedSubtitles = LiftedSubtitles(this, player)
+                    ui.playerView = this
+                    ui.liftedSubtitles = LiftedSubtitles(this, player)
                 }
             },
             update = {
-                it.resizeMode = aspectMode.resizeMode
+                it.resizeMode = ui.aspectMode.resizeMode
                 it.videoSurfaceView?.visibility =
                     if (showVideo) android.view.View.VISIBLE else android.view.View.INVISIBLE
             },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = zoomScale
-                    scaleY = zoomScale
-                    translationX = zoomOffset.x
-                    translationY = zoomOffset.y
+                    scaleX = ui.zoomScale
+                    scaleY = ui.zoomScale
+                    translationX = ui.zoomOffset.x
+                    translationY = ui.zoomOffset.y
                 },
             onRelease = {
-                liftedSubtitles?.release()
-                liftedSubtitles = null
+                ui.liftedSubtitles?.release()
+                ui.liftedSubtitles = null
                 it.player = null
-                playerView = null
+                ui.playerView = null
             },
         )
 
         // Push the persisted appearance onto the subtitles; re-applied whenever the style
         // changes so edits from the sheet land on the live subtitles.
-        LaunchedEffect(liftedSubtitles, subtitleStyle) {
-            liftedSubtitles?.setStyle(subtitleStyle)
+        LaunchedEffect(ui.liftedSubtitles, subtitleStyle) {
+            ui.liftedSubtitles?.setStyle(subtitleStyle)
         }
         // While the controls show, subtitles move up above them (and back down as they hide).
         HudClearanceEffect(
             clearance = hudClearance,
             controlsShown = hudShown,
-            subtitles = liftedSubtitles,
-            zoomScale = { zoomScale },
-            zoomOffsetY = { zoomOffset.y },
+            subtitles = ui.liftedSubtitles,
+            zoomScale = { ui.zoomScale },
+            zoomOffsetY = { ui.zoomOffset.y },
         )
 
         DoubleTapSeekOverlay(
-            side = doubleTapSide,
-            accumulatedMs = accumulatedSeekMs,
-            triggerKey = doubleTapKey,
+            side = ui.doubleTapSide,
+            accumulatedMs = ui.accumulatedSeekMs,
+            triggerKey = ui.doubleTapKey,
             modifier = Modifier.fillMaxSize(),
         )
 
         GestureHud(
-            kind = hudKind,
-            fraction = hudFraction,
+            kind = ui.hudKind,
+            fraction = ui.hudFraction,
             modifier = Modifier.fillMaxSize(),
         )
 
         // Surface-gesture scrub: frame + timecode + delta + active precision tier.
         AnimatedVisibility(
-            visible = scrubbing,
+            visible = ui.scrubbing,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center),
         ) {
             ScrubPreview(
-                frame = scrubFrame,
-                targetMs = scrubTargetMs,
-                deltaMs = scrubTargetMs - scrubStartPos,
-                tierLabel = scrubPrecision.label,
-                chapterTitle = chapters.titleAt(scrubTargetMs),
+                frame = ui.scrubFrame,
+                targetMs = ui.scrubTargetMs,
+                deltaMs = ui.scrubTargetMs - ui.scrubStartPos,
+                tierLabel = ui.scrubPrecision.label,
+                chapterTitle = chapters.titleAt(ui.scrubTargetMs),
             )
         }
 
         // Inline over-video speed picker (replaces the old bottom sheet). Gated like the
         // other player surfaces; freezes the controls auto-hide via controlsHeldOpen.
         SpeedControlPill(
-            visible = speedPillOpen && !locked && !pipMode && playbackError == null,
+            visible = ui.speedPillOpen && !ui.locked && !ui.pipMode && ui.playbackError == null,
             currentSpeed = playbackSpeed,
             onSelect = { viewModel.setPlaybackSpeed(it) },
-            onDismiss = { speedPillOpen = false },
+            onDismiss = { ui.speedPillOpen = false },
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -1792,30 +1648,30 @@ fun PlayerScreen(
         // Cycled in-place from the panel, where the tile already shows the new value — so the
         // confirmation toast is suppressed while the panel is open (it would overlap it).
         AspectHud(
-            visible = showAspectHud && !optionsPanelOpen,
-            mode = aspectMode,
+            visible = ui.showAspectHud && !ui.optionsPanelOpen,
+            mode = ui.aspectMode,
             modifier = Modifier.fillMaxSize(),
         )
 
         OrientationHud(
-            visible = showOrientationHud && !optionsPanelOpen,
-            mode = orientationMode,
+            visible = ui.showOrientationHud && !ui.optionsPanelOpen,
+            mode = ui.orientationMode,
             modifier = Modifier.fillMaxSize(),
         )
 
         SleepTimerHud(
-            visible = showSleepHud,
-            label = sleepHudLabel,
+            visible = ui.showSleepHud,
+            label = ui.sleepHudLabel,
             modifier = Modifier.fillMaxSize(),
         )
 
         ScreenshotHud(
-            visible = showScreenshotHud,
-            label = screenshotHudLabel,
-            actionLabel = lastScreenshotUri?.let { "Share" },
-            onAction = lastScreenshotUri?.let { uri ->
+            visible = ui.showScreenshotHud,
+            label = ui.screenshotHudLabel,
+            actionLabel = ui.lastScreenshotUri?.let { "Share" },
+            onAction = ui.lastScreenshotUri?.let { uri ->
                 {
-                    showScreenshotHud = false
+                    ui.showScreenshotHud = false
                     shareScreenshot(context, uri)
                 }
             },
@@ -1825,105 +1681,105 @@ fun PlayerScreen(
         // Sync adjust — interactive, so it renders above the gesture layer. Hidden in
         // PiP and while locked, like the rest of the chrome.
         SubtitleSyncHud(
-            visible = showSyncHud && !locked && !pipMode && playbackError == null,
-            offsetMs = subtitleOffsetMs,
+            visible = ui.showSyncHud && !ui.locked && !ui.pipMode && ui.playbackError == null,
+            offsetMs = ui.subtitleOffsetMs,
             onStep = { stepSubtitleOffset(it) },
-            onReset = { if (subtitleOffsetMs != 0L) stepSubtitleOffset(-subtitleOffsetMs) },
-            onDone = { showSyncHud = false },
+            onReset = { if (ui.subtitleOffsetMs != 0L) stepSubtitleOffset(-ui.subtitleOffsetMs) },
+            onDone = { ui.showSyncHud = false },
             modifier = Modifier.fillMaxSize(),
         )
 
         // Skip intro: the marking panel (interactive, like sync) and the skip pill.
-        val showKey = upNext.showKey
+        val showKey = ui.upNext.showKey
         IntroMarkHud(
-            visible = showIntroHud && showKey != null && !locked && !pipMode && playbackError == null,
-            positionMs = introPositionMs,
-            startMs = markStartMs,
-            endMs = markEndMs,
-            error = introMarkError(markStartMs, markEndMs, player.duration),
-            existing = intro.source,
-            detecting = introDetecting,
-            autoSkip = intro.autoSkip,
-            onSetStart = { markStartMs = player.currentPosition },
-            onSetEnd = { markEndMs = player.currentPosition },
+            visible = ui.showIntroHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
+            positionMs = ui.introPositionMs,
+            startMs = ui.markStartMs,
+            endMs = ui.markEndMs,
+            error = introMarkError(ui.markStartMs, ui.markEndMs, player.duration),
+            existing = ui.intro.source,
+            detecting = ui.introDetecting,
+            autoSkip = ui.intro.autoSkip,
+            onSetStart = { ui.markStartMs = player.currentPosition },
+            onSetEnd = { ui.markEndMs = player.currentPosition },
             onSaveForShow = { saveIntroMarks(episodeOnly = false) },
             onSaveForEpisode = { saveIntroMarks(episodeOnly = true) },
             onRemove = {
-                val source = intro.source ?: return@IntroMarkHud
+                val source = ui.intro.source ?: return@IntroMarkHud
                 scope.launch {
                     showKey?.let { viewModel.removeIntro(it, source) }
                     Analytics.log(context, Analytics.INTRO_MARKED, "scope" to "removed")
                     reloadIntro()
-                    markStartMs = intro.window?.startMs
-                    markEndMs = intro.window?.endMs
+                    ui.markStartMs = ui.intro.window?.startMs
+                    ui.markEndMs = ui.intro.window?.endMs
                 }
             },
             onToggleAutoSkip = {
                 scope.launch {
-                    showKey?.let { viewModel.setIntroAutoSkip(it, !intro.autoSkip) }
+                    showKey?.let { viewModel.setIntroAutoSkip(it, !ui.intro.autoSkip) }
                     reloadIntro()
                 }
             },
-            onClose = { showIntroHud = false },
+            onClose = { ui.showIntroHud = false },
             modifier = Modifier.fillMaxSize(),
         )
         // End credits: the marking card, for shows where detection found none or the wrong place.
         fun saveCreditsMark(episodeOnly: Boolean) {
             val key = showKey ?: return
-            val start = markCreditsStartMs ?: return
+            val start = ui.markCreditsStartMs ?: return
             if (creditsMarkError(start, player.duration) != null) return
             viewModel.saveCredits(key, start, player.duration, episodeOnly)
             Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (episodeOnly) "episode" else "show")
             scope.launch { reloadIntro() }
-            showCreditsHud = false
+            ui.showCreditsHud = false
             // Marked while sitting in them — don't start counting down to the next episode now.
-            watchingCreditsUri = currentUri
+            ui.watchingCreditsUri = ui.currentUri
         }
         CreditsMarkHud(
-            visible = showCreditsHud && showKey != null && !locked && !pipMode && playbackError == null,
-            positionMs = introPositionMs,
-            startMs = markCreditsStartMs,
-            error = creditsMarkError(markCreditsStartMs, player.duration),
-            existing = creditsSource,
-            detecting = introDetecting,
-            alwaysWatch = alwaysWatchCredits,
+            visible = ui.showCreditsHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
+            positionMs = ui.introPositionMs,
+            startMs = ui.markCreditsStartMs,
+            error = creditsMarkError(ui.markCreditsStartMs, player.duration),
+            existing = ui.creditsSource,
+            detecting = ui.introDetecting,
+            alwaysWatch = ui.alwaysWatchCredits,
             onToggleAlwaysWatch = {
                 val key = showKey ?: return@CreditsMarkHud
-                alwaysWatchCredits = !alwaysWatchCredits
-                viewModel.setAlwaysWatchCredits(key, alwaysWatchCredits)
-                Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (alwaysWatchCredits) "always_watch" else "always_watch_off")
+                ui.alwaysWatchCredits = !ui.alwaysWatchCredits
+                viewModel.setAlwaysWatchCredits(key, ui.alwaysWatchCredits)
+                Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (ui.alwaysWatchCredits) "always_watch" else "always_watch_off")
             },
-            onSetStart = { markCreditsStartMs = player.currentPosition },
+            onSetStart = { ui.markCreditsStartMs = player.currentPosition },
             onSaveForShow = { saveCreditsMark(episodeOnly = false) },
             onSaveForEpisode = { saveCreditsMark(episodeOnly = true) },
             onRemove = {
-                val source = creditsSource ?: return@CreditsMarkHud
+                val source = ui.creditsSource ?: return@CreditsMarkHud
                 showKey?.let { viewModel.removeCredits(it, source) }
                 Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to "removed")
                 scope.launch {
                     reloadIntro()
-                    markCreditsStartMs = credits?.startMs
+                    ui.markCreditsStartMs = ui.credits?.startMs
                 }
             },
-            onClose = { showCreditsHud = false },
+            onClose = { ui.showCreditsHud = false },
             modifier = Modifier.fillMaxSize(),
         )
-        val introChromeAllowed = !showIntroHud && !locked && !pipMode && playbackError == null && !ended
-        val offerSkip = intro.window?.offersSkipAt(introPositionMs) == true && !showIntroSkipped
+        val introChromeAllowed = !ui.showIntroHud && !ui.locked && !ui.pipMode && ui.playbackError == null && !ui.ended
+        val offerSkip = ui.intro.window?.offersSkipAt(ui.introPositionMs) == true && !ui.showIntroSkipped
         SkipIntroPill(
-            visible = introChromeAllowed && (offerSkip || showIntroSkipped),
-            label = if (showIntroSkipped) "Intro skipped" else "Skip intro",
-            actionLabel = if (showIntroSkipped) "Watch" else null,
+            visible = introChromeAllowed && (offerSkip || ui.showIntroSkipped),
+            label = if (ui.showIntroSkipped) "Intro skipped" else "Skip intro",
+            actionLabel = if (ui.showIntroSkipped) "Watch" else null,
             onClick = {
-                val window = intro.window ?: return@SkipIntroPill
-                if (showIntroSkipped) {
-                    showIntroSkipped = false
+                val window = ui.intro.window ?: return@SkipIntroPill
+                if (ui.showIntroSkipped) {
+                    ui.showIntroSkipped = false
                     player.seekTo(window.startMs)
                 } else {
                     player.seekTo(window.endMs)
                     Analytics.log(context, Analytics.INTRO_SKIP, "source" to "button")
                 }
-                introPositionMs = player.currentPosition
+                ui.introPositionMs = player.currentPosition
             },
             focusRequester = skipIntroFocus,
             modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
@@ -1931,18 +1787,18 @@ fun PlayerScreen(
 
         NextEpisodePill(
             visible = offerNextEpisode,
-            countdownSeconds = creditsCountdown,
-            countdownProgress = creditsCountdown?.let { 1f - it.toFloat() / CREDITS_COUNTDOWN_S },
+            countdownSeconds = ui.creditsCountdown,
+            countdownProgress = ui.creditsCountdown?.let { 1f - it.toFloat() / CREDITS_COUNTDOWN_S },
             onNext = { nextFromCredits("credits_next") },
             onWatchCredits = {
-                watchingCreditsUri = currentUri
+                ui.watchingCreditsUri = ui.currentUri
                 logUpNext("watch_credits")
             },
             focusRequester = nextEpisodeFocus,
             modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
         )
         // On TV a pill that appears over playback takes focus, so OK presses it.
-        val skipPillUp = introChromeAllowed && (offerSkip || showIntroSkipped)
+        val skipPillUp = introChromeAllowed && (offerSkip || ui.showIntroSkipped)
         LaunchedEffect(isTv, skipPillUp) {
             if (isTv && skipPillUp && !hudShown) { delay(150); runCatching { skipIntroFocus.requestFocus() } }
         }
@@ -1951,7 +1807,7 @@ fun PlayerScreen(
         }
 
         // Buffering spinner — hidden once the first frame is ready or on error.
-        if (isBuffering && playbackError == null && !pipMode) {
+        if (ui.isBuffering && ui.playbackError == null && !ui.pipMode) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = OnScrim)
             }
@@ -1966,53 +1822,53 @@ fun PlayerScreen(
             title = title,
             skin = skin,
             onBack = onBack,
-            aspectMode = aspectMode,
-            orientationLabel = orientationMode.label,
+            aspectMode = ui.aspectMode,
+            orientationLabel = ui.orientationMode.label,
             sleepTimerLabel = sleepTimerLabel,
             // Shown whenever the clip carries audio — the top-right audio-track control. The
             // picker lists the track(s) with language/label; switching needs 2+ tracks.
             showAudioTrack = audioTracks.isNotEmpty(),
             showPip = supportsPip,
             onCycleAspect = {
-                aspectMode = aspectMode.next()
-                aspectHudKey++
+                ui.aspectMode = ui.aspectMode.next()
+                ui.aspectHudKey++
             },
             onCycleOrientation = {
-                orientationMode = orientationMode.next()
-                orientationHudKey++
+                ui.orientationMode = ui.orientationMode.next()
+                ui.orientationHudKey++
             },
-            onSpeedClick = { speedPillOpen = true },
+            onSpeedClick = { ui.speedPillOpen = true },
             // Non-1× speed shown loud in the HUD so a stray boost is never silently stuck.
             speedLabel = playbackSpeed.takeIf { it != 1f }?.let { formatSpeed(it) },
-            onSubtitlesClick = { currentSheet = PlayerSheet.Subtitles },
-            onAudioClick = { currentSheet = PlayerSheet.Audio },
+            onSubtitlesClick = { ui.currentSheet = PlayerSheet.Subtitles },
+            onAudioClick = { ui.currentSheet = PlayerSheet.Audio },
             onEnterPip = { enterPip() },
-            onSleepTimerClick = { currentSheet = PlayerSheet.SleepTimer },
+            onSleepTimerClick = { ui.currentSheet = PlayerSheet.SleepTimer },
             onScreenshotClick = { takeScreenshot() },
-            onFileInfoClick = { currentSheet = PlayerSheet.FileInfo },
-            onLockClick = { locked = true; controlsVisible = false },
-            onMoreClick = { optionsPanelOpen = true },
-            onScrubbingChange = { seekBarDragging = it },
+            onFileInfoClick = { ui.currentSheet = PlayerSheet.FileInfo },
+            onLockClick = { ui.locked = true; ui.controlsVisible = false },
+            onMoreClick = { ui.optionsPanelOpen = true },
+            onScrubbingChange = { ui.seekBarDragging = it },
             frameLoader = { thumbnails.frameAt(it) },
             showLock = !isTv,
             playFocusRequester = playFocus,
             chapters = chapters,
-            onChaptersClick = { currentSheet = PlayerSheet.Chapters },
+            onChaptersClick = { ui.currentSheet = PlayerSheet.Chapters },
             clearance = hudClearance,
             modifier = Modifier.fillMaxSize(),
         )
 
         // Gesture-lock surface — only the unlock chip is live.
-        if (locked && playbackError == null) {
+        if (ui.locked && ui.playbackError == null) {
             LockOverlay(
-                onUnlock = { locked = false; controlsVisible = true },
+                onUnlock = { ui.locked = false; ui.controlsVisible = true },
                 modifier = Modifier.fillMaxSize(),
             )
         }
 
         // Transient resume affordance — sits above the HUD controls, taps fall through.
         AnimatedVisibility(
-            visible = showResumeChip && playbackError == null && !pipMode && !locked && !exclusiveOverlayActive,
+            visible = ui.showResumeChip && ui.playbackError == null && !ui.pipMode && !ui.locked && !exclusiveOverlayActive,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -2027,31 +1883,31 @@ fun PlayerScreen(
                 positionMs = resumePos,
                 onRestart = {
                     player.seekTo(0L)
-                    showResumeChip = false
+                    ui.showResumeChip = false
                 },
             )
         }
 
         // Terminal finished state — Up Next with autoplay/confirm per the preference matrix.
         // Not after an undecodable video: the "can't play" overlay owns that end state.
-        if (ended && playbackError == null && unsupportedVideoMime == null && !pipMode && !sleepPausedByTimer) {
+        if (ui.ended && ui.playbackError == null && ui.unsupportedVideoMime == null && !ui.pipMode && !ui.sleepPausedByTimer) {
             UpNextOverlay(
-                currentUri = currentUri,
-                upcoming = upNext.upcoming,
+                currentUri = ui.currentUri,
+                upcoming = ui.upNext.upcoming,
                 next = nextVideo,
-                positionLabel = upNext.positionLabel,
-                showTitle = upNext.showTitle,
-                episodeCodes = upNext.codes,
+                positionLabel = ui.upNext.positionLabel,
+                showTitle = ui.upNext.showTitle,
+                episodeCodes = ui.upNext.codes,
                 autoplayEnabled = autoplayNext,
-                confirmMode = confirmMode && !autoplaySuppressed,
-                countdownSec = autoCountdown,
+                confirmMode = confirmMode && !ui.autoplaySuppressed,
+                countdownSec = ui.autoCountdown,
                 onToggleAutoplay = { viewModel.setAutoplayNext(it) },
                 onReplay = {
                     logUpNext("replay")
                     player.seekTo(0L)
                     player.playWhenReady = true
-                    ended = false
-                    autoplaySuppressed = false
+                    ui.ended = false
+                    ui.autoplaySuppressed = false
                 },
                 onPlay = { video, dontAsk ->
                     // Don't-ask + Play Next → remember autoplay ON for next time.
@@ -2060,14 +1916,14 @@ fun PlayerScreen(
                     playNext(video)
                 },
                 onNotNow = { dontAsk ->
-                    logUpNext(if (autoCountdown != null) "cancel" else "not_now")
+                    logUpNext(if (ui.autoCountdown != null) "cancel" else "not_now")
                     // Don't-ask + Not Now → autoplay OFF and stop prompting.
                     if (dontAsk) {
                         viewModel.setAutoplayNext(false)
                         viewModel.setAskBeforePlayingNext(false)
                     }
-                    autoplaySuppressed = true
-                    autoCountdown = null
+                    ui.autoplaySuppressed = true
+                    ui.autoCountdown = null
                 },
                 onClose = {
                     logUpNext("close")
@@ -2079,7 +1935,7 @@ fun PlayerScreen(
 
         // A video track with no decoder is terminal too, but arrives via the track list
         // rather than onPlayerError (ExoPlayer would otherwise play audio over a black frame).
-        if (playbackError == null) unsupportedVideoMime?.let { mime ->
+        if (ui.playbackError == null) ui.unsupportedVideoMime?.let { mime ->
             ErrorOverlay(
                 message = "This device can't decode ${prettyCodec(mime)} video.",
                 title = "Can't play this video",
@@ -2091,14 +1947,14 @@ fun PlayerScreen(
         // Terminal error state — actionable, never a bare crash. Network failures are the
         // expected case for streamed URLs, so they get a recoverable message + Retry;
         // codec failures keep the informative code string with no (futile) retry.
-        playbackError?.let { error ->
+        ui.playbackError?.let { error ->
             val networkMessage = networkErrorMessageFor(error)
             ErrorOverlay(
                 message = networkMessage ?: "Codec: ${error.errorCodeName}",
                 title = if (networkMessage != null) "Can't play this stream" else "Can't play this video",
                 onBack = onBack,
                 onRetry = if (networkMessage != null) {
-                    { playbackError = null; player.prepare() }
+                    { ui.playbackError = null; player.prepare() }
                 } else null,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -2107,49 +1963,49 @@ fun PlayerScreen(
         // Above the Up Next / error overlays on purpose: a short clip with undecodable audio
         // can reach its end before the 4 s pill is done, and the message must still be seen.
         UnsupportedCodecHud(
-            visible = showCodecHud && !pipMode && !optionsPanelOpen,
-            label = codecHudLabel,
+            visible = ui.showCodecHud && !ui.pipMode && !ui.optionsPanelOpen,
+            label = ui.codecHudLabel,
             modifier = Modifier.fillMaxSize(),
         )
 
         // Slide-out options panel (opened by the top-bar ⋮) — the new overflow surface.
         PlayerOptionsPanel(
-            visible = optionsPanelOpen,
+            visible = ui.optionsPanelOpen,
             values = panelValues,
-            onDismiss = { optionsPanelOpen = false },
-            onSpeed = { optionsPanelOpen = false; speedPillOpen = true },
-            onAudio = { currentSheet = PlayerSheet.Audio },
-            onSubtitles = { currentSheet = PlayerSheet.Subtitles },
-            onAspect = { aspectMode = aspectMode.next(); aspectHudKey++ },
+            onDismiss = { ui.optionsPanelOpen = false },
+            onSpeed = { ui.optionsPanelOpen = false; ui.speedPillOpen = true },
+            onAudio = { ui.currentSheet = PlayerSheet.Audio },
+            onSubtitles = { ui.currentSheet = PlayerSheet.Subtitles },
+            onAspect = { ui.aspectMode = ui.aspectMode.next(); ui.aspectHudKey++ },
             onRepeat = { cycleRepeat() },
-            onSleepTimer = { currentSheet = PlayerSheet.SleepTimer },
-            onLock = { locked = true; controlsVisible = false },
+            onSleepTimer = { ui.currentSheet = PlayerSheet.SleepTimer },
+            onLock = { ui.locked = true; ui.controlsVisible = false },
             onBackgroundPlay = { viewModel.setBackgroundPlayback(!backgroundPlayback) },
-            onOrientation = { orientationMode = orientationMode.next(); orientationHudKey++ },
+            onOrientation = { ui.orientationMode = ui.orientationMode.next(); ui.orientationHudKey++ },
             onScreenshot = { takeScreenshot() },
-            onVideoInfo = { currentSheet = PlayerSheet.FileInfo },
+            onVideoInfo = { ui.currentSheet = PlayerSheet.FileInfo },
             onEqualizer = onOpenEqualizer,
             onPip = { enterPip() },
             onFavorite = { viewModel.toggleFavorite() },
             onPlayNext = { nextVideo?.let { playNext(it) } },
             onShare = { shareVideo() },
             onIntro = {
-                markStartMs = intro.window?.startMs
-                markEndMs = intro.window?.endMs
-                showIntroHud = true
+                ui.markStartMs = ui.intro.window?.startMs
+                ui.markEndMs = ui.intro.window?.endMs
+                ui.showIntroHud = true
             },
             onCredits = {
-                markCreditsStartMs = credits?.startMs
-                showCreditsHud = true
+                ui.markCreditsStartMs = ui.credits?.startMs
+                ui.showCreditsHud = true
             },
-            onChapters = { currentSheet = PlayerSheet.Chapters },
+            onChapters = { ui.currentSheet = PlayerSheet.Chapters },
             modifier = Modifier.fillMaxSize(),
         )
     }
 
-    currentSheet?.let { sheet ->
+    ui.currentSheet?.let { sheet ->
         ModalBottomSheet(
-            onDismissRequest = { currentSheet = null },
+            onDismissRequest = { ui.currentSheet = null },
             sheetState = sheetState,
         ) {
             when (sheet) {
@@ -2159,26 +2015,26 @@ fun PlayerScreen(
                     // A pick is remembered for the show, so its next episodes start the same way.
                     onSelect = { id ->
                         selectSubtitle(id)
-                        upNext.showKey?.let { viewModel.rememberSubtitles(it, on = true, language = tracks.languageOf(id)) }
+                        ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = true, language = ui.tracks.languageOf(id)) }
                     },
                     onDisableSubtitles = {
                         disableSubtitles()
-                        upNext.showKey?.let { viewModel.rememberSubtitles(it, on = false, language = null) }
+                        ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = false, language = null) }
                     },
                     onLoadFromFile = { subtitlePicker.launch(arrayOf("*/*")) },
-                    offsetMs = subtitleOffsetMs,
+                    offsetMs = ui.subtitleOffsetMs,
                     onSyncOffset = {
-                        currentSheet = null
-                        showSyncHud = true
+                        ui.currentSheet = null
+                        ui.showSyncHud = true
                     },
-                    onStyle = { currentSheet = PlayerSheet.SubtitleStyle },
+                    onStyle = { ui.currentSheet = PlayerSheet.SubtitleStyle },
                     onSearchOnline = if (subtitleSearchAvailable) {
                         {
                             scope.launch {
                                 // What the file looks like: its name (and folders) say show/episode or film/year.
                                 val file = runCatching { viewModel.loadFileInfo() }.getOrNull()
-                                subtitleSearchQuery = OpenSubtitles.queryFor(file?.name ?: title, file?.path)
-                                currentSheet = PlayerSheet.SubtitleSearch
+                                ui.subtitleSearchQuery = OpenSubtitles.queryFor(file?.name ?: title, file?.path)
+                                ui.currentSheet = PlayerSheet.SubtitleSearch
                             }
                         }
                     } else {
@@ -2186,8 +2042,8 @@ fun PlayerScreen(
                     },
                 )
                 is PlayerSheet.SubtitleSearch -> SubtitleSearchSheet(
-                    initialQuery = subtitleSearchQuery,
-                    video = Uri.parse(currentUri),
+                    initialQuery = ui.subtitleSearchQuery,
+                    video = Uri.parse(ui.currentUri),
                     onSaved = { saved ->
                         val subUri = Uri.fromFile(saved.file)
                         externalSubs.add(
@@ -2199,7 +2055,7 @@ fun PlayerScreen(
                         )
                         reloadWithSubtitles()
                         viewModel.rememberSubtitle(subUri, saved.label, saved.format.mimeType)
-                        currentSheet = null
+                        ui.currentSheet = null
                         Analytics.log(context, Analytics.SUBTITLE_DOWNLOADED, "format" to saved.format.name.lowercase())
                         val left = saved.remaining?.let { " · $it downloads left today" }.orEmpty()
                         Toast.makeText(context, "Subtitles added$left", Toast.LENGTH_SHORT).show()
@@ -2216,15 +2072,15 @@ fun PlayerScreen(
                     tracks = audioTracks,
                     onSelect = { id ->
                         selectAudioTrack(id)
-                        upNext.showKey?.let { key -> tracks.languageOf(id)?.let { viewModel.rememberAudio(key, it) } }
+                        ui.upNext.showKey?.let { key -> ui.tracks.languageOf(id)?.let { viewModel.rememberAudio(key, it) } }
                     },
                 )
                 is PlayerSheet.SleepTimer -> SleepTimerSheet(
-                    activeMode = sleepMode,
+                    activeMode = ui.sleepMode,
                     onSelect = { setSleepTimer(it) },
                 )
                 is PlayerSheet.Cast      -> Text("Cast — Step 6")
-                is PlayerSheet.FileInfo  -> FileInfoSheet(info = fileInfo)
+                is PlayerSheet.FileInfo  -> FileInfoSheet(info = ui.fileInfo)
                 is PlayerSheet.Chapters  -> {
                     val list = chapters.within(player.duration.coerceAtLeast(0L))
                     ChapterSheet(
@@ -2234,7 +2090,7 @@ fun PlayerScreen(
                         frameLoader = { thumbnails.frameAt(it, snap = false) },
                         onSelect = { index ->
                             player.seekTo(list[index].startMs)
-                            currentSheet = null
+                            ui.currentSheet = null
                             Analytics.log(context, Analytics.CHAPTER_JUMP, "source" to "list", "chapters" to list.size)
                         },
                     )
@@ -2242,6 +2098,208 @@ fun PlayerScreen(
             }
         }
     }
+}
+
+/**
+ * PlayerScreen's own UI state, in one place. Kept out of the composable's locals on purpose:
+ * as ~90 separate `remember`ed locals they made [PlayerScreen] so large (257+ registers) that D8's
+ * release build placed its arguments above v255 and then miscompiled one of them, and the
+ * verifier refused the class (VerifyError, 3.4.7 (85)). Each property is its own snapshot state,
+ * exactly as the locals were, so reads and writes behave the same.
+ */
+@Stable
+private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: Long) {
+    var currentSheet by mutableStateOf<PlayerSheet?>(null)
+
+    // Transient drag HUD (brightness/volume) — orthogonal to controlsVisible.
+    var hudKind by mutableStateOf<GestureHudKind?>(null)
+    var hudFraction by mutableFloatStateOf(0f)
+    var hudDismissKey by mutableIntStateOf(0)
+
+    // Horizontal seek scrub — preview-only until release (commit-on-release).
+    var scrubbing by mutableStateOf(false)
+    var scrubStartPos by mutableLongStateOf(0L)
+    var scrubTargetMs by mutableLongStateOf(0L)
+    var scrubLastFraction by mutableFloatStateOf(0f)
+    var scrubPrecision by mutableStateOf(SeekPrecision.COARSE)
+
+    // Whether the controls were up when a boost began, so a boost a pinch cancels puts them back.
+    var controlsBeforeBoost by mutableStateOf(false)
+
+    // The URI currently loaded. Swapped in place on "Play next" so per-URI state
+    // (title, subtitle configs, resume id) re-derives without recreating the screen.
+    var currentUri by mutableStateOf(uri)
+    var subtitleOffsetMs by mutableLongStateOf(subtitleOffsetMs)
+
+    // Pinch-zoom transform, applied to the video surface. 1x = no zoom.
+    var zoomScale by mutableFloatStateOf(1f)
+    var zoomOffset by mutableStateOf(Offset.Zero)
+
+    // Surface size in px, used to clamp pan to the zoomed content's bounds.
+    var containerSize by mutableStateOf(IntSize.Zero)
+
+    // Picture in Picture is showing. The ON_STOP background-pause rule consults it: PiP is the
+    // one case where backgrounding must NOT pause (the video is still on screen).
+    var pipMode by mutableStateOf(false)
+    var subtitleSearchQuery by mutableStateOf(SubtitleQuery(""))
+
+    // Held so the screenshot capture can reach the video SurfaceView for PixelCopy.
+    var playerView by mutableStateOf<PlayerView?>(null)
+
+    // The subtitles, drawn so they can move up clear of the controls (made with the PlayerView).
+    var liftedSubtitles by mutableStateOf<LiftedSubtitles?>(null)
+    var scrubFrame by mutableStateOf<Bitmap?>(null)
+
+    // A live snapshot of the player's tracks, refreshed by the listener's onTracksChanged.
+    var tracks by mutableStateOf(player.currentTracks)
+
+    // Mime of a track with no decoder on this device (see UnsupportedCodec.kt); derived
+    // from [tracks], read by File Info and the unsupported-codec UI.
+    var unsupportedVideoMime by mutableStateOf<String?>(null)
+    var unsupportedAudioMime by mutableStateOf<String?>(null)
+
+    // The subtitle-sync adjust card is open.
+    var showSyncHud by mutableStateOf(false)
+
+    // Skip intro (Series Mode phase 3a): the current episode's intro, the marking panel's
+    // unsaved marks, and the playhead they're judged against.
+    var intro by mutableStateOf(IntroSettings.NONE)
+    var showIntroHud by mutableStateOf(false)
+    var markStartMs by mutableStateOf<Long?>(null)
+    var markEndMs by mutableStateOf<Long?>(null)
+    var introPositionMs by mutableLongStateOf(0L)
+
+    // Auto-skip fires once per opened file, so seeking back to watch the intro sticks.
+    var autoSkippedUri by mutableStateOf<String?>(null)
+    var showIntroSkipped by mutableStateOf(false)
+
+    // A background scan of this season for its intro is queued or running (phase 3b).
+    var introDetecting by mutableStateOf(false)
+
+    // End credits (phase 4): where they start in this episode, whether the viewer chose to
+    // watch them (once per opened file), and the autoplay countdown while it runs.
+    var credits by mutableStateOf<CreditsWindow?>(null)
+    var creditsSource by mutableStateOf<CreditsSource?>(null)
+
+    // The credits marking card and its unsaved mark.
+    var showCreditsHud by mutableStateOf(false)
+    var markCreditsStartMs by mutableStateOf<Long?>(null)
+    var watchingCreditsUri by mutableStateOf<String?>(null)
+
+    // The show is set to play its credits through ("Always watch credits" in the credits card).
+    var alwaysWatchCredits by mutableStateOf(false)
+    var creditsCountdown by mutableStateOf<Int?>(null)
+    var pendingOffsetKey by mutableIntStateOf(0)
+
+    // The transient Restart chip, offered after resuming partway into a file.
+    var showResumeChip by mutableStateOf(false)
+
+    // Authoritative playback state, driven by the player itself.
+    var isPlaying by mutableStateOf(player.isPlaying)
+
+    // Stamp "last played = now" once when this item actually starts, so the floating resume
+    // button targets it immediately (reset per file in playNext).
+    var playedStamped by mutableStateOf(false)
+    var isBuffering by mutableStateOf(player.playbackState == Player.STATE_BUFFERING)
+    var playbackError by mutableStateOf<PlaybackException?>(player.playerError)
+
+    // Video dimensions — drive screen orientation to the video's shape.
+    var videoWidth by mutableIntStateOf(player.videoSize.width)
+    var videoHeight by mutableIntStateOf(player.videoSize.height)
+
+    // Terminal "finished" state (STATE_ENDED) + what plays next: the show's following
+    // episode, or the next file in the folder in natural order. Resolved when a file starts —
+    // so the options panel's Play Next works mid-video — and refreshed when it ends.
+    var ended by mutableStateOf(player.playbackState == Player.STATE_ENDED)
+    var upNext by mutableStateOf(UpNext.NONE)
+
+    // The file [upNext] was resolved for — track choice waits until it's this one.
+    var upNextUri by mutableStateOf<String?>(null)
+
+    // Autoplay countdown: non-null while an auto-advance is pending at end-of-video. A
+    // "Not Now"/"Cancel" suppresses this transition's auto-advance (the effect is in
+    // PlayerScreen, after playNext).
+    var autoCountdown by mutableStateOf<Int?>(null)
+    var autoplaySuppressed by mutableStateOf(false)
+
+    // In-app review: a codec error happened this visit (never ask then), and whether this
+    // screen has already asked.
+    var hadPlaybackError by mutableStateOf(false)
+    var reviewRequested by mutableStateOf(false)
+
+    // Orientation override — session-local, persists across a Play-next swap (a
+    // per-session viewing choice, not a per-file property), resets to Auto only on
+    // leaving the player. A cycle flashes a transient OrientationHud pill.
+    var orientationMode by mutableStateOf(OrientationMode.AUTO)
+    var showOrientationHud by mutableStateOf(false)
+    var orientationHudKey by mutableIntStateOf(0)
+
+    // Gesture-lock state — when locked, only the unlock chip is live.
+    var locked by mutableStateOf(false)
+
+    // Video surface scaling — session-local, resets to Fit on each open. Applied to
+    // the PlayerView's resizeMode; a cycle flashes a transient AspectHud pill.
+    var aspectMode by mutableStateOf(AspectMode.FIT)
+    var showAspectHud by mutableStateOf(false)
+    var aspectHudKey by mutableIntStateOf(0)
+
+    // Whether the controls are showing (the rules are in PlayerScreen, at controlsHeldOpen).
+    var controlsVisible by mutableStateOf(true)
+
+    // Bumped by every remote key, so the controls stay up while the remote is in use.
+    var remoteActivity by mutableIntStateOf(0)
+    var optionsPanelOpen by mutableStateOf(false)
+    var speedPillOpen by mutableStateOf(false)
+    var seekBarDragging by mutableStateOf(false)
+
+    // Double-tap seek state
+    var doubleTapSide by mutableStateOf<SeekSide?>(null)
+    var accumulatedSeekMs by mutableLongStateOf(0L)
+    var doubleTapKey by mutableIntStateOf(0)
+    var lastTapSide by mutableStateOf<SeekSide?>(null)
+    var lastTapTime by mutableLongStateOf(0L)
+
+    // File Info sheet data — loaded once on first open (file metadata via MediaStore,
+    // stream info snapshotted off the player).
+    var fileInfo by mutableStateOf<FileInfo?>(null)
+
+    // The unsupported-codec pill, and the file + codec it was last shown for.
+    var showCodecHud by mutableStateOf(false)
+    var codecHudLabel by mutableStateOf("")
+    var codecHudKey by mutableIntStateOf(0)
+    var notifiedUnsupportedFor by mutableStateOf<String?>(null)
+
+    // Sleep timer — session-local, wall-clock (independent of isPlaying). No persistence:
+    // a per-sitting choice.
+    var sleepMode by mutableStateOf<SleepTimerMode>(SleepTimerMode.Off)
+    var sleepDeadline by mutableLongStateOf(0L)
+    var sleepRemainingMs by mutableLongStateOf(0L)
+
+    // Suppresses the Ended/replay overlay after an End-of-video timer fires.
+    var sleepPausedByTimer by mutableStateOf(false)
+
+    // Transient confirmation pill (arm / off / paused), on its own dismiss timer.
+    var showSleepHud by mutableStateOf(false)
+    var sleepHudLabel by mutableStateOf("")
+    var sleepHudKey by mutableIntStateOf(0)
+
+    // The player's repeat mode, mirrored for the options panel's tile.
+    var repeatMode by mutableIntStateOf(player.repeatMode)
+
+    // The screenshot confirmation pill.
+    var showScreenshotHud by mutableStateOf(false)
+    var screenshotHudLabel by mutableStateOf("")
+
+    // Non-null once a shot has saved, so the pill can offer Share.
+    var lastScreenshotUri by mutableStateOf<Uri?>(null)
+    var screenshotHudKey by mutableIntStateOf(0)
+
+    // TV: the screen itself has focus / focus is somewhere inside it.
+    var rootFocused by mutableStateOf(false)
+    var rootHasFocus by mutableStateOf(false)
+
+    // A Back handled on key-down; its key-up is swallowed too, or the activity would act on it.
+    var remoteBackDown by mutableStateOf(false)
 }
 
 /** "14m left" for a minute-scale remainder, "45s left" under a minute. */

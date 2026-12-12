@@ -30,8 +30,8 @@ android {
         applicationId = "com.devbytes.vixplayer.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 85
-        versionName = "3.4.7"
+        versionCode = 86
+        versionName = "3.4.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -238,5 +238,24 @@ configurations.configureEach {
     if (name.startsWith("amazon")) {
         exclude(group = "com.google.android.gms", module = "play-services-ads-identifier")
         exclude(group = "androidx.privacysandbox.ads")
+    }
+}
+// Release bundles: fail the build if D8 may have miscompiled a method — one that takes arguments
+// and uses more than 256 registers (3.4.7 (85) shipped such a PlayerScreen; the verifier rejected
+// it on devices and the player crashed). Runs after every bundle<Flavour>Release.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val bundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
+        val suffix = variant.name.replaceFirstChar { it.uppercase() }
+        val script = rootProject.file("scripts/release/check_dex.py")
+        val check = tasks.register<Exec>("checkDex$suffix") {
+            group = "verification"
+            description = "Checks the $suffix bundle for methods D8 may have miscompiled."
+            inputs.file(bundle)
+            inputs.file(script)
+            commandLine("python3", "-I", script.absolutePath)
+            argumentProviders.add(CommandLineArgumentProvider { listOf(bundle.get().asFile.absolutePath) })
+        }
+        tasks.matching { it.name == "bundle$suffix" }.configureEach { finalizedBy(check) }
     }
 }

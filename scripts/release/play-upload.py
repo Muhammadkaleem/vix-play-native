@@ -26,6 +26,9 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_dex  # noqa: E402  (scripts/release/check_dex.py)
+
 PACKAGE = "com.devbytes.vixplayer.app"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_AAB = os.path.join(ROOT, "app/build/outputs/bundle/playRelease/app-play-release.aab")
@@ -138,6 +141,11 @@ def check_bundle(path: str) -> None:
         dexes = [n for n in names if n.startswith("base/dex/") and n.endswith(".dex")]
         if not any(b"Lcom/google/android/ump/" in z.read(n) for n in dexes):
             raise PlayError(f"{path} has no consent SDK, so it's the Amazon build. Upload app-play-release.aab.")
+    # A method D8 may have miscompiled crashes the app on devices (VerifyError), as in 3.4.7 (85).
+    problems = check_dex.check(path)
+    if problems:
+        raise PlayError(f"{path} has methods D8 may have miscompiled; don't upload it:\n  "
+                        + "\n  ".join(problems))
 
 
 def main() -> int:
