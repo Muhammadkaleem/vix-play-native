@@ -19,6 +19,8 @@ import com.devbytes.vixplayer.app.ui.common.SelectionHolder
 import com.devbytes.vixplayer.app.data.repository.VideoFile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import com.devbytes.vixplayer.app.data.repository.LIBRARY_SETTLE_MS
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -156,7 +158,21 @@ class FolderBrowserViewModel @Inject constructor(
 
     private var transferJob: Job? = null
 
-    init { loadFolders() }
+    init {
+        loadFolders()
+        // New downloads and deletions show up without leaving the screen — but never while
+        // files are being selected or moved, which a reload would pull out from under the user.
+        viewModelScope.launch {
+            mediaRepository.libraryChanges.debounce(LIBRARY_SETTLE_MS).collect {
+                if (selected.value.isNotEmpty() || _transfer.value != null) return@collect
+                when (_state.value) {
+                    is FolderBrowserUiState.VideoList -> reloadCurrentFolder()
+                    is FolderBrowserUiState.FolderList -> loadFolders(quiet = true)
+                    else -> Unit
+                }
+            }
+        }
+    }
 
     // ── Selection ────────────────────────────────────────────────────────────
 
@@ -472,9 +488,10 @@ class FolderBrowserViewModel @Inject constructor(
         loadFolders()
     }
 
-    private fun loadFolders() {
+    /** [quiet]: a background refresh after the library changed — no loading skeleton. */
+    private fun loadFolders(quiet: Boolean = false) {
         viewModelScope.launch {
-            _state.value = FolderBrowserUiState.Loading
+            if (!quiet) _state.value = FolderBrowserUiState.Loading
             runCatching { mediaRepository.queryFolders() }
                 .onSuccess { folders ->
                     rawFolders = folders

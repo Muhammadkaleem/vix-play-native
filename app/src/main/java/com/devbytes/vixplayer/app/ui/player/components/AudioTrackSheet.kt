@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +41,7 @@ fun AudioTrackSheet(
             .padding(bottom = 16.dp),
     ) {
         Text(
-            text = "Audio track",
+            text = stringResource(R.string.audio_track),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),

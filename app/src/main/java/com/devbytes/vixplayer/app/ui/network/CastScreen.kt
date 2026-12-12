@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,12 +27,12 @@ fun CastScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Cast") },
+                title = { Text(stringResource(R.string.cast)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -43,8 +44,8 @@ fun CastScreen(
     ) { padding ->
         LibraryEmptyState(
             iconRes = R.drawable.ic_cast,
-            title = "Casting coming soon",
-            body = "Send video to Chromecast and other cast targets on your network. Arriving in a future update.",
+            title = stringResource(R.string.casting_coming_soon),
+            body = stringResource(R.string.send_video_to_chromecast_and_other_cast_targets),
             modifier = Modifier.padding(padding),
         )
     }

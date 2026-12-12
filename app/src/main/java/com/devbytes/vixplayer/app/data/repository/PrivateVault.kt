@@ -32,6 +32,9 @@ data class PrivateItem(
     val uri: Uri get() = Uri.fromFile(file)
 }
 
+/** What [PrivateVault.hide] did: the sources it copied, and how many didn't fit. */
+data class HideResult(val copied: List<Uri>, val noSpace: Int)
+
 /** Outcome of an unlock attempt. */
 enum class UnlockResult { OK, WRONG, NO_PIN }
 
@@ -99,22 +102,48 @@ class PrivateVault @Inject constructor(
     // ── File vault ────────────────────────────────────────────────────────────
 
     /**
+     * Where each hidden file came from and what type it is, so unhiding puts it back in its
+     * own folder with its real MIME type. One small file per item in `private/.meta/`, so it
+     * stays with the vault (and out of cloud backup with it) — names of private videos must
+     * not end up in a backed-up store.
+     */
+    private val metaDir: File get() = File(dir, ".meta").apply { mkdirs() }
+
+    /**
      * Copies each source's bytes into the vault, returning the URIs successfully copied so
      * the caller can remove the public originals (through the consent-based delete path).
-     * Copy-then-delete ordering: an interruption leaves the public copy intact.
+     * Copy-then-delete ordering: an interruption leaves the public copy intact. A file is
+     * skipped, not started, when internal storage can't hold it with room to spare — the
+     * vault is in internal storage, so filling it would leave the phone unable to work.
      */
-    suspend fun hide(videos: List<VideoFile>): List<Uri> = withContext(Dispatchers.IO) {
+    suspend fun hide(videos: List<VideoFile>): HideResult = withContext(Dispatchers.IO) {
         val copied = mutableListOf<Uri>()
+        var noSpace = 0
         for (video in videos) {
+            val size = video.sizeBytes.takeIf { it > 0 } ?: sizeOf(video.uri)
+            if (!hasRoomFor(dir.usableSpace, size)) {
+                noSpace++
+                continue
+            }
             val target = File(dir, "${System.currentTimeMillis()}_${video.name}")
             val ok = runCatching {
-                context.contentResolver.openInputStream(video.uri)!!.use { input ->
-                    target.outputStream().use { input.copyTo(it) }
-                }
+                val input = context.contentResolver.openInputStream(video.uri)
+                    ?: error("can't open ${video.uri}")
+                input.use { target.outputStream().use { out -> it.copyTo(out) } }
+                val mime = context.contentResolver.getType(video.uri)
+                    ?.takeIf { it.startsWith("video/") }
+                    ?: mimeFromName(video.name)
+                File(metaDir, target.name).writeText(
+                    "${relativeFolderOf(video.path)}\n$mime",
+                )
             }.isSuccess
-            if (ok) copied.add(video.uri) else runCatching { target.delete() }
+            if (ok) copied.add(video.uri)
+            else {
+                runCatching { target.delete() }
+                runCatching { File(metaDir, target.name).delete() }
+            }
         }
-        copied
+        HideResult(copied, noSpace)
     }
 
     suspend fun list(): List<PrivateItem> = withContext(Dispatchers.IO) {
@@ -130,14 +159,19 @@ class PrivateVault @Inject constructor(
             }
     }
 
-    /** Restores an item to public storage (Movies/), then removes the vault copy. */
+    /**
+     * Restores an item to public storage — its own folder when it was in one MediaStore
+     * accepts for videos, else Movies/ — then removes the vault copy. MediaStore renames
+     * the copy if a file of that name is already there.
+     */
     suspend fun unhide(item: PrivateItem): Boolean = withContext(Dispatchers.IO) {
+        val (folder, mime) = metaOf(item)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, item.displayName)
-            put(MediaStore.Video.Media.MIME_TYPE, "video/*")
+            put(MediaStore.Video.Media.MIME_TYPE, mime)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies")
+                put(MediaStore.Video.Media.RELATIVE_PATH, restoreFolder(folder))
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
         }
@@ -145,7 +179,8 @@ class PrivateVault @Inject constructor(
             ?: return@withContext false
         runCatching {
             item.file.inputStream().use { input ->
-                resolver.openOutputStream(target)!!.use { input.copyTo(it) }
+                val output = resolver.openOutputStream(target) ?: error("can't write $target")
+                output.use { input.copyTo(it) }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 resolver.update(target, ContentValues().apply {
@@ -156,12 +191,26 @@ class PrivateVault @Inject constructor(
             runCatching { resolver.delete(target, null, null) }
             return@withContext false
         }
+        File(metaDir, item.file.name).delete()
         item.file.delete()
     }
 
     /** Permanently removes an item from the vault (no public copy is made). */
-    suspend fun delete(item: PrivateItem): Boolean =
-        withContext(Dispatchers.IO) { item.file.delete() }
+    suspend fun delete(item: PrivateItem): Boolean = withContext(Dispatchers.IO) {
+        File(metaDir, item.file.name).delete()
+        item.file.delete()
+    }
+
+    private fun metaOf(item: PrivateItem): Pair<String?, String> {
+        val lines = runCatching { File(metaDir, item.file.name).readLines() }.getOrDefault(emptyList())
+        val folder = lines.getOrNull(0)?.takeIf { it.isNotBlank() }
+        val mime = lines.getOrNull(1)?.takeIf { it.startsWith("video/") } ?: mimeFromName(item.displayName)
+        return folder to mime
+    }
+
+    private fun sizeOf(uri: Uri): Long = runCatching {
+        context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+    }.getOrNull()?.takeIf { it > 0 } ?: 0L
 
     // ── Hashing ───────────────────────────────────────────────────────────────
 
@@ -193,3 +242,40 @@ class PrivateVault @Inject constructor(
         const val KEY_LENGTH = 256
     }
 }
+
+/** Free space to leave on internal storage after a copy into the vault. */
+internal const val VAULT_SPARE_BYTES = 500L * 1024 * 1024
+
+/** Whether [usable] bytes hold a file of [size] bytes and still leave [VAULT_SPARE_BYTES]. */
+internal fun hasRoomFor(usable: Long, size: Long): Boolean = usable - size >= VAULT_SPARE_BYTES
+
+/** "/storage/emulated/0/Movies/Trips/a.mp4" → "Movies/Trips"; null when it can't tell. */
+internal fun relativeFolderOf(path: String): String? {
+    // With a trailing slash, so a file at a volume's root ("/storage/emulated/0/") has no folder.
+    val folder = path.substringBeforeLast('/', "") + "/"
+    val volume = Regex("^/storage/(emulated/\\d+|(?!emulated/)[^/]+)/").find(folder) ?: return null
+    return folder.substring(volume.range.last + 1).trim('/').ifBlank { null }
+}
+
+/**
+ * Where to put an unhidden video: MediaStore only takes videos under DCIM, Movies or
+ * Pictures, so a file from anywhere else (Download, WhatsApp, an app's folder) goes to Movies.
+ */
+internal fun restoreFolder(folder: String?): String {
+    val top = folder?.substringBefore('/')
+    return if (folder != null && top in setOf("DCIM", "Movies", "Pictures")) "$folder/" else "Movies/"
+}
+
+/** The video MIME type for a file name, for when nothing better is known. */
+internal fun mimeFromName(name: String): String =
+    when (name.substringAfterLast('.', "").lowercase()) {
+        "mkv" -> "video/x-matroska"
+        "webm" -> "video/webm"
+        "avi" -> "video/x-msvideo"
+        "mov" -> "video/quicktime"
+        "3gp" -> "video/3gpp"
+        "ts", "m2ts" -> "video/mp2t"
+        "flv" -> "video/x-flv"
+        "wmv" -> "video/x-ms-wmv"
+        else -> "video/mp4"
+    }

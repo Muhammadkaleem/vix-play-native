@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,7 +36,7 @@ fun NetworkScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Network") },
+                title = { Text(stringResource(R.string.network)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -49,7 +50,7 @@ fun NetworkScreen(
             item {
                 NetworkHubRow(
                     iconRes = R.drawable.ic_nav_network,
-                    title = "Stream by URL",
+                    title = stringResource(R.string.stream_by_url),
                     description = "Play an HTTP, HLS, DASH, or RTSP link",
                     onClick = onStreamClick,
                 )
@@ -58,7 +59,7 @@ fun NetworkScreen(
             item {
                 NetworkHubRow(
                     iconRes = R.drawable.ic_folder,
-                    title = "Network shares",
+                    title = stringResource(R.string.network_shares),
                     description = "Browse SMB and FTP servers",
                     onClick = onSmbClick,
                 )
@@ -103,7 +104,7 @@ private fun NetworkHubRow(
         trailingContent = {
             if (comingSoon) {
                 Text(
-                    text = "Coming soon",
+                    text = stringResource(R.string.coming_soon),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

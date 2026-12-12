@@ -13,6 +13,8 @@ import com.devbytes.vixplayer.app.data.repository.VideoFile
 import com.devbytes.vixplayer.app.ui.library.VideoWithPosition
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import com.devbytes.vixplayer.app.data.repository.LIBRARY_SETTLE_MS
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -67,6 +69,13 @@ class DashboardViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(DashboardState())
     val state: StateFlow<DashboardState> = _state.asStateFlow()
+
+    init {
+        // A finished download or a deleted video updates Home while it's open.
+        viewModelScope.launch {
+            mediaRepository.libraryChanges.debounce(LIBRARY_SETTLE_MS).collect { refresh() }
+        }
+    }
 
     fun refresh() {
         viewModelScope.launch {

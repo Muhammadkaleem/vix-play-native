@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.common
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ fun DashboardScreen(
                 actions = {
                     if (adsSupported && isProActive) ProHeaderBadge()
                     IconButton(onClick = onSearch) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search")
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -368,7 +369,7 @@ private fun ProHeaderBadge() {
     ) {
         Icon(
             painterResource(R.drawable.ic_crown_outline),
-            contentDescription = "Pro active",
+            contentDescription = stringResource(R.string.pro_active),
             tint = Color(0xFFE4B968),
             modifier = Modifier.size(15.dp),
         )
@@ -426,7 +427,7 @@ private fun SectionHeader(title: String, onViewAll: (() -> Unit)?, iconRes: Int?
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         if (onViewAll != null) {
-            TextButton(onClick = onViewAll) { Text("View all") }
+            TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) }
         }
     }
 }
@@ -797,7 +798,7 @@ private fun LibraryStatsCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_folder), null, tint = Error, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Your library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.your_library), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -890,7 +891,7 @@ private fun TimeWindowSection(pool: List<VideoFile>, onClick: (VideoFile) -> Uni
                 modifier = Modifier.size(22.dp),
             )
             Column {
-                Text("How much time do you have?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.how_much_time_do_you_have), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     "Videos that finish within your window",
                     style = MaterialTheme.typography.bodySmall,
@@ -1018,7 +1019,7 @@ private fun NewOnDeviceSection(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text("New on this device", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.new_on_this_device), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier.clip(RoundedCornerShape(50)).background(Error.copy(alpha = 0.16f))
@@ -1032,7 +1033,7 @@ private fun NewOnDeviceSection(
                 )
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onViewAll) { Text("View all") }
+            TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all)) }
         }
         Spacer(Modifier.height(4.dp))
         videos.take(5).forEach { v ->
@@ -1089,21 +1090,21 @@ private fun NewRow(
             IconButton(onClick = { menu = true }) {
                 Icon(
                     painterResource(R.drawable.ic_more_vert),
-                    contentDescription = "More",
+                    contentDescription = stringResource(R.string.more),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Play") },
+                    text = { Text(stringResource(R.string.play)) },
                     onClick = { menu = false; onPlay(video) },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Add to favorites") },
+                    text = { Text(stringResource(R.string.add_to_favorites)) },
                     onClick = { menu = false; onFavorite(video) },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Share") },
+                    text = { Text(stringResource(R.string.share)) },
                     onClick = { menu = false; onShare(video) },
                 )
             }
@@ -1230,7 +1231,7 @@ private fun FavoriteRow(video: VideoFile, onClick: () -> Unit, onUnfavorite: () 
         Text(video.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         IconButton(onClick = onUnfavorite) {
-            Icon(painterResource(R.drawable.ic_favorite), contentDescription = "Remove from favorites",
+            Icon(painterResource(R.drawable.ic_favorite), contentDescription = stringResource(R.string.remove_from_favorites),
                 tint = MaterialTheme.colorScheme.primary)
         }
     }

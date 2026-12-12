@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +53,7 @@ fun SubtitleSheet(
             .padding(bottom = 16.dp),
     ) {
         Text(
-            text = "Subtitles",
+            text = stringResource(R.string.subtitles),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -60,13 +61,13 @@ fun SubtitleSheet(
 
         if (tracks.isEmpty()) {
             Text(
-                text = "No subtitle tracks found. Load one from a file.",
+                text = stringResource(R.string.no_subtitle_tracks_found_load_one_from_a_file),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
         } else {
-            SubtitleRow(label = "Off", selected = subtitlesDisabled, onClick = onDisableSubtitles)
+            SubtitleRow(label = stringResource(R.string.off), selected = subtitlesDisabled, onClick = onDisableSubtitles)
             tracks.forEach { track ->
                 SubtitleRow(
                     label = track.label,
@@ -96,7 +97,7 @@ fun SubtitleSheet(
             )
             Spacer(Modifier.width(16.dp))
             Text(
-                text = "Load from file",
+                text = stringResource(R.string.load_from_file),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -118,7 +119,7 @@ fun SubtitleSheet(
                 )
                 Spacer(Modifier.width(16.dp))
                 Text(
-                    text = "Search online",
+                    text = stringResource(R.string.search_online),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -142,7 +143,7 @@ fun SubtitleSheet(
             )
             Spacer(Modifier.width(16.dp))
             Text(
-                text = "Sync offset",
+                text = stringResource(R.string.sync_offset),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -169,7 +170,7 @@ fun SubtitleSheet(
             )
             Spacer(Modifier.width(16.dp))
             Text(
-                text = "Style",
+                text = stringResource(R.string.style),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )

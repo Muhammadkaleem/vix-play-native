@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -103,7 +105,7 @@ fun HistoryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "$relativeTime · $progressLabel",
+                    text = stringResource(R.string.text, relativeTime, progressLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

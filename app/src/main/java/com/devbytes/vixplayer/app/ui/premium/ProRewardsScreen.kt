@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -89,15 +90,15 @@ fun ProRewardsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Vix Pro Rewards") },
+                title = { Text(stringResource(R.string.vix_pro_rewards)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onOpenHistory) {
-                        Icon(painterResource(R.drawable.ic_history), contentDescription = "Reward history")
+                        Icon(painterResource(R.drawable.ic_history), contentDescription = stringResource(R.string.reward_history))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -218,7 +219,7 @@ private fun StatusCard(isProActive: Boolean, proUntil: Long, totalEarned: Int) {
             }
             if (isProActive) {
                 Spacer(Modifier.height(16.dp))
-                Text("Time remaining", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.6f))
+                Text(stringResource(R.string.time_remaining), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.6f))
                 Text(
                     remainingText,
                     style = MaterialTheme.typography.headlineMedium,

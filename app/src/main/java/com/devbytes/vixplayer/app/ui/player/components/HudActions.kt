@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +54,7 @@ internal fun HudChaptersPill(onClick: () -> Unit, modifier: Modifier = Modifier)
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Chapters",
+                text = stringResource(R.string.chapters),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = OnScrim,

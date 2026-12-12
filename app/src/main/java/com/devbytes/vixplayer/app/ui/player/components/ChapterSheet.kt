@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -88,13 +90,13 @@ fun ChapterSheet(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Chapters",
+            text = stringResource(R.string.chapters),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
         )
         Text(
-            text = "${chapters.size} chapters",
+            text = stringResource(R.string.chapters_2, chapters.size),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
@@ -180,7 +182,7 @@ private fun ChapterRow(
                 ).joinToString("  ·  ")
                 if (details.isNotEmpty()) {
                     Text(
-                        text = "  ·  $details",
+                        text = stringResource(R.string.text_3, details),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (current) colors.primary else colors.onSurfaceVariant,
                         maxLines = 1,

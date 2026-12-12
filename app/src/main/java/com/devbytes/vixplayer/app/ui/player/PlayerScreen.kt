@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player
 
+import android.content.ComponentName
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.PendingIntent
@@ -112,6 +114,7 @@ import com.devbytes.vixplayer.app.MainActivity
 import com.devbytes.vixplayer.app.R
 import com.devbytes.vixplayer.app.data.repository.UpNext
 import com.devbytes.vixplayer.app.data.repository.VideoFile
+import com.devbytes.vixplayer.app.player.AbRepeat
 import com.devbytes.vixplayer.app.player.PlaybackService
 import com.devbytes.vixplayer.app.player.PlayerOwner
 import com.devbytes.vixplayer.app.player.label
@@ -741,6 +744,7 @@ fun PlayerScreen(
         ui.creditsSource = null
         ui.showCreditsHud = false
         ui.creditsCountdown = null
+        ui.abRepeat = AbRepeat.OFF
         val remembered = viewModel.rememberedSubtitles()
         externalSubs.addAll(remembered)
         viewModel.prepareFor(newUri, ui.subtitleOffsetMs, owner = playerOwner, subtitles = remembered)
@@ -1135,6 +1139,16 @@ fun PlayerScreen(
     }
 
     // ── Options panel: repeat mode, share, and the tiles' live value labels ──
+    // A–B repeat: while both ends are set, jump back to A on reaching B. Polled only while a
+    // loop is on, like the intro checks.
+    LaunchedEffect(ui.abRepeat) {
+        if (!ui.abRepeat.looping) return@LaunchedEffect
+        while (true) {
+            ui.abRepeat.jumpFrom(player.currentPosition)?.let { player.seekTo(it) }
+            delay(100)
+        }
+    }
+
     fun cycleRepeat() {
         val next = when (ui.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
@@ -1189,6 +1203,7 @@ fun PlayerScreen(
         creditsLabel = if (ui.upNext.showKey != null) {
             if (ui.alwaysWatchCredits) "Always watched" else ui.credits?.label() ?: if (ui.introDetecting) "Finding…" else "Not set"
         } else null,
+        abRepeatLabel = ui.abRepeat.label(),
         chaptersLabel = chapters.within(player.duration.coerceAtLeast(0L)).takeIf { it.isNotEmpty() }?.let { list ->
             val index = list.indexAt(player.currentPosition)
             if (index >= 0) "${index + 1} of ${list.size}" else "${list.size} chapters"
@@ -1938,8 +1953,9 @@ fun PlayerScreen(
         if (ui.playbackError == null) ui.unsupportedVideoMime?.let { mime ->
             ErrorOverlay(
                 message = "This device can't decode ${prettyCodec(mime)} video.",
-                title = "Can't play this video",
+                title = stringResource(R.string.can_t_play_this_video),
                 onBack = onBack,
+                onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -1956,6 +1972,7 @@ fun PlayerScreen(
                 onRetry = if (networkMessage != null) {
                     { ui.playbackError = null; player.prepare() }
                 } else null,
+                onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -1978,6 +1995,7 @@ fun PlayerScreen(
             onSubtitles = { ui.currentSheet = PlayerSheet.Subtitles },
             onAspect = { ui.aspectMode = ui.aspectMode.next(); ui.aspectHudKey++ },
             onRepeat = { cycleRepeat() },
+            onAbRepeat = { ui.abRepeat = ui.abRepeat.next(player.currentPosition) },
             onSleepTimer = { ui.currentSheet = PlayerSheet.SleepTimer },
             onLock = { ui.locked = true; ui.controlsVisible = false },
             onBackgroundPlay = { viewModel.setBackgroundPlayback(!backgroundPlayback) },
@@ -2079,7 +2097,7 @@ fun PlayerScreen(
                     activeMode = ui.sleepMode,
                     onSelect = { setSleepTimer(it) },
                 )
-                is PlayerSheet.Cast      -> Text("Cast — Step 6")
+                is PlayerSheet.Cast      -> Text(stringResource(R.string.cast_step_6))
                 is PlayerSheet.FileInfo  -> FileInfoSheet(info = ui.fileInfo)
                 is PlayerSheet.Chapters  -> {
                     val list = chapters.within(player.duration.coerceAtLeast(0L))
@@ -2285,6 +2303,8 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
 
     // The player's repeat mode, mirrored for the options panel's tile.
     var repeatMode by mutableIntStateOf(player.repeatMode)
+    /** A–B repeat for the file playing; cleared when another file starts. */
+    var abRepeat by mutableStateOf(AbRepeat.OFF)
 
     // The screenshot confirmation pill.
     var showScreenshotHud by mutableStateOf(false)
@@ -2480,3 +2500,41 @@ private fun Tracks.hasSsaSubtitles(): Boolean = groups.any { group ->
 private fun systemBrightness(context: Context): Float =
     (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f)
         .coerceIn(0.01f, 1f)
+
+/**
+ * Offers the file to the other players on the device (a chooser without VixPlay in it), for
+ * when this one can't decode it. Read access goes with it for content:// URIs.
+ */
+private fun openInAnotherApp(context: Context, uri: String) {
+    // Android won't hand a file:// URI to another app; use the file's MediaStore entry instead.
+    val parsed = Uri.parse(uri).let { if (it.scheme == "file") mediaStoreUriFor(context, it.path) ?: it else it }
+    val type = runCatching { context.contentResolver.getType(parsed) }.getOrNull() ?: "video/*"
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(parsed, type)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val chooser = Intent.createChooser(view, context.getString(R.string.open_with_another_app))
+        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
+    runCatching { context.startActivity(chooser) }.onFailure {
+        android.util.Log.w("PlayerScreen", "can't hand a ${parsed.scheme} URI to another app", it)
+        Toast.makeText(context, R.string.no_other_app_can_open_this_file, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** The MediaStore content URI of the file at [path], if MediaStore knows it. */
+private fun mediaStoreUriFor(context: Context, path: String?): Uri? {
+    if (path.isNullOrBlank()) return null
+    // MediaStore stores the real path: /sdcard/… is a link to /storage/emulated/0/….
+    val paths = listOfNotNull(path, runCatching { java.io.File(path).canonicalPath }.getOrNull()).distinct()
+    val where = paths.joinToString(" OR ") { "${android.provider.MediaStore.MediaColumns.DATA} = ?" }
+    // The video and audio collections: the app can read those; the Files collection hides
+    // other apps' media from it.
+    return listOf(
+        android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+        android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+    ).firstNotNullOfOrNull { collection ->
+        runCatching {
+            context.contentResolver.query(
+                collection, arrayOf(android.provider.MediaStore.MediaColumns._ID), where, paths.toTypedArray(), null,
+            )?.use { c -> if (c.moveToFirst()) android.content.ContentUris.withAppendedId(collection, c.getLong(0)) else null }
+        }.getOrNull()
+    }
+}

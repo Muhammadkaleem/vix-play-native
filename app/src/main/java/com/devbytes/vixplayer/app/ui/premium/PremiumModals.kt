@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -460,7 +461,7 @@ fun ProSuccessSheet(onDismiss: () -> Unit) {
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             ) {
-                Text("Start Watching", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.start_watching), fontWeight = FontWeight.SemiBold)
             }
         }
     }

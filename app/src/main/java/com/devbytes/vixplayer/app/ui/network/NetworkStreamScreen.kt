@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -83,12 +84,12 @@ fun NetworkStreamScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Stream by URL") },
+                title = { Text(stringResource(R.string.stream_by_url)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -110,8 +111,8 @@ fun NetworkStreamScreen(
                     url = it
                     error = null
                 },
-                label = { Text("Video URL") },
-                placeholder = { Text("https://…  ·  .m3u8  ·  .mpd  ·  rtsp://") },
+                label = { Text(stringResource(R.string.video_url)) },
+                placeholder = { Text(stringResource(R.string.https_m3u8_mpd_rtsp)) },
                 singleLine = true,
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
@@ -137,7 +138,7 @@ fun NetworkStreamScreen(
                         error = null
                     }
                 }) {
-                    Text("Paste")
+                    Text(stringResource(R.string.paste))
                 }
                 Spacer(Modifier.width(8.dp))
                 Button(
@@ -150,14 +151,14 @@ fun NetworkStreamScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Play")
+                    Text(stringResource(R.string.play))
                 }
             }
 
             if (recents.isNotEmpty()) {
                 Spacer(Modifier.size(16.dp))
                 Text(
-                    text = "Recent",
+                    text = stringResource(R.string.recent),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -206,7 +207,7 @@ private fun RecentRow(
             IconButton(onClick = onRemove) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
-                    contentDescription = "Remove",
+                    contentDescription = stringResource(R.string.remove),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -58,7 +59,7 @@ fun VideoListScreen(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -76,7 +77,7 @@ fun VideoListScreen(
             list.isEmpty() ->
                 LibraryEmptyState(
                     iconRes = R.drawable.ic_nav_video,
-                    title = "Nothing here yet",
+                    title = stringResource(R.string.nothing_here_yet),
                     body = when (source) {
                         DashboardSource.FAVORITES -> "Tap the heart on a video to add it to favorites."
                         DashboardSource.RECENTLY_ADDED -> "New videos you add will appear here."

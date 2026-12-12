@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -77,7 +79,7 @@ fun HudChip(
                     )
                 }
                 Text(
-                    text = "${(value * 100).roundToInt()}%",
+                    text = stringResource(R.string.text_2, (value * 100).roundToInt()),
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall,
                 )

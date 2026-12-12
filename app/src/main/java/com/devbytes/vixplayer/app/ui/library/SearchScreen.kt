@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -136,12 +137,12 @@ fun SearchScreen(
                                     false
                                 }
                             },
-                        placeholder = { Text("Search videos, audio, folders") },
+                        placeholder = { Text(stringResource(R.string.search_videos_audio_folders)) },
                         singleLine = true,
                         trailingIcon = if (query.isNotEmpty()) {
                             {
                                 IconButton(onClick = { viewModel.setQuery("") }) {
-                                    Icon(painterResource(R.drawable.ic_close), contentDescription = "Clear")
+                                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.clear))
                                 }
                             }
                         } else null,
@@ -160,7 +161,7 @@ fun SearchScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -195,8 +196,8 @@ fun SearchScreen(
                     if (state.isEmpty) {
                         LibraryEmptyState(
                             iconRes = R.drawable.ic_search,
-                            title = "No matches",
-                            body = "No files or folders match \"${state.query}\".",
+                            title = stringResource(R.string.no_matches),
+                            body = stringResource(R.string.no_files_or_folders_match, state.query),
                         )
                     } else {
                         // Fade only on tab switches; typing updates the list in place (no flicker).
@@ -260,16 +261,16 @@ private fun IdleContent(recents: List<String>, onPick: (String) -> Unit, onClear
     if (recents.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_search,
-            title = "Search your library",
-            body = "Find videos, audio, and folders by name.",
+            title = stringResource(R.string.search_your_library),
+            body = stringResource(R.string.find_videos_audio_and_folders_by_name),
         )
         return
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recent searches", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onClearRecents) { Text("Clear") }
+            TextButton(onClick = onClearRecents) { Text(stringResource(R.string.clear)) }
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

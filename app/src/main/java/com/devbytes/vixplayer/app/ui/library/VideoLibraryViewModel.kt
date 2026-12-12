@@ -13,6 +13,8 @@ import com.devbytes.vixplayer.app.ui.common.SelectionHolder
 import com.devbytes.vixplayer.app.data.repository.VideoFile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import com.devbytes.vixplayer.app.data.repository.LIBRARY_SETTLE_MS
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -51,6 +53,13 @@ class VideoLibraryViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
+        // New downloads and deletions show up without leaving the screen; not mid-selection,
+        // where rows shifting under the user's finger would be worse than a stale list.
+        viewModelScope.launch {
+            mediaRepository.libraryChanges.debounce(LIBRARY_SETTLE_MS).collect {
+                if (selected.value.isEmpty()) loadContent(quiet = true)
+            }
+        }
         // Restore the persisted view mode; toggling writes it back.
         viewModelScope.launch {
             settingsRepository.viewMode.collect { mode ->
@@ -83,6 +92,8 @@ class VideoLibraryViewModel @Inject constructor(
     private var pendingDeleteCount = 0
     // Non-null while a "move to private" awaits consent to remove the public originals.
     private var pendingPrivateIds: List<Long> = emptyList()
+    /** Videos left out of the last move to private for lack of space, for its message. */
+    private var skippedForSpace = 0
 
     /**
      * Copies the selection into the private vault, then removes the public originals via
@@ -96,12 +107,15 @@ class VideoLibraryViewModel @Inject constructor(
         val videos = selectedVideos(visible)
         if (videos.isEmpty()) return
         viewModelScope.launch {
-            val copied = privateVault.hide(videos)
+            _message.value = if (videos.size == 1) "Moving to private…" else "Moving ${videos.size} videos to private…"
+            val result = privateVault.hide(videos)
+            val copied = result.copied
             if (copied.isEmpty()) {
-                _message.value = "Couldn't move to private"
+                _message.value = if (result.noSpace > 0) "Not enough free space to move to private" else "Couldn't move to private"
                 clearSelection()
                 return@launch
             }
+            if (result.noSpace > 0) skippedForSpace = result.noSpace
             pendingPrivateIds = videos
                 .filter { it.uri in copied }
                 .map { it.mediaStoreId }
@@ -123,7 +137,9 @@ class VideoLibraryViewModel @Inject constructor(
             ids.forEach { playbackRepository.clearPosition(it) }
             loadContent()
             clearSelection()
-            _message.value = if (ids.size == 1) "Moved to private" else "${ids.size} moved to private"
+            val moved = if (ids.size == 1) "Moved to private" else "${ids.size} moved to private"
+            _message.value = if (skippedForSpace > 0) "$moved · $skippedForSpace didn't fit (not enough free space)" else moved
+            skippedForSpace = 0
         }
     }
 
@@ -225,9 +241,10 @@ class VideoLibraryViewModel @Inject constructor(
         SortOrder.SIZE -> list.sortedByDescending { it.sizeBytes }
     }
 
-    private fun loadContent() {
+    /** [quiet]: a background refresh after the library changed — no loading skeleton. */
+    private fun loadContent(quiet: Boolean = false) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            if (!quiet) _uiState.value = _uiState.value.copy(isLoading = true)
             runCatching {
                 val videos = mediaRepository.queryAllVideos()
                 rawVideos = videos

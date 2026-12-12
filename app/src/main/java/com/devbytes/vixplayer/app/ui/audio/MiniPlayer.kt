@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.AnimationSpec
@@ -307,7 +308,7 @@ fun MiniPlayer(
                     IconButton(onClick = { player.seekToNextMediaItem() }, enabled = hasNext) {
                         Icon(
                             painter = painterResource(R.drawable.ic_next),
-                            contentDescription = "Next",
+                            contentDescription = stringResource(R.string.next),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (hasNext) 1f else 0.38f),
                             modifier = Modifier.size(24.dp),
                         )

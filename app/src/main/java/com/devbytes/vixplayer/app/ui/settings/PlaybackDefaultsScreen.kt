@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -42,12 +43,12 @@ fun PlaybackDefaultsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Playback Defaults") },
+                title = { Text(stringResource(R.string.playback_defaults)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -60,9 +61,9 @@ fun PlaybackDefaultsScreen(
         Column(modifier = Modifier.padding(padding)) {
             SectionHeader("Playback & Autoplay")
             ListItem(
-                headlineContent = { Text("Autoplay next video") },
+                headlineContent = { Text(stringResource(R.string.autoplay_next_video)) },
                 supportingContent = {
-                    Text("When one finishes, play the next episode of the show — or the next video in the folder.")
+                    Text(stringResource(R.string.when_one_finishes_play_the_next_episode_of_the_s))
                 },
                 leadingContent = {
                     Icon(
@@ -80,9 +81,9 @@ fun PlaybackDefaultsScreen(
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
             )
             ListItem(
-                headlineContent = { Text("Ask before playing next") },
+                headlineContent = { Text(stringResource(R.string.ask_before_playing_next)) },
                 supportingContent = {
-                    Text("When autoplay is off, show a \"Play next?\" prompt at the end of a video.")
+                    Text(stringResource(R.string.when_autoplay_is_off_show_a_play_next_prompt_at))
                 },
                 leadingContent = {
                     Icon(
@@ -101,8 +102,8 @@ fun PlaybackDefaultsScreen(
             )
             ListItem(
                 modifier = Modifier.clickable { viewModel.resetPlaybackPrompts() },
-                headlineContent = { Text("Reset playback prompts") },
-                supportingContent = { Text("Restore the \"Play next?\" prompt (clears \"Don't ask again\").") },
+                headlineContent = { Text(stringResource(R.string.reset_playback_prompts)) },
+                supportingContent = { Text(stringResource(R.string.restore_the_play_next_prompt_clears_don_t_ask_ag)) },
                 leadingContent = {
                     Icon(
                         painter = painterResource(R.drawable.ic_repeat),
@@ -115,9 +116,9 @@ fun PlaybackDefaultsScreen(
 
             SectionHeader("Audio")
             ListItem(
-                headlineContent = { Text("Background playback") },
+                headlineContent = { Text(stringResource(R.string.background_playback)) },
                 supportingContent = {
-                    Text("Keep playing audio when you leave the app or turn off the screen.")
+                    Text(stringResource(R.string.keep_playing_audio_when_you_leave_the_app_or_tur))
                 },
                 leadingContent = {
                     Icon(

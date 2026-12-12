@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -78,10 +79,10 @@ fun LyricsSettingsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Lyrics") },
+                title = { Text(stringResource(R.string.lyrics)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painter = painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painter = painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -97,23 +98,23 @@ fun LyricsSettingsScreen(
         ) {
             SectionHeader("Music player")
             SwitchRow(
-                title = "Show lyrics",
-                body = "Adds a lyrics button to the music player.",
+                title = stringResource(R.string.show_lyrics),
+                body = stringResource(R.string.adds_a_lyrics_button_to_the_music_player),
                 iconRes = R.drawable.ic_lyrics,
                 checked = on,
                 onChange = viewModel::setEnabled,
             )
             SwitchRow(
-                title = "Open lyrics automatically",
-                body = "Show the lyrics instead of the artwork when a song has synced lyrics.",
+                title = stringResource(R.string.open_lyrics_automatically),
+                body = stringResource(R.string.show_the_lyrics_instead_of_the_artwork_when_a_so),
                 iconRes = R.drawable.ic_play,
                 checked = settings.autoOpen,
                 enabled = on,
                 onChange = viewModel::setAutoOpen,
             )
             SwitchRow(
-                title = "Keep screen on",
-                body = "While lyrics are on screen and music is playing.",
+                title = stringResource(R.string.keep_screen_on),
+                body = stringResource(R.string.while_lyrics_are_on_screen_and_music_is_playing),
                 iconRes = R.drawable.ic_brightness,
                 checked = settings.keepScreenOn,
                 enabled = on,
@@ -142,7 +143,7 @@ fun LyricsSettingsScreen(
 
             SectionHeader("Where lyrics come from")
             Text(
-                text = "Lyrics are read from files on this device. VixPlay doesn't download lyrics.",
+                text = stringResource(R.string.lyrics_are_read_from_files_on_this_device_vixpla),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -151,21 +152,21 @@ fun LyricsSettingsScreen(
                 modifier = Modifier
                     .alpha(if (on) 1f else 0.5f)
                     .clickable(enabled = on, onClick = chooseFolder),
-                headlineContent = { Text("Lyrics folder") },
+                headlineContent = { Text(stringResource(R.string.lyrics_folder)) },
                 supportingContent = {
                     Column {
                         Text(folderText(settings.folderName, folderStatus))
                         if (settings.folderUri != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = chooseFolder, enabled = on) { Text("Change") }
-                                TextButton(onClick = { viewModel.rescanFolder() }, enabled = on) { Text("Rescan") }
+                                TextButton(onClick = chooseFolder, enabled = on) { Text(stringResource(R.string.change)) }
+                                TextButton(onClick = { viewModel.rescanFolder() }, enabled = on) { Text(stringResource(R.string.rescan)) }
                                 TextButton(
                                     onClick = {
                                         viewModel.removeFolder()
                                         Analytics.log(context, Analytics.LYRICS_ACTION, "action" to "folder_removed")
                                     },
                                     enabled = on,
-                                ) { Text("Remove") }
+                                ) { Text(stringResource(R.string.remove)) }
                             }
                         }
                     }
@@ -180,20 +181,20 @@ fun LyricsSettingsScreen(
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
             )
             InfoRow(
-                title = "Next to the song",
-                body = "A .lrc file named like the song, in the same folder: Song.mp3 → Song.lrc.",
+                title = stringResource(R.string.next_to_the_song),
+                body = stringResource(R.string.a_lrc_file_named_like_the_song_in_the_same_folde),
                 iconRes = R.drawable.ic_nav_audio,
                 dimmed = !on,
             )
             InfoRow(
-                title = "Inside the song",
-                body = "Lyrics saved in the song's tags (MP3, FLAC, OGG, M4A).",
+                title = stringResource(R.string.inside_the_song),
+                body = stringResource(R.string.lyrics_saved_in_the_song_s_tags_mp3_flac_ogg_m4a),
                 iconRes = R.drawable.ic_info,
                 dimmed = !on,
             )
             InfoRow(
-                title = "A file you choose",
-                body = "In the player, open the lyrics, then ⋮ → Choose a lyrics file.",
+                title = stringResource(R.string.a_file_you_choose),
+                body = stringResource(R.string.in_the_player_open_the_lyrics_then_choose_a_lyri),
                 iconRes = R.drawable.ic_more_vert,
                 dimmed = !on,
             )
@@ -230,7 +231,7 @@ private fun TextSizePreview(size: LyricsTextSize) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             )
             Spacer(Modifier.height(6.dp))
-            Text("The line playing now", style = style, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.the_line_playing_now), style = style, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
