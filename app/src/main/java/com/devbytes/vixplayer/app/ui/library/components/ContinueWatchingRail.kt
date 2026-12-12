@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +46,7 @@ fun ContinueWatchingRail(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = "Continue Watching",
+            text = stringResource(R.string.continue_watching),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -103,7 +105,7 @@ private fun ContinueWatchingCard(
                         color = ScrimStrong,
                     ) {
                         Text(
-                            text = "${formatDuration(remainingMs)} left",
+                            text = stringResource(R.string.left, formatDuration(remainingMs)),
                             style = TimecodeStyle,
                             color = OnScrim,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),

@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ fun FileInfoSheet(
             .padding(bottom = 16.dp),
     ) {
         Text(
-            text = "File Info",
+            text = stringResource(R.string.file_info),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 4.dp),

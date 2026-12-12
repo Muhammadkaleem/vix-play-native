@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,12 +42,12 @@ fun SubtitleDefaultsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Subtitles") },
+                title = { Text(stringResource(R.string.subtitles)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -58,9 +59,9 @@ fun SubtitleDefaultsScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             ListItem(
-                headlineContent = { Text("Turn on subtitles automatically") },
+                headlineContent = { Text(stringResource(R.string.turn_on_subtitles_automatically)) },
                 supportingContent = {
-                    Text("Show a subtitle track whenever a video has one, in your phone's language if available.")
+                    Text(stringResource(R.string.show_a_subtitle_track_whenever_a_video_has_one_i))
                 },
                 leadingContent = {
                     Icon(

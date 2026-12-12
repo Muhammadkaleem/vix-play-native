@@ -66,6 +66,19 @@ python3 scripts/release/play-upload.py --check   # key + access only
 scripts/release/upload-internal.sh               # bundlePlayRelease + roll out to internal testers
 # Release notes per version: docs/release-notes/ (Play "What's new" ≤ 500 characters, Amazon notes)
 
+# Release build signed with the debug key, to install over a debug build (keeps app data)
+./gradlew assemblePlayRelease -PciDebugSigning
+# ...and the same without R8, to tell an R8 problem from another release-only one
+./gradlew assemblePlayRelease -PciDebugSigning -PnoR8
+# Smoke-test a release APK on a connected emulator (launch + player; fails on a crash)
+scripts/ci/release-smoke.sh app/build/outputs/apk/play/release/app-play-release.apk
+
+# Device tests for data safety: migrations 1→8, credential store, private folder
+./gradlew connectedPlayDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.devbytes.vixplayer.app.data
+
+# Regenerate the Baseline Profile (emulator/phone API 33+, ~20 min; commit the result)
+./gradlew :app:generateBaselineProfile -PciDebugSigning
+
 # Lint
 ./gradlew lint
 
@@ -143,14 +156,39 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 - **AC3/DTS omitted** — do not add software decoders without legal review of the Dolby/DTS license situation.
 - **FFmpeg must be LGPL build** — audit build flags before adding any GPL-only components; GPL taints the whole app.
 - `minSdk = 24`, `targetSdk = 36`. Material You requires the runtime API 31+ check `VixPlayTheme` already does.
-- Resume positions use MMKV (not DataStore) — DataStore's coroutine overhead is too slow for per-seek writes.
+- Resume positions use MMKV (not DataStore) — DataStore's coroutine overhead is too slow for per-seek writes. MediaStore files are keyed by their id (`pos_<id>`); anything else (streams, shares, other apps' files) by a hash of the URI (`posurl_<hash>`, `player/MediaKey`) — never read a number off a URI's last path segment as an id.
 - **Every native library must exist for all four ABIs** (armeabi-v7a, arm64-v8a, x86, x86_64) — a library missing from one ABI crashes the app at launch on those devices (MMKV 2.x did this to 32-bit devices). And **64-bit libraries must be 16 KB-aligned**: Play blocks updates without it from 2027-02-01. Check a bundle with `llvm-readelf -lW` (LOAD align ≥ 0x4000).
 - Release signing reads `keystore.properties` (git-ignored); never commit keystores or passwords. Each Play upload needs a higher `versionCode`.
+- **Release builds use R8 (shrink + optimise, no renaming).** Keep rules in `app/proguard-rules.pro`. Anything created by reflection needs a rule there — R8 full mode strips unused constructors even of kept classes (Firebase's component registrars crashed the first R8 build at launch). Enum and class names are kept on purpose: settings and saved state use them. Release-only bugs show up only in release builds: run `release-smoke.sh` (CI does) before uploading.
+- **Backups:** `res/xml/data_extraction_rules.xml` (API 31+) and `backup_rules.xml` (older). The private folder (`files/private`) and its PIN never go to the cloud; share passwords (`network_credentials`, Keystore-encrypted) never leave the device. A new file under `filesDir` or a new DataStore is backed up unless excluded there.
 - **No method over 256 registers.** D8's release mode miscompiled `PlayerScreen` at 257 (3.4.7 (85): VerifyError, the player crashed on open); debug builds are compiled differently and never show it. Keep big composables' state in holders (`PlayerScreenState`) rather than dozens of locals; `check_dex.py` fails the release build when a method with arguments crosses 256 or one of ours comes within 32 of it. A release build is not the debug build: run it on a device before uploading.
 
 ## Design implementation progress
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
+
+### 2026-12-12 — Data-safety fixes (P0), CI, R8 + Baseline Profile, live library, strings, stream resume, A–B repeat — DONE, **on branch `fix/p0-data-safety`, not committed. Checked on the Pixel 8a emulator (API 35): 7/7 data device tests (migrations, credential store, private folder), 422 unit tests (211 per flavour, 2 skipped), both debug builds, both release bundles (checkDex OK), and the R8 Play release APK through `release-smoke.sh` plus every Settings screen. Not run on a real phone or TV; the Baseline Profile's startup gain wasn't measurable on the emulator; the CI workflow hasn't run on GitHub yet.**
+- **From a deep review the user asked for** (P0 = can lose or leak user data, or ship a crash unnoticed; P1 = quality; P2 = features), then "start with P0 and carry on until all are resolved".
+- **P0 — backups:** `data_extraction_rules.xml` / `backup_rules.xml` sent the private folder (`files/private`) and its PIN (`datastore/private_vault.preferences_pb`) to Google's cloud backup and the encrypted share passwords (`network_credentials.xml`) to both cloud and device transfer. Now: the private folder and PIN stay out of the cloud (a device-to-device transfer still moves them, so a new phone keeps them); share passwords never leave the device. See Key constraints.
+- **P0 — share passwords after a restore:** `EncryptedSharedPreferences` can't decrypt a file restored onto another device (the Keystore key isn't there), and `CredentialStore` crashed at start-up on that. Now it opens lazily, deletes an unreadable file and starts fresh, falls back to memory if the Keystore itself fails, and records the failure in Crashlytics. Saved shares then ask for their password again.
+- **P0 — private folder:** `hide()` copied without checking free space (a full disk left a half-written copy and the original gone from the library). Now it needs the file's size + 500 MB free (`hasRoomFor`), skips files that don't fit and says how many. Each hidden file gets `private/.meta/<name>` with its folder and MIME type, so **Restore puts it back in the folder it came from** (DCIM, Movies or Pictures; anything else → Movies, the only places MediaStore takes video) with its real MIME type (it used to land in Movies as `video/*`, which some players refuse). Restore says whether it worked.
+- **P0 — migration tests:** `MigrationTest` (androidTest) runs each step 1→8 against Room's exported schemas, checks resume history survives every upgrade, and opens a v1 database with the app's own migration list (`ALL_MIGRATIONS`, now `internal`). Schemas are exposed to androidTest as assets.
+- **P0 — CI:** `.github/workflows/ci.yml` — job `build`: unit tests for both flavours + both release bundles (so `checkDex` runs); job `device`: an API 34 emulator runs the data device tests and `scripts/ci/release-smoke.sh` on a `-PciDebugSigning` release APK (installs, launches, opens a generated video, fails on `FATAL EXCEPTION`/`VerifyError` or a dead process). Runs on pushes to main/release/feature/fix branches and PRs. **Not yet run on GitHub** (the branch isn't pushed).
+- **P1 — R8 on for release** (shrink + optimise, **no renaming**: 39 places save enum names). `app/proguard-rules.pro`; `-PnoR8` turns it off to tell R8 problems apart. **The first R8 build crashed at launch** (Firebase's component registrars lost their constructors in full mode); the smoke script caught it, now kept. Dex 59.4 → 18.9 MB, Play APK 53.1 → 39.4 MB. Crashlytics mapping upload only with `-PuploadMapping` (no renaming, so stack traces read as-is).
+- **P1 — Baseline Profile:** `:baselineprofile` module (`com.android.test`, plugin 1.5.0, `mergeIntoMain`) — cold start, Video/Home tabs, opening the player. Profile in `app/src/main/generated/baselineProfiles/` (commit it); regenerate with `./gradlew :app:generateBaselineProfile -PciDebugSigning` (~20 min, API 33+). `profileinstaller` 1.4.1. Startup gain not measured (emulator noise: 160 vs 195 ms, inconclusive).
+- **P1 — the library updates itself:** `MediaRepository` keeps one cached video scan, invalidated by a `ContentObserver` on MediaStore video (generation counter, so a scan that raced a change is thrown away) and published as `libraryChanges`. Video tab, folder browser and Home refresh quietly 1 s after a change (`LIBRARY_SETTLE_MS`), not while files are selected or a transfer runs. Checked: a video added in a new folder appeared on the open Video tab within ~4 s; deleting it removed it.
+- **P1 — strings ready for translation:** ~400 UI texts across ~67 screens moved to `res/values/strings.xml` (292 strings) with `stringResource`. **Not done:** messages built in ViewModels (toasts, results) and a few labels in the player's options panel are still English in code; no translations yet. Checked on screen: Settings › Lyrics, Private Folder, Video tab.
+- **Bug — stream resume keyed by the wrong video:** `initMedia` took any URI's last path segment as a MediaStore id, so `https://…/videos/1234` read and overwrote local video 1234's resume point. Now `player/MediaKey` (pure, `MediaKeyTest`): only `content://media/…` has an id; everything else (streams, shares, other apps' files) **remembers its place too**, in MMKV `posurl_<sha256>` (hashed so share passwords in URLs aren't stored). Clearing history clears those. Checked: a 60 s clip opened as `file://`, left at 0:08, reopened → "Resuming from 0:08".
+- **"Open with another app"** on both "Can't play this video" screens (unsupported video codec, playback error): a chooser without VixPlay, read access granted. `file://` URIs are mapped to their MediaStore entry first (Android won't hand out `file://`); otherwise a toast. Checked: a corrupt MP4 opened from outside → button → chooser → Photos opened it.
+- **A–B repeat:** a tile in the options panel (Playback Options, after Repeat Mode, new `ic_ab_repeat`): tap = A at the playhead, tap = B (loops A→B, checked every 100 ms while on), tap = off; a B within 1 s of A moves A instead; cleared when the next file starts. Rules in `player/AbRepeat.kt` (`AbRepeatTest`). Checked: tile showed "0:56–0:59" and playback looped.
+- **AdMob 25.4.0 → 25.5.0.** UMP stays 3.1.0 (4.0 is a major version; the consent flow was verified on 3.1).
+- **Not done, and why:**
+  - **Media3 1.6.1 → 1.8+** (with ass-media 0.5.1, which adds animated ASS): needs the FFmpeg `.aar` rebuilt (`scripts/build-ffmpeg-aar.sh`, needs GitHub — run in the Terminal tab), then `IntroFfmpegAudio` and `AssSupport` re-checked. A release of its own.
+  - **Splitting `PlayerScreen`:** still ~2,500 lines and interpreted by ART (over the compile limit), but `checkDex` passes with room; worth its own refactor.
+  - **AC-3/E-AC-3/DTS:** a licensing decision, not code.
+  - **Larger features from the review:** Chromecast (plumbing only), DLNA/WebDAV, video playlists, Android Auto, audio delay, backup/export, home-screen widget/shortcuts, search index.
+  - **Product decision:** Daily Briefing is outside a media player's scope (calendar permission, its own settings); keep, hide or remove is the user's call.
+  - **Lint:** 188 errors, all from before this work (mostly Media3 `UnstableApi`; `MissingPermission` in the Briefing/Pulse notifiers; `NewApi` in `TrashViewModel`). CI doesn't run lint.
 
 ### 2026-12-10 — v3.4.8 (86): 3.4.7 crashed on opening the player (D8 miscompiled PlayerScreen) — DONE, **the crash read from the A55 over adb and reproduced with ART's own verifier (`dex2oat --compiler-filter=verify` on the Pixel 10 Pro emulator) on the 85 APK; the 86 Play and Amazon APKs verify with no errors. The new code checked in a debug build on the emulator: Continue Watching → player (resume chip, controls, options panel values, aspect, sleep timer, double-tap), tap-to-playing time the same as 3.4.7's code (3.1–3.6 s each). 200 unit tests per flavour; both debug builds and both release bundles OK, bundle checks as for 85. Not run as a release install on a device: a second (throwaway) emulator crashed while booting next to the first, and installing over the phone's Play build or the emulator's debug build would have wiped their app data. Committed on branch `release/3.4.8` and `main`, tagged `v3.4.8`.**
 

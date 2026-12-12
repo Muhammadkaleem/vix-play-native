@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -122,12 +123,12 @@ fun AudioLibraryScreen(
             if (selectionMode) {
                 // Contextual bar replaces the normal one while selecting.
                 TopAppBar(
-                    title = { Text("${selected.size} selected") },
+                    title = { Text(stringResource(R.string.selected, selected.size)) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.clearSelection() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Clear selection",
+                                contentDescription = stringResource(R.string.clear_selection),
                             )
                         }
                     },
@@ -135,7 +136,7 @@ fun AudioLibraryScreen(
                         IconButton(onClick = { viewModel.enqueueSelection(visibleTracks) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_playlist),
-                                contentDescription = "Add to queue",
+                                contentDescription = stringResource(R.string.add_to_queue),
                             )
                         }
                         IconButton(onClick = {
@@ -144,7 +145,7 @@ fun AudioLibraryScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_add),
-                                contentDescription = "Add to playlist",
+                                contentDescription = stringResource(R.string.add_to_playlist),
                             )
                         }
                         IconButton(onClick = {
@@ -153,7 +154,7 @@ fun AudioLibraryScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "Share",
+                                contentDescription = stringResource(R.string.share),
                             )
                         }
                         IconButton(onClick = {
@@ -184,7 +185,7 @@ fun AudioLibraryScreen(
                         IconButton(onClick = { viewModel.selectAll(visibleTracks) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
-                                contentDescription = "Select all",
+                                contentDescription = stringResource(R.string.select_all),
                             )
                         }
                     },
@@ -200,7 +201,7 @@ fun AudioLibraryScreen(
                             IconButton(onClick = { viewModel.closeGroup() }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_back),
-                                    contentDescription = "Back",
+                                    contentDescription = stringResource(R.string.back),
                                 )
                             }
                         }
@@ -237,8 +238,8 @@ fun AudioLibraryScreen(
 
                 is AudioLibraryUiState.Empty -> LibraryEmptyState(
                     iconRes = R.drawable.ic_nav_audio,
-                    title = "No music yet",
-                    body = "Audio files on this device will show up here.",
+                    title = stringResource(R.string.no_music_yet),
+                    body = stringResource(R.string.audio_files_on_this_device_will_show_up_here),
                 )
 
                 is AudioLibraryUiState.Loaded -> {
@@ -275,8 +276,8 @@ fun AudioLibraryScreen(
                             if (playlists.isEmpty()) {
                                 LibraryEmptyState(
                                     iconRes = R.drawable.ic_playlist,
-                                    title = "No playlists yet",
-                                    body = "Use the menu on any track to start one.",
+                                    title = stringResource(R.string.no_playlists_yet),
+                                    body = stringResource(R.string.use_the_menu_on_any_track_to_start_one),
                                 )
                             } else {
                                 LazyColumn(contentPadding = listBottom) {
@@ -320,9 +321,9 @@ fun AudioLibraryScreen(
             onDismissRequest = { confirmDelete = false },
             // Only reachable below API 30, where there is no trash — so the wording is
             // unambiguous about permanence rather than softened.
-            title = { Text("Delete ${selected.size} files?") },
+            title = { Text(stringResource(R.string.delete_files, selected.size)) },
             text = {
-                Text("This permanently removes them from this device. It can't be undone.")
+                Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -332,10 +333,10 @@ fun AudioLibraryScreen(
                             androidx.activity.result.IntentSenderRequest.Builder(sender).build()
                         )
                     }
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -363,12 +364,12 @@ fun AudioLibraryScreen(
                             value = newName,
                             onValueChange = { newName = it },
                             singleLine = true,
-                            label = { Text("Playlist name") },
+                            label = { Text(stringResource(R.string.playlist_name)) },
                         )
                     } else {
                         if (playlists.isEmpty()) {
                             Text(
-                                text = "No playlists yet.",
+                                text = stringResource(R.string.no_playlists_yet_2),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -410,16 +411,16 @@ fun AudioLibraryScreen(
                             pickerForSelection = false
                         },
                         enabled = newName.isNotBlank(),
-                    ) { Text("Create") }
+                    ) { Text(stringResource(R.string.create)) }
                 } else {
-                    TextButton(onClick = { creating = true }) { Text("New playlist") }
+                    TextButton(onClick = { creating = true }) { Text(stringResource(R.string.new_playlist)) }
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
                     pendingTrack = null
                     pickerForSelection = false
-                }) { Text("Cancel") }
+                }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -547,7 +548,7 @@ private fun TrackRow(
             if (isSelected) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.selected_2),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(start = 8.dp)
@@ -561,13 +562,13 @@ private fun TrackRow(
                 IconButton(onClick = { menu = true }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
-                        contentDescription = "More",
+                        contentDescription = stringResource(R.string.more),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Add to playlist") },
+                        text = { Text(stringResource(R.string.add_to_playlist)) },
                         onClick = { menu = false; onAddToPlaylist() },
                     )
                 }

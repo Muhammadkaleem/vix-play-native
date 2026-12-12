@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -135,12 +136,12 @@ fun VideoLibraryScreen(
         topBar = {
             if (selectionMode) {
                 TopAppBar(
-                    title = { Text("${selected.size} selected") },
+                    title = { Text(stringResource(R.string.selected, selected.size)) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.clearSelection() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Clear selection",
+                                contentDescription = stringResource(R.string.clear_selection),
                             )
                         }
                     },
@@ -151,13 +152,13 @@ fun VideoLibraryScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "Share",
+                                contentDescription = stringResource(R.string.share),
                             )
                         }
                         IconButton(onClick = { moveSelectionToPrivate() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lock),
-                                contentDescription = "Move to private",
+                                contentDescription = stringResource(R.string.move_to_private),
                             )
                         }
                         IconButton(onClick = {
@@ -176,7 +177,7 @@ fun VideoLibraryScreen(
                         IconButton(onClick = { viewModel.selectAll(uiState.allVideos) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
-                                contentDescription = "Select all",
+                                contentDescription = stringResource(R.string.select_all),
                             )
                         }
                     },
@@ -187,19 +188,19 @@ fun VideoLibraryScreen(
                 return@Scaffold
             }
             TopAppBar(
-                title = { Text("VixPlay") },
+                title = { Text(stringResource(R.string.vixplay)) },
                 actions = {
                     IconButton(onClick = onSearchClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_search),
-                            contentDescription = "Search",
+                            contentDescription = stringResource(R.string.search),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     IconButton(onClick = onFolderBrowseClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_folder),
-                            contentDescription = "Browse folders",
+                            contentDescription = stringResource(R.string.browse_folders),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -208,7 +209,7 @@ fun VideoLibraryScreen(
                             IconButton(onClick = { sortMenuOpen = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_sort),
-                                    contentDescription = "Sort",
+                                    contentDescription = stringResource(R.string.sort),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -241,7 +242,7 @@ fun VideoLibraryScreen(
                                 painter = painterResource(
                                     if (uiState.viewMode == ViewMode.GRID) R.drawable.ic_list else R.drawable.ic_grid,
                                 ),
-                                contentDescription = "Toggle view",
+                                contentDescription = stringResource(R.string.toggle_view),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -256,8 +257,8 @@ fun VideoLibraryScreen(
         when {
             !uiState.hasPermission -> LibraryEmptyState(
                 iconRes = R.drawable.ic_lock,
-                title = "Storage access needed",
-                body = "VixPlay needs permission to find videos on your device. Nothing ever leaves your phone.",
+                title = stringResource(R.string.storage_access_needed),
+                body = stringResource(R.string.vixplay_needs_permission_to_find_videos_on_your),
                 primaryLabel = "Grant access",
                 onPrimary = { permissionLauncher.launch(permission) },
                 modifier = Modifier.padding(padding),
@@ -269,11 +270,11 @@ fun VideoLibraryScreen(
             uiState.error != null -> Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
-            ) { Text("Error: ${uiState.error}") }
+            ) { Text(stringResource(R.string.error, uiState.error.orEmpty())) }
             uiState.allVideos.isEmpty() -> LibraryEmptyState(
                 iconRes = R.drawable.ic_nav_video,
-                title = "No videos yet",
-                body = "We couldn't find any videos in your media library. Try browsing a specific folder.",
+                title = stringResource(R.string.no_videos_yet),
+                body = stringResource(R.string.we_couldn_t_find_any_videos_in_your_media_librar),
                 primaryLabel = "Browse folders",
                 onPrimary = onFolderBrowseClick,
                 modifier = Modifier.padding(padding),
@@ -308,10 +309,10 @@ private fun ConfirmDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete $count videos?") },
-        text = { Text("This permanently removes them from this device. It can't be undone.") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Delete") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text(stringResource(R.string.delete_videos, count)) },
+        text = { Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

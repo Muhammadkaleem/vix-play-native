@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -102,7 +103,7 @@ fun SettingsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -125,10 +126,10 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     },
-                    headlineContent = { Text("Set as default player") },
+                    headlineContent = { Text(stringResource(R.string.set_as_default_player)) },
                     supportingContent = {
                         Text(
-                            text = "Choose which video and audio files open in VixPlay",
+                            text = stringResource(R.string.choose_which_video_and_audio_files_open_in_vixpl),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -162,10 +163,10 @@ fun SettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         },
-                        headlineContent = { Text("Privacy & ad choices") },
+                        headlineContent = { Text(stringResource(R.string.privacy_ad_choices)) },
                         supportingContent = {
                             Text(
-                                text = "Change your consent for personalised ads",
+                                text = stringResource(R.string.change_your_consent_for_personalised_ads),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

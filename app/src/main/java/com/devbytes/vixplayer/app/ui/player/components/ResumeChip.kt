@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -36,7 +38,7 @@ fun ResumeChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Resuming from ",
+            text = stringResource(R.string.resuming_from),
             style = MaterialTheme.typography.bodyMedium,
             color = OnScrim,
         )
@@ -47,7 +49,7 @@ fun ResumeChip(
         )
         TextButton(onClick = onRestart) {
             Text(
-                text = "Restart",
+                text = stringResource(R.string.restart),
                 style = MaterialTheme.typography.labelLarge,
                 color = DarkAccent,
             )

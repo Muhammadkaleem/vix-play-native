@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -211,7 +212,7 @@ fun AudioPlayerScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -232,7 +233,7 @@ fun AudioPlayerScreen(
                     IconButton(onClick = onEqualizerClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_equalizer),
-                            contentDescription = "Equalizer",
+                            contentDescription = stringResource(R.string.equalizer),
                         )
                     }
                     if (showLyrics) {
@@ -240,14 +241,14 @@ fun AudioPlayerScreen(
                             IconButton(onClick = { lyricsMenu = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_more_vert),
-                                    contentDescription = "Lyrics options",
+                                    contentDescription = stringResource(R.string.lyrics_options),
                                 )
                             }
                             val ready = lyricsState as? LyricsState.Ready
                             DropdownMenu(expanded = lyricsMenu, onDismissRequest = { lyricsMenu = false }) {
                                 if (ready?.found?.lyrics is Lyrics.Synced) {
                                     DropdownMenuItem(
-                                        text = { Text("Adjust timing") },
+                                        text = { Text(stringResource(R.string.adjust_timing)) },
                                         onClick = { lyricsMenu = false; adjustingTiming = true },
                                     )
                                 }
@@ -261,7 +262,7 @@ fun AudioPlayerScreen(
                                 }
                                 if (ready?.found?.source == LyricsSource.CHOSEN) {
                                     DropdownMenuItem(
-                                        text = { Text("Remove chosen lyrics") },
+                                        text = { Text(stringResource(R.string.remove_chosen_lyrics)) },
                                         onClick = {
                                             lyricsMenu = false
                                             viewModel.removeChosenLyrics()
@@ -270,7 +271,7 @@ fun AudioPlayerScreen(
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Lyrics settings") },
+                                    text = { Text(stringResource(R.string.lyrics_settings)) },
                                     onClick = { lyricsMenu = false; onLyricsSettings() },
                                 )
                             }

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,7 +128,7 @@ fun UpNextOverlay(
                 Icon(painterResource(R.drawable.ic_close), "Close", tint = OnScrim)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Autoplay", style = MaterialTheme.typography.labelLarge, color = OnScrim)
+                Text(stringResource(R.string.autoplay), style = MaterialTheme.typography.labelLarge, color = OnScrim)
                 Spacer(Modifier.width(8.dp))
                 Switch(
                     checked = autoplayEnabled,
@@ -254,7 +255,7 @@ private fun DontAskRow(checked: Boolean, accent: Color, onCheckedChange: (Boolea
             }
         }
         Spacer(Modifier.width(8.dp))
-        Text("Don't ask again", style = MaterialTheme.typography.labelLarge, color = OnScrim.copy(alpha = 0.8f))
+        Text(stringResource(R.string.don_t_ask_again), style = MaterialTheme.typography.labelLarge, color = OnScrim.copy(alpha = 0.8f))
     }
 }
 

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import android.os.Build
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -65,12 +66,12 @@ fun ThemeSkinsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Theme & Skins") },
+                title = { Text(stringResource(R.string.theme_skins)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -212,18 +213,18 @@ private fun PreviewCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Primary text",
+                text = stringResource(R.string.primary_text),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Secondary text",
+                text = stringResource(R.string.secondary_text),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.size(12.dp))
             Button(onClick = {}) {
-                Text("Accent button", textAlign = TextAlign.Center)
+                Text(stringResource(R.string.accent_button), textAlign = TextAlign.Center)
             }
         }
     }

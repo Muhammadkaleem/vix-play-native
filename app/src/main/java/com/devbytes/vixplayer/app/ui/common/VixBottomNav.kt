@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.common
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring

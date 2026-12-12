@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +51,10 @@ fun RewardHistoryScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Reward history") },
+                title = { Text(stringResource(R.string.reward_history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -65,8 +66,8 @@ fun RewardHistoryScreen(
         if (ledger.isEmpty()) {
             LibraryEmptyState(
                 iconRes = R.drawable.ic_history,
-                title = "No rewards yet",
-                body = "Watch an ad to earn Pro time — each reward will appear here.",
+                title = stringResource(R.string.no_rewards_yet),
+                body = stringResource(R.string.watch_an_ad_to_earn_pro_time_each_reward_will_ap),
                 modifier = Modifier.padding(padding),
             )
         } else {

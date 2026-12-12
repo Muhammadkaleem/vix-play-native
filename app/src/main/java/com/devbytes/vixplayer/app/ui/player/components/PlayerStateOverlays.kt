@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -75,6 +76,8 @@ fun ErrorOverlay(
     modifier: Modifier = Modifier,
     title: String = "Can't play this video",
     onRetry: (() -> Unit)? = null,
+    /** Hands the file to another player — offered when this device can't decode it. */
+    onOpenElsewhere: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -115,7 +118,22 @@ fun ErrorOverlay(
                     color = ScrimStrong,
                 ) {
                     Text(
-                        text = "Retry",
+                        text = stringResource(R.string.retry),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = OnScrim,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            if (onOpenElsewhere != null) {
+                Surface(
+                    onClick = onOpenElsewhere,
+                    shape = RoundedCornerShape(8.dp),
+                    color = ScrimStrong,
+                ) {
+                    Text(
+                        text = stringResource(R.string.open_with_another_app),
                         style = MaterialTheme.typography.labelLarge,
                         color = OnScrim,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -129,7 +147,7 @@ fun ErrorOverlay(
                 color = ScrimStrong,
             ) {
                 Text(
-                    text = "Back",
+                    text = stringResource(R.string.back),
                     style = MaterialTheme.typography.labelLarge,
                     color = OnScrim,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -171,16 +189,16 @@ fun EndedOverlay(
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Finished",
+                text = stringResource(R.string.finished),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnScrim,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            EndedAction(iconRes = R.drawable.ic_play, label = "Replay", onClick = onReplay)
+            EndedAction(iconRes = R.drawable.ic_play, label = stringResource(R.string.replay), onClick = onReplay)
             if (hasNext) {
                 Spacer(Modifier.height(12.dp))
-                EndedAction(iconRes = R.drawable.ic_next, label = "Play next", onClick = onPlayNext)
+                EndedAction(iconRes = R.drawable.ic_next, label = stringResource(R.string.play_next), onClick = onPlayNext)
             }
             Spacer(Modifier.height(12.dp))
             Surface(
@@ -189,7 +207,7 @@ fun EndedOverlay(
                 color = ScrimStrong,
             ) {
                 Text(
-                    text = "Back",
+                    text = stringResource(R.string.back),
                     style = MaterialTheme.typography.labelLarge,
                     color = OnScrim,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -249,6 +267,8 @@ fun LockOverlay(
     modifier: Modifier = Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val lockedDescription = stringResource(R.string.screen_locked_swipe_up_to_unlock)
+    val unlockAction = stringResource(R.string.unlock)
     var showPrompt by remember { mutableStateOf(true) }
     // Bumped by each touch; restarting the effect cancels the previous countdown, so there is
     // only ever one timer.
@@ -266,8 +286,8 @@ fun LockOverlay(
         modifier = modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = "Screen locked. Swipe up to unlock."
-                customActions = listOf(CustomAccessibilityAction("Unlock") { onUnlock(); true })
+                contentDescription = lockedDescription
+                customActions = listOf(CustomAccessibilityAction(unlockAction) { onUnlock(); true })
             }
             // Any touch brings the prompt back and holds it while the finger is down. Watched in
             // the Final pass and never consumed, so the unlock swipe below sees everything; a

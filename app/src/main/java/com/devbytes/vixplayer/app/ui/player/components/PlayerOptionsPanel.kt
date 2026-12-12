@@ -79,6 +79,8 @@ data class PlayerOptionsValues(
     val touchControls: Boolean = true,
     /** "3 of 12" — the chapter playing; null hides the tile (the file has no chapters). */
     val chaptersLabel: String? = null,
+    /** A–B repeat's state: "Off", "A 1:23 · tap for B", "1:23–1:45". */
+    val abRepeatLabel: String = "Off",
 )
 
 // Reference palette: bright white content over a frosted, translucent dark panel.
@@ -105,6 +107,7 @@ fun PlayerOptionsPanel(
     onSubtitles: () -> Unit,
     onAspect: () -> Unit,
     onRepeat: () -> Unit,
+    onAbRepeat: () -> Unit = {},
     onSleepTimer: () -> Unit,
     onLock: () -> Unit,
     onBackgroundPlay: () -> Unit,
@@ -215,6 +218,7 @@ fun PlayerOptionsPanel(
 
                         Section("Playback Options", gap) {
                             Tile(R.drawable.ic_repeat, "Repeat Mode", values.repeatLabel, tileWidth, onClick = onRepeat)
+                            Tile(R.drawable.ic_ab_repeat, "A–B Repeat", values.abRepeatLabel, tileWidth, onClick = onAbRepeat)
                             Tile(R.drawable.ic_timer, "Sleep Timer", values.sleepLabel, tileWidth) { close(onDismiss, onSleepTimer) }
                             if (values.introLabel != null) {
                                 Tile(R.drawable.ic_skip_next, "Skip Intro", values.introLabel, tileWidth) { close(onDismiss, onIntro) }

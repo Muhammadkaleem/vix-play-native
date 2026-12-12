@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,7 +90,7 @@ fun SubtitleStyleEditor(
 
         SectionLabel("Position")
         Text(
-            text = "Distance from the bottom of the video.",
+            text = stringResource(R.string.distance_from_the_bottom_of_the_video),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -143,12 +144,12 @@ fun SubtitleStyleEditor(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Override embedded styles",
+                    text = stringResource(R.string.override_embedded_styles),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "ASS/SSA subtitles carry their own fonts, colours and placement. " +
+                    text = stringResource(R.string.ass_ssa_subtitles_carry_their_own_fonts_colours) +
                         "Leave off to show them as the file draws them; turn on to use " +
                         "the style above.",
                     style = MaterialTheme.typography.bodySmall,
@@ -248,7 +249,7 @@ private fun SubtitlePreviewStrip(style: SubtitleStyle) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "The quick brown fox",
+            text = stringResource(R.string.the_quick_brown_fox),
             color = Color(style.textColor),
             fontSize = (style.textSizeFraction * 320).sp,
             fontFamily = when (style.typeface) {

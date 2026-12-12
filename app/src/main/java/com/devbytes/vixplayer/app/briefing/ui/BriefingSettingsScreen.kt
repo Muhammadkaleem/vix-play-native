@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.briefing.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -48,9 +49,9 @@ fun BriefingSettingsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Daily Briefing") },
+                title = { Text(stringResource(R.string.daily_briefing)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -60,8 +61,8 @@ fun BriefingSettingsScreen(
             if (config.sampleApprovedAt == 0L) {
                 // Not set up yet.
                 ListItem(
-                    headlineContent = { Text("Set up Daily Briefing", fontWeight = FontWeight.Bold) },
-                    supportingContent = { Text("A short brief of your day each morning, from your calendar. On-device.") },
+                    headlineContent = { Text(stringResource(R.string.set_up_daily_briefing), fontWeight = FontWeight.Bold) },
+                    supportingContent = { Text(stringResource(R.string.a_short_brief_of_your_day_each_morning_from_your)) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.primary) },
                     trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
@@ -73,7 +74,7 @@ fun BriefingSettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 }
                 ListItem(
-                    headlineContent = { Text("Daily briefing") },
+                    headlineContent = { Text(stringResource(R.string.daily_briefing_2)) },
                     supportingContent = {
                         val time = DateTimeFormatter.ofPattern("h:mm a").format(config.deliveryTime)
                         val days = config.days.sortedBy { it.value }.joinToString("") { it.getDisplayName(TextStyle.NARROW, Locale.getDefault()) }
@@ -87,24 +88,24 @@ fun BriefingSettingsScreen(
                     HintRow("Delivery may vary by a few minutes", "Allow exact alarms in system settings for precise timing.")
                 }
                 ListItem(
-                    headlineContent = { Text("View today's brief") },
+                    headlineContent = { Text(stringResource(R.string.view_today_s_brief)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                     modifier = Modifier.clickableRow(onViewBrief),
                 )
                 ListItem(
-                    headlineContent = { Text("Reconfigure") },
-                    supportingContent = { Text("Change sources, time, or days.") },
+                    headlineContent = { Text(stringResource(R.string.reconfigure)) },
+                    supportingContent = { Text(stringResource(R.string.change_sources_time_or_days)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                     modifier = Modifier.clickableRow(onSetup),
                 )
                 ListItem(
-                    headlineContent = { Text("Show details on lock screen") },
+                    headlineContent = { Text(stringResource(R.string.show_details_on_lock_screen)) },
                     trailingContent = { Switch(checked = config.lockScreenDetail, onCheckedChange = { viewModel.setLockScreenDetail(it) }) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 ListItem(
-                    headlineContent = { Text("Turn off", color = MaterialTheme.colorScheme.error) },
+                    headlineContent = { Text(stringResource(R.string.turn_off), color = MaterialTheme.colorScheme.error) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                     modifier = Modifier.clickableRow { confirmOff = true },
                 )
@@ -115,10 +116,10 @@ fun BriefingSettingsScreen(
     if (confirmOff) {
         AlertDialog(
             onDismissRequest = { confirmOff = false },
-            title = { Text("Turn off Daily Briefing?") },
-            text = { Text("This cancels the schedule and clears your setup. You can set it up again anytime.") },
-            confirmButton = { TextButton(onClick = { confirmOff = false; viewModel.turnOff() }) { Text("Turn off") } },
-            dismissButton = { TextButton(onClick = { confirmOff = false }) { Text("Cancel") } },
+            title = { Text(stringResource(R.string.turn_off_daily_briefing)) },
+            text = { Text(stringResource(R.string.this_cancels_the_schedule_and_clears_your_setup)) },
+            confirmButton = { TextButton(onClick = { confirmOff = false; viewModel.turnOff() }) { Text(stringResource(R.string.turn_off)) } },
+            dismissButton = { TextButton(onClick = { confirmOff = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

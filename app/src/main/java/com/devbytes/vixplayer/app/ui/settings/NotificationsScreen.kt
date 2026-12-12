@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,12 +42,12 @@ fun NotificationsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Notifications") },
+                title = { Text(stringResource(R.string.notifications)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -59,9 +60,9 @@ fun NotificationsScreen(
         Column(modifier = Modifier.padding(padding)) {
             if (!systemEnabled) {
                 ListItem(
-                    headlineContent = { Text("Notifications are off") },
+                    headlineContent = { Text(stringResource(R.string.notifications_are_off)) },
                     supportingContent = {
-                        Text("Turn them on in system settings to receive library reminders.")
+                        Text(stringResource(R.string.turn_them_on_in_system_settings_to_receive_libra))
                     },
                     leadingContent = {
                         Icon(
@@ -78,9 +79,9 @@ fun NotificationsScreen(
             }
 
             ListItem(
-                headlineContent = { Text("Library reminders") },
+                headlineContent = { Text(stringResource(R.string.library_reminders)) },
                 supportingContent = {
-                    Text("Occasional, on-device reminders. Never more than about twice a week.")
+                    Text(stringResource(R.string.occasional_on_device_reminders_never_more_than_a))
                 },
                 leadingContent = {
                     Icon(
@@ -102,21 +103,21 @@ fun NotificationsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
 
             PulseToggleRow(
-                title = "Resume reminders",
+                title = stringResource(R.string.resume_reminders),
                 description = "Nudge to finish a video you started.",
                 checked = settings.resume,
                 enabled = settings.master,
                 onChange = { viewModel.setResume(it) },
             )
             PulseToggleRow(
-                title = "New videos",
+                title = stringResource(R.string.new_videos),
                 description = "Let you know when new videos are added.",
                 checked = settings.newVideos,
                 enabled = settings.master,
                 onChange = { viewModel.setNewVideos(it) },
             )
             PulseToggleRow(
-                title = "Weekly recap",
+                title = stringResource(R.string.weekly_recap),
                 description = "A quiet weekly summary of what you watched.",
                 checked = settings.digest,
                 enabled = settings.master,

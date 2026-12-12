@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -161,7 +162,7 @@ fun PlayerHud(
                 HudButton(onClick = onBack) {
                     Icon(
                         painter = painterResource(R.drawable.ic_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.back),
                         tint = OnScrim,
                     )
                 }
@@ -181,7 +182,7 @@ fun PlayerHud(
                     HudButton(onClick = onAudioClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_audio_track),
-                            contentDescription = "Audio track",
+                            contentDescription = stringResource(R.string.audio_track),
                             tint = OnScrim,
                         )
                     }
@@ -189,7 +190,7 @@ fun PlayerHud(
                 HudButton(onClick = onSubtitlesClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_subtitles),
-                        contentDescription = "Subtitles",
+                        contentDescription = stringResource(R.string.subtitles),
                         tint = OnScrim,
                     )
                 }
@@ -205,7 +206,7 @@ fun PlayerHud(
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_speed),
-                            contentDescription = "Playback speed",
+                            contentDescription = stringResource(R.string.playback_speed),
                             tint = OnScrim,
                         )
                     }
@@ -213,7 +214,7 @@ fun PlayerHud(
                 HudButton(onClick = onMoreClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
-                        contentDescription = "More options",
+                        contentDescription = stringResource(R.string.more_options),
                         tint = OnScrim,
                     )
                 }
@@ -266,7 +267,7 @@ fun PlayerHud(
                         HudButton(onClick = { player.seekBack() }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_rewind),
-                                contentDescription = "Rewind",
+                                contentDescription = stringResource(R.string.rewind),
                                 tint = OnScrim,
                                 modifier = Modifier.size(28.dp),
                             )
@@ -289,7 +290,7 @@ fun PlayerHud(
                         HudButton(onClick = { player.seekForward() }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_forward),
-                                contentDescription = "Forward",
+                                contentDescription = stringResource(R.string.forward),
                                 tint = OnScrim,
                                 modifier = Modifier.size(28.dp),
                             )
@@ -301,7 +302,7 @@ fun PlayerHud(
                         HudButton(onClick = onLockClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lock),
-                                contentDescription = "Lock controls",
+                                contentDescription = stringResource(R.string.lock_controls),
                                 tint = OnScrim,
                             )
                         }
@@ -318,7 +319,7 @@ fun PlayerHud(
                                 HudButton(onClick = onEnterPip) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pip),
-                                        contentDescription = "Picture in picture",
+                                        contentDescription = stringResource(R.string.picture_in_picture),
                                         tint = OnScrim,
                                     )
                                 }

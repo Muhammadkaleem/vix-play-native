@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,7 +65,7 @@ fun SubtitleSyncHud(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Subtitle sync",
+                    text = stringResource(R.string.subtitle_sync),
                     style = MaterialTheme.typography.labelMedium,
                     color = OnScrim.copy(alpha = 0.7f),
                 )
@@ -86,20 +88,20 @@ fun SubtitleSyncHud(
                     modifier = Modifier.padding(top = 10.dp),
                 ) {
                     SyncButton(
-                        label = "−50 ms",
+                        label = stringResource(R.string.s_50_ms),
                         onClick = { onStep(-SUBTITLE_SYNC_STEP_MS) },
                         onLongClick = { onStep(-SUBTITLE_SYNC_COARSE_MS) },
                     )
                     Spacer(Modifier.width(10.dp))
-                    SyncButton(label = "Reset", onClick = onReset, accent = false)
+                    SyncButton(label = stringResource(R.string.reset), onClick = onReset, accent = false)
                     Spacer(Modifier.width(10.dp))
                     SyncButton(
-                        label = "+50 ms",
+                        label = stringResource(R.string.s_50_ms_2),
                         onClick = { onStep(SUBTITLE_SYNC_STEP_MS) },
                         onLongClick = { onStep(SUBTITLE_SYNC_COARSE_MS) },
                     )
                     Spacer(Modifier.width(10.dp))
-                    SyncButton(label = "Done", onClick = onDone, accent = false)
+                    SyncButton(label = stringResource(R.string.done), onClick = onDone, accent = false)
                 }
             }
         }

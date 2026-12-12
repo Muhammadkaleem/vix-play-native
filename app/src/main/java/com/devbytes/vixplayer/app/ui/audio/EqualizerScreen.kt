@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,12 +67,12 @@ fun EqualizerScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Equalizer") },
+                title = { Text(stringResource(R.string.equalizer)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -85,8 +86,8 @@ fun EqualizerScreen(
         if (!state.supported || caps == null) {
             LibraryEmptyState(
                 iconRes = R.drawable.ic_equalizer,
-                title = "Equalizer unavailable",
-                body = "This device doesn't allow apps to apply audio effects.",
+                title = stringResource(R.string.equalizer_unavailable),
+                body = stringResource(R.string.this_device_doesn_t_allow_apps_to_apply_audio_ef),
                 modifier = Modifier.padding(padding),
             )
             return@Scaffold
@@ -105,12 +106,12 @@ fun EqualizerScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Equalizer",
+                        text = stringResource(R.string.equalizer),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Applies to ${output.label()}",
+                        text = stringResource(R.string.applies_to, output.label()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -156,7 +157,7 @@ fun EqualizerScreen(
                                 IconButton(onClick = { viewModel.deletePreset(preset) }) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_delete),
-                                        contentDescription = "Delete ${preset.name}",
+                                        contentDescription = stringResource(R.string.delete_2, preset.name),
                                     )
                                 }
                             },
@@ -186,7 +187,7 @@ fun EqualizerScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "${level / 100}dB",
+                        text = stringResource(R.string.db, level / 100),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(48.dp),
@@ -217,7 +218,7 @@ fun EqualizerScreen(
             if (caps.hasPreamp) {
                 SectionLabel("Preamp")
                 Text(
-                    text = "Extra gain. High values can distort.",
+                    text = stringResource(R.string.extra_gain_high_values_can_distort),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -231,7 +232,7 @@ fun EqualizerScreen(
 
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = { showSaveDialog = true }, enabled = state.enabled) {
-                Text("Save as preset")
+                Text(stringResource(R.string.save_as_preset))
             }
         }
     }
@@ -240,13 +241,13 @@ fun EqualizerScreen(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            title = { Text("Save preset") },
+            title = { Text(stringResource(R.string.save_preset)) },
             text = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.name)) },
                 )
             },
             confirmButton = {
@@ -256,10 +257,10 @@ fun EqualizerScreen(
                         showSaveDialog = false
                     },
                     enabled = name.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showSaveDialog = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

@@ -14,6 +14,7 @@ import com.devbytes.vixplayer.app.data.repository.ShowRepository
 import com.devbytes.vixplayer.app.data.repository.SubtitleStyle
 import com.devbytes.vixplayer.app.data.repository.UpNext
 import com.devbytes.vixplayer.app.data.repository.VideoFile
+import com.devbytes.vixplayer.app.player.MediaKey
 import com.devbytes.vixplayer.app.player.CreditsSource
 import com.devbytes.vixplayer.app.player.CreditsWindow
 import com.devbytes.vixplayer.app.player.DetectedCredits
@@ -52,6 +53,8 @@ class PlayerViewModel @Inject constructor(
 ) : ViewModel() {
 
     private var currentMediaStoreId: Long? = null
+    /** Set instead of [currentMediaStoreId] for a URI that isn't in MediaStore; see [MediaKey]. */
+    private var currentStreamKey: String? = null
 
     /** The current video's id, driving the favourite state. Null for non-MediaStore URIs. */
     private val _favoriteId = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
@@ -323,19 +326,18 @@ class PlayerViewModel @Inject constructor(
      * the last saved position (fast MMKV path), or 0 if none / not a MediaStore URI.
      */
     fun initMedia(uri: String): Long {
-        currentMediaStoreId = try {
-            val parsed = Uri.parse(uri)
-            // MediaStore URIs end with the numeric ID as the last path segment
-            parsed.lastPathSegment?.toLong()
-        } catch (_: Exception) {
-            null
-        }
+        currentMediaStoreId = MediaKey.mediaStoreIdOf(uri)
+        // Streams, shares and other apps' files remember their place too, under a hash of the URI.
+        currentStreamKey = if (currentMediaStoreId == null) MediaKey.streamKeyOf(uri) else null
         _favoriteId.value = currentMediaStoreId
-        return currentMediaStoreId?.let { playbackRepository.getPositionFast(it) } ?: 0L
+        return currentMediaStoreId?.let { playbackRepository.getPositionFast(it) }
+            ?: currentStreamKey?.let { playbackRepository.getStreamPositionFast(it) }
+            ?: 0L
     }
 
     fun savePositionFast(positionMs: Long) {
         currentMediaStoreId?.let { playbackRepository.savePositionFast(it, positionMs) }
+        currentStreamKey?.let { playbackRepository.saveStreamPositionFast(it, positionMs) }
     }
 
     /**
@@ -376,12 +378,14 @@ class PlayerViewModel @Inject constructor(
 
     /** Saves both stores and returns once Room has the row — for a screen about to leave. */
     suspend fun persistPositionNow(positionMs: Long) {
+        currentStreamKey?.let { playbackRepository.saveStreamPositionFast(it, positionMs) }
         val id = currentMediaStoreId ?: return
         playbackRepository.savePositionFast(id, positionMs)
         playbackRepository.persistPosition(id, positionMs)
     }
 
     fun persistPosition(positionMs: Long) {
+        currentStreamKey?.let { playbackRepository.saveStreamPositionFast(it, positionMs) }
         val id = currentMediaStoreId ?: return
         viewModelScope.launch {
             playbackRepository.persistPosition(id, positionMs)

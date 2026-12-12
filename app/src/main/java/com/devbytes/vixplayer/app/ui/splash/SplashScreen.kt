@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.splash
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -173,7 +174,7 @@ fun SplashScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "VixPlay needs access to your media files to show your videos.",
+                    text = stringResource(R.string.vixplay_needs_access_to_your_media_files_to_show),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DarkContentSecondary,
                     textAlign = TextAlign.Center,
@@ -193,7 +194,7 @@ fun SplashScreen(
                             contentColor = OnAccent,
                         ),
                     ) {
-                        Text("Open Settings")
+                        Text(stringResource(R.string.open_settings))
                     }
                 } else {
                     Button(
@@ -203,7 +204,7 @@ fun SplashScreen(
                             contentColor = OnAccent,
                         ),
                     ) {
-                        Text("Grant Permission")
+                        Text(stringResource(R.string.grant_permission))
                     }
                 }
             }

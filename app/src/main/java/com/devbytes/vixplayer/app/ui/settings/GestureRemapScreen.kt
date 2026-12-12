@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,18 +49,18 @@ fun GestureRemapScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Gestures") },
+                title = { Text(stringResource(R.string.gestures)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
                 actions = {
                     TextButton(onClick = viewModel::resetToDefaults) {
-                        Text("Reset")
+                        Text(stringResource(R.string.reset))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -79,14 +80,14 @@ fun GestureRemapScreen(
             Hint("Slide vertically on one half of the video.")
 
             ChipRow(
-                title = "Left side",
+                title = stringResource(R.string.left_side),
                 options = DragAction.entries,
                 selected = bindings.leftDrag,
                 label = { it.label },
                 onSelect = viewModel::setLeftDrag,
             )
             ChipRow(
-                title = "Right side",
+                title = stringResource(R.string.right_side),
                 options = DragAction.entries,
                 selected = bindings.rightDrag,
                 label = { it.label },
@@ -97,14 +98,14 @@ fun GestureRemapScreen(
             Hint("Double-tap one half to jump. The side sets the direction.")
 
             ChipRow(
-                title = "Left side",
+                title = stringResource(R.string.left_side),
                 options = TapAction.entries,
                 selected = bindings.leftTap,
                 label = { it.label },
                 onSelect = viewModel::setLeftTap,
             )
             ChipRow(
-                title = "Right side",
+                title = stringResource(R.string.right_side),
                 options = TapAction.entries,
                 selected = bindings.rightTap,
                 label = { it.label },

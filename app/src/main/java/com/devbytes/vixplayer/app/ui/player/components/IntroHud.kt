@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -93,7 +94,7 @@ fun IntroMarkHud(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Mark intro", style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
+                Text(stringResource(R.string.mark_intro), style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
                 val origin = when (existing) {
                     IntroSource.DETECTED -> "Found automatically"
                     IntroSource.SHOW -> "Marked for this show"
@@ -178,7 +179,7 @@ fun CreditsMarkHud(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Mark end credits", style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
+                Text(stringResource(R.string.mark_end_credits), style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
                 val origin = when (existing) {
                     CreditsSource.DETECTED -> "Found automatically"
                     CreditsSource.SHOW -> "Marked for this show"

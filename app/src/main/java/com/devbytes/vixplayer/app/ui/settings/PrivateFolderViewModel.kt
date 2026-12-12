@@ -20,6 +20,8 @@ data class PrivateUiState(
     val error: String? = null,
     /** Shown once, immediately after PIN setup. */
     val recoveryCode: String? = null,
+    /** A one-off toast (e.g. the result of unhiding); cleared once shown. */
+    val message: String? = null,
 )
 
 @HiltViewModel
@@ -95,8 +97,11 @@ class PrivateFolderViewModel @Inject constructor(
 
     fun unhide(item: PrivateItem) {
         viewModelScope.launch {
-            vault.unhide(item)
-            loadUnlocked()
+            val restored = vault.unhide(item)
+            _state.value = _state.value.copy(
+                items = vault.list(),
+                message = if (restored) "${item.displayName} is back in your videos" else "Couldn't restore ${item.displayName}",
+            )
         }
     }
 
@@ -105,6 +110,10 @@ class PrivateFolderViewModel @Inject constructor(
             vault.delete(item)
             loadUnlocked()
         }
+    }
+
+    fun consumeMessage() {
+        _state.value = _state.value.copy(message = null)
     }
 
     /** Re-lock when leaving the screen, so returning requires the PIN again. */

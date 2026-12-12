@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Release signing credentials are read from keystore.properties (git-ignored) so no
@@ -85,19 +86,26 @@ android {
 
     buildTypes {
         release {
-            // Signed only when keystore.properties is present; otherwise unsigned.
-            signingConfig = signingConfigs.findByName("release")
-            optimization {
-                enable = false
-            }
+            // Signed only when keystore.properties is present; otherwise unsigned. -PciDebugSigning
+            // (CI's smoke test, or checking a release build over a debug install) signs with the
+            // debug key instead. Never used for an upload.
+            signingConfig = if (project.hasProperty("ciDebugSigning")) signingConfigs.getByName("debug")
+                else signingConfigs.findByName("release")
+            // R8 shrinks and optimises (renaming is off — see proguard-rules.pro). A smaller
+            // download and faster code; scripts/release/check_dex.py still runs on the result.
+            // -PnoR8 builds without it, to tell an R8 problem from any other release-only one.
+            isMinifyEnabled = !project.hasProperty("noR8")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Bundle native debug symbols (mmkv/BouncyCastle/etc.) so Play can symbolicate
             // native crashes/ANRs. Lives in bundle metadata — does not affect user download size.
             ndk {
                 debugSymbolLevel = "FULL"
             }
             configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
-                // Minify is disabled, so there is no R8 mapping file to upload.
-                mappingFileUploadEnabled = false
+                // Names aren't obfuscated, but R8 inlines and merges code, so line numbers need
+                // the mapping file to be exact. Upload it when building on a machine with a
+                // network (-PuploadMapping); off by default so offline release builds work.
+                mappingFileUploadEnabled = project.hasProperty("uploadMapping")
                 // Native crashes are captured by firebase-crashlytics-ndk. Symbol upload for
                 // precise native symbolication can be turned on later (it adds a network step to
                 // release assembly); Play already receives FULL debug symbols for Android vitals.
@@ -111,13 +119,24 @@ android {
         // SMBJ uses java.time / java.nio APIs that need desugaring below API 26.
         isCoreLibraryDesugaringEnabled = true
     }
+    // Room's exported schemas, readable by MigrationTest as test assets.
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     buildFeatures {
         compose = true
         buildConfig = true
     }
 }
 
+// One profile for both stores (the Play-only ad classes in it are simply unused on Amazon),
+// regenerated with ./gradlew :app:generatePlayReleaseBaselineProfile — see :baselineprofile.
+baselineProfile {
+    mergeIntoMain = true
+}
+
 dependencies {
+    // Installs the Baseline Profile on devices without Play's cloud profiles (sideloads, Amazon).
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
@@ -218,6 +237,8 @@ dependencies {
     testImplementation(libs.json)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    // MigrationTest: builds each old schema from app/schemas and runs the migrations on it.
+    androidTestImplementation(libs.room.testing)
     // Compose UI tests (gesture tests inject multi-touch with exact timing). The manifest
     // artifact adds the empty test activity to debug builds only.
     androidTestImplementation(platform(libs.androidx.compose.bom))

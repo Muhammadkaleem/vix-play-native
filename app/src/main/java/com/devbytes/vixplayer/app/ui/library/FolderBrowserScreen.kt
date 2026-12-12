@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -273,12 +274,12 @@ fun FolderBrowserScreen(
         topBar = {
             if (selectionMode) {
                 TopAppBar(
-                    title = { Text("${selected.size} selected") },
+                    title = { Text(stringResource(R.string.selected, selected.size)) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.clearSelection() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Clear selection",
+                                contentDescription = stringResource(R.string.clear_selection),
                             )
                         }
                     },
@@ -289,7 +290,7 @@ fun FolderBrowserScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "Share",
+                                contentDescription = stringResource(R.string.share),
                             )
                         }
                         IconButton(onClick = {
@@ -308,7 +309,7 @@ fun FolderBrowserScreen(
                         IconButton(onClick = { viewModel.selectAll(visibleVideos) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
-                                contentDescription = "Select all",
+                                contentDescription = stringResource(R.string.select_all),
                             )
                         }
                         // Move/copy/rename live behind the overflow with text labels:
@@ -318,7 +319,7 @@ fun FolderBrowserScreen(
                             IconButton(onClick = { selectionMenu = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_more_vert),
-                                    contentDescription = "More actions",
+                                    contentDescription = stringResource(R.string.more_actions),
                                 )
                             }
                             DropdownMenu(
@@ -328,12 +329,12 @@ fun FolderBrowserScreen(
                                 // Rename is single-item only — no sensible bulk meaning.
                                 if (selected.size == 1) {
                                     DropdownMenuItem(
-                                        text = { Text("Rename") },
+                                        text = { Text(stringResource(R.string.rename)) },
                                         onClick = { selectionMenu = false; renaming = true },
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Copy to folder") },
+                                    text = { Text(stringResource(R.string.copy_to_folder)) },
                                     onClick = {
                                         selectionMenu = false
                                         viewModel.loadDestinations()
@@ -341,7 +342,7 @@ fun FolderBrowserScreen(
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Move to folder") },
+                                    text = { Text(stringResource(R.string.move_to_folder)) },
                                     onClick = {
                                         selectionMenu = false
                                         viewModel.loadDestinations()
@@ -366,7 +367,7 @@ fun FolderBrowserScreen(
                         IconButton(onClick = goUp) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_back),
-                                contentDescription = "Up",
+                                contentDescription = stringResource(R.string.up),
                             )
                         }
                     }
@@ -380,7 +381,7 @@ fun FolderBrowserScreen(
                                     if (viewMode == ViewMode.GRID) R.drawable.ic_list
                                     else R.drawable.ic_grid
                                 ),
-                                contentDescription = "Toggle view",
+                                contentDescription = stringResource(R.string.toggle_view),
                             )
                         }
                     } else {
@@ -388,13 +389,13 @@ fun FolderBrowserScreen(
                         IconButton(onClick = onSearchClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search),
-                                contentDescription = "Search",
+                                contentDescription = stringResource(R.string.search),
                             )
                         }
                         IconButton(onClick = onHistoryClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_history),
-                                contentDescription = "History",
+                                contentDescription = stringResource(R.string.history),
                             )
                         }
                         // Trash only exists on API 30+, so the entry is hidden below that
@@ -403,7 +404,7 @@ fun FolderBrowserScreen(
                             IconButton(onClick = onTrashClick) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_delete),
-                                    contentDescription = "Trash",
+                                    contentDescription = stringResource(R.string.trash),
                                 )
                             }
                         }
@@ -411,7 +412,7 @@ fun FolderBrowserScreen(
                             IconButton(onClick = { sortMenu = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_sort),
-                                    contentDescription = "Sort folders",
+                                    contentDescription = stringResource(R.string.sort_folders),
                                 )
                             }
                             DropdownMenu(
@@ -498,7 +499,7 @@ fun FolderBrowserScreen(
 
             is FolderBrowserUiState.Error -> LibraryEmptyState(
                 iconRes = R.drawable.ic_info,
-                title = "Something went wrong",
+                title = stringResource(R.string.something_went_wrong),
                 body = s.message,
                 primaryLabel = "Retry",
                 onPrimary = goUp,
@@ -515,7 +516,7 @@ fun FolderBrowserScreen(
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     // Create-a-new-folder entry, always available (even with no existing folders).
                     Text(
-                        text = "+  New folder…",
+                        text = stringResource(R.string.new_folder),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -529,7 +530,7 @@ fun FolderBrowserScreen(
                     )
                     if (destinations.isEmpty()) {
                         Text(
-                            text = "No other folders with videos yet.",
+                            text = stringResource(R.string.no_other_folders_with_videos_yet),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 12.dp),
@@ -559,7 +560,7 @@ fun FolderBrowserScreen(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { choosingDestination = null }) { Text("Cancel") }
+                TextButton(onClick = { choosingDestination = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -571,7 +572,7 @@ fun FolderBrowserScreen(
         val error = newFolderNameError(newFolderName, existing)
         AlertDialog(
             onDismissRequest = { newFolderMove = null },
-            title = { Text("New folder") },
+            title = { Text(stringResource(R.string.new_folder_2)) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -579,7 +580,7 @@ fun FolderBrowserScreen(
                         onValueChange = { newFolderName = it },
                         singleLine = true,
                         isError = newFolderName.isNotEmpty() && error != null,
-                        label = { Text("Folder name") },
+                        label = { Text(stringResource(R.string.folder_name)) },
                     )
                     if (newFolderName.isNotEmpty() && error != null) {
                         Text(
@@ -603,10 +604,10 @@ fun FolderBrowserScreen(
                             )
                         }
                     },
-                ) { Text("Create") }
+                ) { Text(stringResource(R.string.create)) }
             },
             dismissButton = {
-                TextButton(onClick = { newFolderMove = null }) { Text("Cancel") }
+                TextButton(onClick = { newFolderMove = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -616,7 +617,7 @@ fun FolderBrowserScreen(
     transfer?.let { progress ->
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("${progress.currentIndex} of ${progress.total}") },
+            title = { Text(stringResource(R.string.of, progress.currentIndex, progress.total)) },
             text = {
                 Column {
                     Text(
@@ -635,7 +636,7 @@ fun FolderBrowserScreen(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { viewModel.cancelTransfer() }) { Text("Cancel") }
+                TextButton(onClick = { viewModel.cancelTransfer() }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -644,15 +645,15 @@ fun FolderBrowserScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete ${selected.size} videos?") },
-            text = { Text("This permanently removes them from this device. It can't be undone.") },
+            title = { Text(stringResource(R.string.delete_videos, selected.size)) },
+            text = { Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i)) },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; removeSelection() }) {
-                    Text("Delete")
+                    Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -666,13 +667,13 @@ fun FolderBrowserScreen(
         }
         AlertDialog(
             onDismissRequest = { renaming = false },
-            title = { Text("Rename") },
+            title = { Text(stringResource(R.string.rename)) },
             text = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
                     singleLine = true,
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.name)) },
                 )
             },
             confirmButton = {
@@ -687,10 +688,10 @@ fun FolderBrowserScreen(
                         }
                     },
                     enabled = newName.isNotBlank(),
-                ) { Text("Rename") }
+                ) { Text(stringResource(R.string.rename)) }
             },
             dismissButton = {
-                TextButton(onClick = { renaming = false }) { Text("Cancel") }
+                TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -737,12 +738,12 @@ private fun PartialAccessBanner(onManage: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "You've shared only some videos.",
+                text = stringResource(R.string.you_ve_shared_only_some_videos),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onManage) { Text("Manage") }
+            TextButton(onClick = onManage) { Text(stringResource(R.string.manage)) }
         }
     }
 }
@@ -766,8 +767,8 @@ private fun FolderList(
     if (folders.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_nav_video,
-            title = "No folders yet",
-            body = "We couldn't find any folders containing videos on this device.",
+            title = stringResource(R.string.no_folders_yet),
+            body = stringResource(R.string.we_couldn_t_find_any_folders_containing_videos_o),
             modifier = modifier,
         )
         return
@@ -898,8 +899,8 @@ private fun VideoGrid(
     if (videos.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_nav_video,
-            title = "No videos in this folder",
-            body = "This folder doesn't contain any playable videos.",
+            title = stringResource(R.string.no_videos_in_this_folder),
+            body = stringResource(R.string.this_folder_doesn_t_contain_any_playable_videos),
             modifier = modifier,
         )
         return
