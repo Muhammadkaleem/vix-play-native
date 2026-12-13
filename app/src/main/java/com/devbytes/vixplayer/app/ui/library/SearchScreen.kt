@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.animation.Crossfade
@@ -307,15 +310,15 @@ private fun ResultsList(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (showVideos && state.videos.isNotEmpty()) {
-            if (grouped) item("h-v") { SectionLabel("Videos", state.videos.size) }
+            if (grouped) item("h-v") { SectionLabel(AppText.get(R.string.videos), state.videos.size) }
             items(state.videos, key = { "v${it.mediaStoreId}" }) { v -> VideoResultCard(v) { onVideo(v) } }
         }
         if (showAudio && state.audio.isNotEmpty()) {
-            if (grouped) item("h-a") { SectionLabel("Audio", state.audio.size) }
+            if (grouped) item("h-a") { SectionLabel(AppText.get(R.string.audio), state.audio.size) }
             items(state.audio, key = { "a${it.mediaStoreId}" }) { a -> AudioResultCard(a) { onAudio(a) } }
         }
         if (showFolders && state.folders.isNotEmpty()) {
-            if (grouped) item("h-f") { SectionLabel("Folders", state.folders.size) }
+            if (grouped) item("h-f") { SectionLabel(AppText.get(R.string.folders), state.folders.size) }
             items(state.folders, key = { "f${it.bucketId}" }) { f -> FolderResultCard(f) { onFolder(f) } }
         }
     }
@@ -360,7 +363,7 @@ private fun VideoResultCard(video: VideoFile, onClick: () -> Unit) {
                     videoDuration(video.durationMs),
                     formatSize(video.sizeBytes).takeIf { video.sizeBytes > 0 },
                     extOf(video.name),
-                ).joinToString(" · "),
+                ).joinMeta(),
             )
         }
     }
@@ -376,9 +379,9 @@ private fun AudioResultCard(track: AudioTrack, onClick: () -> Unit) {
             Spacer(Modifier.height(3.dp))
             Subtitle(
                 listOf(
-                    track.artist.ifBlank { "Unknown artist" },
+                    track.artist.ifBlank { AppText.get(R.string.unknown_artist) },
                     formatTrackDuration(track.durationMs),
-                ).joinToString(" · "),
+                ).joinMeta(),
             )
         }
         Icon(
@@ -405,7 +408,7 @@ private fun FolderResultCard(folder: FolderEntry, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Title(folder.name)
             Spacer(Modifier.height(3.dp))
-            Subtitle("${folder.videoCount} ${if (folder.videoCount == 1) "video" else "videos"}")
+            Subtitle(pluralStringResource(R.plurals.n_videos, folder.videoCount, folder.videoCount))
         }
         Icon(
             painterResource(R.drawable.ic_chevron_right),
@@ -482,4 +485,4 @@ private fun formatSize(bytes: Long): String {
     return if (gb >= 1.0) "%.1f GB".format(gb) else "%.0f MB".format(mb)
 }
 
-private fun extOf(name: String): String = name.substringAfterLast('.', "").uppercase().ifBlank { "VIDEO" }
+private fun extOf(name: String): String = name.substringAfterLast('.', "").uppercase().ifBlank { AppText.get(R.string.video).uppercase() }

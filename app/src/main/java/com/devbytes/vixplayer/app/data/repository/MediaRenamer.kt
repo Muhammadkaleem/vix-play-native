@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
@@ -45,7 +47,7 @@ class MediaRenamer @Inject constructor(
         newName: String,
     ): RenameResult = withContext(Dispatchers.IO) {
         val finalName = applyExtension(newName.trim(), originalName)
-            ?: return@withContext RenameResult.Failed("Enter a valid name")
+            ?: return@withContext RenameResult.Failed(AppText.get(R.string.enter_a_valid_name))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val pending = MediaStore.createWriteRequest(context.contentResolver, listOf(uri))
@@ -65,10 +67,10 @@ class MediaRenamer @Inject constructor(
             ) {
                 RenameResult.NeedsConsent(e.userAction.actionIntent.intentSender)
             } else {
-                RenameResult.Failed("Couldn't rename — permission denied")
+                RenameResult.Failed(AppText.get(R.string.couldn_t_rename_permission_denied))
             }
         } catch (e: Exception) {
-            RenameResult.Failed("Couldn't rename")
+            RenameResult.Failed(AppText.get(R.string.couldn_t_rename))
         }
     }
 
@@ -79,12 +81,12 @@ class MediaRenamer @Inject constructor(
         newName: String,
     ): RenameResult = withContext(Dispatchers.IO) {
         val finalName = applyExtension(newName.trim(), originalName)
-            ?: return@withContext RenameResult.Failed("Enter a valid name")
+            ?: return@withContext RenameResult.Failed(AppText.get(R.string.enter_a_valid_name))
         try {
             applyDisplayName(uri, finalName)
             RenameResult.Renamed
         } catch (e: Exception) {
-            RenameResult.Failed("Couldn't rename")
+            RenameResult.Failed(AppText.get(R.string.couldn_t_rename))
         }
     }
 

@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,6 +35,7 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        AppText.init(this)
         MMKV.initialize(this)
         createPushChannel()
         initFirebase()
@@ -47,9 +50,9 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
             manager.createNotificationChannel(
                 NotificationChannel(
                     VixMessagingService.CHANNEL_ID,
-                    "Announcements",
+                    AppText.get(R.string.announcements),
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "News, tips and updates from VixPlay" }
+                ).apply { description = AppText.get(R.string.news_tips_and_updates_from_vixplay) }
             )
         }
     }

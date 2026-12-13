@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,7 +123,7 @@ fun EqualizerScreen(
                 )
             }
 
-            SectionLabel("Preset")
+            SectionLabel(AppText.get(R.string.preset))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -141,7 +142,7 @@ fun EqualizerScreen(
             }
 
             if (presets.isNotEmpty()) {
-                SectionLabel("Saved")
+                SectionLabel(AppText.get(R.string.saved))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -166,7 +167,7 @@ fun EqualizerScreen(
                 }
             }
 
-            SectionLabel("Bands")
+            SectionLabel(AppText.get(R.string.bands))
             caps.bandFrequencies.forEachIndexed { index, freq ->
                 val level = state.bandLevels.getOrElse(index) { 0 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +197,7 @@ fun EqualizerScreen(
             }
 
             if (caps.hasBassBoost) {
-                SectionLabel("Bass boost")
+                SectionLabel(AppText.get(R.string.bass_boost))
                 Slider(
                     value = state.bassBoost.toFloat(),
                     onValueChange = { viewModel.setBassBoost(it.toInt()) },
@@ -206,7 +207,7 @@ fun EqualizerScreen(
             }
 
             if (caps.hasVirtualizer) {
-                SectionLabel("Virtualizer")
+                SectionLabel(AppText.get(R.string.virtualizer))
                 Slider(
                     value = state.virtualizer.toFloat(),
                     onValueChange = { viewModel.setVirtualizer(it.toInt()) },
@@ -216,7 +217,7 @@ fun EqualizerScreen(
             }
 
             if (caps.hasPreamp) {
-                SectionLabel("Preamp")
+                SectionLabel(AppText.get(R.string.preamp))
                 Text(
                     text = stringResource(R.string.extra_gain_high_values_can_distort),
                     style = MaterialTheme.typography.bodySmall,
@@ -279,7 +280,7 @@ private fun SectionLabel(text: String) {
 private fun AudioOutput.label(): String = when (this) {
     AudioOutput.SPEAKER -> "speaker"
     AudioOutput.HEADSET -> "headphones"
-    AudioOutput.BLUETOOTH -> "Bluetooth"
+    AudioOutput.BLUETOOTH -> AppText.get(R.string.bluetooth)
 }
 
 private fun formatFrequency(hz: Int): String =

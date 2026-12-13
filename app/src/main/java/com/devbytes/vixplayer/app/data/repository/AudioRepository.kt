@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
@@ -73,10 +75,10 @@ class AudioRepository @Inject constructor(
                         uri = ContentUris.withAppendedId(
                             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id,
                         ),
-                        title = cursor.getString(titleCol) ?: "Unknown",
+                        title = cursor.getString(titleCol) ?: AppText.get(R.string.unknown),
                         // MediaStore reports unknown artists as a literal "<unknown>".
                         artist = cursor.getString(artistCol)
-                            ?.takeIf { it != MediaStore.UNKNOWN_STRING } ?: "Unknown artist",
+                            ?.takeIf { it != MediaStore.UNKNOWN_STRING } ?: AppText.get(R.string.unknown_artist),
                         album = cursor.getString(albumCol) ?: "",
                         durationMs = cursor.getLong(durCol),
                         albumArtUri = ContentUris.withAppendedId(ALBUM_ART_BASE, albumId),
@@ -95,7 +97,7 @@ class AudioRepository @Inject constructor(
 
 /** "/storage/emulated/0/Music/Rock/song.mp3" -> "Rock". */
 private fun String?.folderName(): String {
-    val path = this ?: return "Unknown folder"
+    val path = this ?: return AppText.get(R.string.unknown_folder)
     val parent = path.substringBeforeLast('/', "")
-    return parent.substringAfterLast('/', "").ifBlank { "Unknown folder" }
+    return parent.substringAfterLast('/', "").ifBlank { AppText.get(R.string.unknown_folder) }
 }

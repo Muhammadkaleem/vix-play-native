@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,7 +72,7 @@ fun PlaylistDetailScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text(name.ifBlank { "Playlist" }) },
+                title = { Text(name.ifBlank { AppText.get(R.string.playlist) }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -174,7 +175,7 @@ private fun ItemRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (row.available) row.item.artist else "Unavailable — file missing",
+                text = if (row.available) row.item.artist else AppText.get(R.string.unavailable_file_missing),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (row.available) {
                     MaterialTheme.colorScheme.onSurfaceVariant

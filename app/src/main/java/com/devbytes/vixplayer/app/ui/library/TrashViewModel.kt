@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -66,8 +68,7 @@ class TrashViewModel @Inject constructor(
                 val restored = (before - trashed.size).coerceAtLeast(0)
                 _message.value = when {
                     restored == 0 -> null
-                    restored == 1 -> "1 video restored"
-                    else -> "$restored videos restored"
+                    else -> AppText.plural(R.plurals.n_videos_restored, restored)
                 }
             }
         }

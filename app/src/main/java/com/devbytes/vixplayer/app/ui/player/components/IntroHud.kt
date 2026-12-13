@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -96,45 +97,45 @@ fun IntroMarkHud(
             ) {
                 Text(stringResource(R.string.mark_intro), style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
                 val origin = when (existing) {
-                    IntroSource.DETECTED -> "Found automatically"
-                    IntroSource.SHOW -> "Marked for this show"
-                    IntroSource.EPISODE -> "Marked for this episode"
-                    null -> if (detecting) "Looking for the intro in this season…" else null
+                    IntroSource.DETECTED -> AppText.get(R.string.found_automatically)
+                    IntroSource.SHOW -> AppText.get(R.string.marked_for_this_show)
+                    IntroSource.EPISODE -> AppText.get(R.string.marked_for_this_episode)
+                    null -> if (detecting) AppText.get(R.string.looking_for_the_intro_in_this_season) else null
                 }
                 if (origin != null) {
                     Text(origin, style = MaterialTheme.typography.labelSmall, color = DarkAccent)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MarkColumn("Starts", startMs, "Set to ${formatIntroTime(positionMs)}", onSetStart)
-                    MarkColumn("Ends", endMs, "Set to ${formatIntroTime(positionMs)}", onSetEnd)
+                    MarkColumn(AppText.get(R.string.starts), startMs, AppText.get(R.string.set_to, formatIntroTime(positionMs)), onSetStart)
+                    MarkColumn(AppText.get(R.string.ends), endMs, AppText.get(R.string.set_to, formatIntroTime(positionMs)), onSetEnd)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    error ?: if (existing == IntroSource.DETECTED) "Found in this episode's audio — set new times to correct it"
-                    else "Episodes of this show will offer “Skip intro” here",
+                    error ?: if (existing == IntroSource.DETECTED) AppText.get(R.string.found_in_this_episode_s_audio_set_new_times_to_c)
+                    else AppText.get(R.string.episodes_of_this_show_will_offer_skip_intro_here),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnScrim.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HudButton("Save for show", enabled = error == null, accent = true, onClick = onSaveForShow)
-                    HudButton("This episode only", enabled = error == null, onClick = onSaveForEpisode)
+                    HudButton(AppText.get(R.string.save_for_show), enabled = error == null, accent = true, onClick = onSaveForShow)
+                    HudButton(AppText.get(R.string.this_episode_only), enabled = error == null, onClick = onSaveForEpisode)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HudButton(if (autoSkip) "Auto-skip: On" else "Auto-skip: Off", onClick = onToggleAutoSkip)
+                    HudButton(if (autoSkip) AppText.get(R.string.auto_skip_on) else AppText.get(R.string.auto_skip_off), onClick = onToggleAutoSkip)
                     if (existing != null) {
                         HudButton(
                             when (existing) {
-                                IntroSource.EPISODE -> "Remove for episode"
-                                IntroSource.DETECTED -> "Not the intro"
-                                IntroSource.SHOW -> "Remove"
+                                IntroSource.EPISODE -> AppText.get(R.string.remove_for_episode)
+                                IntroSource.DETECTED -> AppText.get(R.string.not_the_intro)
+                                IntroSource.SHOW -> AppText.get(R.string.remove)
                             },
                             onClick = onRemove,
                         )
                     }
-                    HudButton("Close", onClick = onClose)
+                    HudButton(AppText.get(R.string.close), onClick = onClose)
                 }
             }
         }
@@ -181,22 +182,22 @@ fun CreditsMarkHud(
             ) {
                 Text(stringResource(R.string.mark_end_credits), style = MaterialTheme.typography.labelMedium, color = OnScrim.copy(alpha = 0.7f))
                 val origin = when (existing) {
-                    CreditsSource.DETECTED -> "Found automatically"
-                    CreditsSource.SHOW -> "Marked for this show"
-                    CreditsSource.EPISODE -> "Marked for this episode"
-                    null -> if (detecting) "Looking for the credits in this season…" else null
+                    CreditsSource.DETECTED -> AppText.get(R.string.found_automatically)
+                    CreditsSource.SHOW -> AppText.get(R.string.marked_for_this_show)
+                    CreditsSource.EPISODE -> AppText.get(R.string.marked_for_this_episode)
+                    null -> if (detecting) AppText.get(R.string.looking_for_the_credits_in_this_season) else null
                 }
                 if (origin != null) {
                     Text(origin, style = MaterialTheme.typography.labelSmall, color = DarkAccent)
                 }
                 Spacer(Modifier.height(10.dp))
-                MarkColumn("Credits start", startMs, "Set to ${formatIntroTime(positionMs)}", onSetStart)
+                MarkColumn(AppText.get(R.string.credits_start), startMs, AppText.get(R.string.set_to, formatIntroTime(positionMs)), onSetStart)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     error ?: when {
-                        alwaysWatch -> "This show plays its credits through — the next episode follows at the end"
-                        existing == CreditsSource.DETECTED -> "Found in this episode's audio — set a new time to correct it"
-                        else -> "Episodes of this show will offer “Next episode” here"
+                        alwaysWatch -> AppText.get(R.string.this_show_plays_its_credits_through_the_next_epi)
+                        existing == CreditsSource.DETECTED -> AppText.get(R.string.found_in_this_episode_s_audio_set_a_new_time_to)
+                        else -> AppText.get(R.string.episodes_of_this_show_will_offer_next_episode_he)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = OnScrim.copy(alpha = 0.6f),
@@ -204,22 +205,22 @@ fun CreditsMarkHud(
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HudButton("Save for show", enabled = error == null, accent = true, onClick = onSaveForShow)
-                    HudButton("This episode only", enabled = error == null, onClick = onSaveForEpisode)
+                    HudButton(AppText.get(R.string.save_for_show), enabled = error == null, accent = true, onClick = onSaveForShow)
+                    HudButton(AppText.get(R.string.this_episode_only), enabled = error == null, onClick = onSaveForEpisode)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HudButton(if (alwaysWatch) "Always watch: On" else "Always watch: Off", onClick = onToggleAlwaysWatch)
+                    HudButton(if (alwaysWatch) AppText.get(R.string.always_watch_on) else AppText.get(R.string.always_watch_off), onClick = onToggleAlwaysWatch)
                     if (existing != null) {
                         HudButton(
                             when (existing) {
-                                CreditsSource.EPISODE -> "Remove for episode"
-                                CreditsSource.DETECTED -> "Not the credits"
-                                CreditsSource.SHOW -> "Remove"
+                                CreditsSource.EPISODE -> AppText.get(R.string.remove_for_episode)
+                                CreditsSource.DETECTED -> AppText.get(R.string.not_the_credits)
+                                CreditsSource.SHOW -> AppText.get(R.string.remove)
                             },
                             onClick = onRemove,
                         )
                     }
-                    HudButton("Close", onClick = onClose)
+                    HudButton(AppText.get(R.string.close), onClick = onClose)
                 }
             }
         }
@@ -340,7 +341,7 @@ fun NextEpisodePill(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Watch credits",
+                    AppText.get(R.string.watch_credits),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = OnScrim,
@@ -364,7 +365,7 @@ fun NextEpisodePill(
                     Icon(painterResource(R.drawable.ic_play), contentDescription = null, tint = AmoledBackground, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (countdownSeconds != null) "Next episode in ${countdownSeconds}s" else "Next episode",
+                        if (countdownSeconds != null) AppText.get(R.string.next_episode_in_s, countdownSeconds) else AppText.get(R.string.next_episode),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = AmoledBackground,

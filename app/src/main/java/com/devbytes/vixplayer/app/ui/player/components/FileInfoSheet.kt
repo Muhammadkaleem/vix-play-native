@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import com.devbytes.vixplayer.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
@@ -72,31 +73,31 @@ fun FileInfoSheet(
             return@Column
         }
 
-        SectionLabel("File")
-        InfoRow("Name", info.name)
-        info.path?.takeIf { it.isNotBlank() }?.let { InfoRow("Path", it) }
-        info.sizeBytes?.let { InfoRow("Size", formatBytes(it)) }
-        info.durationMs?.let { InfoRow("Duration", formatTimeMs(it)) }
+        SectionLabel(AppText.get(R.string.file))
+        InfoRow(AppText.get(R.string.name), info.name)
+        info.path?.takeIf { it.isNotBlank() }?.let { InfoRow(AppText.get(R.string.path), it) }
+        info.sizeBytes?.let { InfoRow(AppText.get(R.string.size), formatBytes(it)) }
+        info.durationMs?.let { InfoRow(AppText.get(R.string.duration), formatTimeMs(it)) }
 
         val resolution = info.width?.let { w -> info.height?.let { h -> "${w}\u00D7${h}" } }
         // An unsupported track has no selected format, so it's reported from the track list
         // instead and flagged inline — the fact stays discoverable after the HUD pill is gone.
         val videoCodec = info.videoCodecMime?.let(::prettyCodec)
-            ?: info.unsupportedVideoMime?.let { "${prettyCodec(it)} (unsupported)" }
+            ?: info.unsupportedVideoMime?.let { AppText.get(R.string.codec_unsupported, prettyCodec(it)) }
         val audioCodec = info.audioCodecMime?.let(::prettyCodec)
-            ?: info.unsupportedAudioMime?.let { "${prettyCodec(it)} (unsupported)" }
+            ?: info.unsupportedAudioMime?.let { AppText.get(R.string.codec_unsupported, prettyCodec(it)) }
         val hasStream = resolution != null ||
             videoCodec != null ||
             audioCodec != null ||
             info.frameRate != null
         if (hasStream) {
-            SectionLabel("Stream")
-            resolution?.let { InfoRow("Resolution", it) }
-            videoCodec?.let { InfoRow("Video", it) }
-            info.videoDecoder?.let { InfoRow("Video decoder", prettyDecoder(it)) }
-            audioCodec?.let { InfoRow("Audio", it) }
-            info.audioDecoder?.let { InfoRow("Audio decoder", prettyDecoder(it)) }
-            info.frameRate?.let { InfoRow("Frame rate", "%.2f fps".format(it)) }
+            SectionLabel(AppText.get(R.string.stream))
+            resolution?.let { InfoRow(AppText.get(R.string.resolution), it) }
+            videoCodec?.let { InfoRow(AppText.get(R.string.video), it) }
+            info.videoDecoder?.let { InfoRow(AppText.get(R.string.video_decoder), prettyDecoder(it)) }
+            audioCodec?.let { InfoRow(AppText.get(R.string.audio), it) }
+            info.audioDecoder?.let { InfoRow(AppText.get(R.string.audio_decoder), prettyDecoder(it)) }
+            info.frameRate?.let { InfoRow(AppText.get(R.string.frame_rate), "%.2f fps".format(it)) }
         }
     }
 }
@@ -133,7 +134,7 @@ private fun InfoRow(label: String, value: String) {
 internal fun prettyCodec(mime: String): String = when (mime.lowercase()) {
     "video/avc" -> "H.264"
     "video/hevc" -> "H.265 (HEVC)"
-    "video/dolby-vision" -> "Dolby Vision"
+    "video/dolby-vision" -> AppText.get(R.string.dolby_vision)
     "video/x-vnd.on2.vp8" -> "VP8"
     "video/x-vnd.on2.vp9" -> "VP9"
     "video/av01" -> "AV1"
@@ -151,8 +152,8 @@ internal fun prettyCodec(mime: String): String = when (mime.lowercase()) {
     "audio/vnd.dts" -> "DTS"
     "audio/vnd.dts.hd", "audio/vnd.dts.hd;profile=lbr" -> "DTS-HD"
     "audio/vnd.dts.uhd;profile=p2" -> "DTS:X"
-    "audio/vorbis" -> "Vorbis"
-    "audio/opus" -> "Opus"
+    "audio/vorbis" -> AppText.get(R.string.vorbis)
+    "audio/opus" -> AppText.get(R.string.opus)
     "audio/flac" -> "FLAC"
     "audio/alac" -> "ALAC"
     "audio/x-ms-wma" -> "WMA"
@@ -163,9 +164,9 @@ internal fun prettyCodec(mime: String): String = when (mime.lowercase()) {
 /** Which path decoded the stream — the one visible proof that the FFmpeg extension engaged. */
 private fun prettyDecoder(name: String): String = when {
     // FfmpegAudioRenderer reports e.g. "ffmpegLavc60.3.100-mp3" (libavcodec version + codec).
-    name.startsWith("ffmpeg", ignoreCase = true) -> "FFmpeg (software)"
-    name.startsWith("c2.android.") || name.startsWith("OMX.google.") -> "Android (software) · $name"
-    else -> "Hardware · $name"
+    name.startsWith("ffmpeg", ignoreCase = true) -> AppText.get(R.string.ffmpeg_software)
+    name.startsWith("c2.android.") || name.startsWith("OMX.google.") -> AppText.get(R.string.android_software, name)
+    else -> AppText.get(R.string.hardware, name)
 }
 
 private fun formatBytes(bytes: Long): String {

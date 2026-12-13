@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.briefing.ui
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,7 @@ fun BriefingSettingsScreen(
                 )
             } else {
                 if (!viewModel.systemNotificationsEnabled()) {
-                    HintRow("Notifications are off", "Turn them on in system settings to receive your brief.")
+                    HintRow(AppText.get(R.string.notifications_are_off), AppText.get(R.string.turn_them_on_in_system_settings_to_receive_your))
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 }
                 ListItem(
@@ -78,14 +79,14 @@ fun BriefingSettingsScreen(
                     supportingContent = {
                         val time = DateTimeFormatter.ofPattern("h:mm a").format(config.deliveryTime)
                         val days = config.days.sortedBy { it.value }.joinToString("") { it.getDisplayName(TextStyle.NARROW, Locale.getDefault()) }
-                        Text(if (config.enabled) "On · $time · $days" else "Paused")
+                        Text(if (config.enabled) AppText.get(R.string.on_2, time, days) else AppText.get(R.string.paused))
                     },
                     leadingContent = { Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.primary) },
                     trailingContent = { Switch(checked = config.enabled, onCheckedChange = { viewModel.setEnabled(it) }) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                 )
                 if (!viewModel.canDeliverExactly()) {
-                    HintRow("Delivery may vary by a few minutes", "Allow exact alarms in system settings for precise timing.")
+                    HintRow(AppText.get(R.string.delivery_may_vary_by_a_few_minutes), AppText.get(R.string.allow_exact_alarms_in_system_settings_for_precis))
                 }
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.view_today_s_brief)) },

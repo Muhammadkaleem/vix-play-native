@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,11 +80,11 @@ fun VideoListScreen(
                     iconRes = R.drawable.ic_nav_video,
                     title = stringResource(R.string.nothing_here_yet),
                     body = when (source) {
-                        DashboardSource.FAVORITES -> "Tap the heart on a video to add it to favorites."
-                        DashboardSource.RECENTLY_ADDED -> "New videos you add will appear here."
-                        DashboardSource.HIGH_RES -> "No 1080p or higher videos found in your storage."
-                        DashboardSource.NEW_ON_DEVICE -> "Nothing added in the last 7 days."
-                        null -> "This folder has no videos."
+                        DashboardSource.FAVORITES -> AppText.get(R.string.tap_the_heart_on_a_video_to_add_it_to_favorites)
+                        DashboardSource.RECENTLY_ADDED -> AppText.get(R.string.new_videos_you_add_will_appear_here)
+                        DashboardSource.HIGH_RES -> AppText.get(R.string.no_1080p_or_higher_videos_found_in_your_storage)
+                        DashboardSource.NEW_ON_DEVICE -> AppText.get(R.string.nothing_added_in_the_last_7_days)
+                        null -> AppText.get(R.string.this_folder_has_no_videos)
                     },
                     modifier = Modifier.padding(padding),
                 )

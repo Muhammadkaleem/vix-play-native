@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.briefing.ui
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -67,7 +69,7 @@ fun BriefingScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text(if (sample) "Sample brief" else "Today") },
+                title = { Text(if (sample) AppText.get(R.string.sample_brief) else AppText.get(R.string.today)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
@@ -90,7 +92,7 @@ fun BriefingScreen(
                     iconRes = R.drawable.ic_timer,
                     title = stringResource(R.string.connect_your_calendar),
                     body = stringResource(R.string.vixplay_reads_today_s_events_to_build_your_brief),
-                    primaryLabel = "Grant access",
+                    primaryLabel = AppText.get(R.string.grant_access),
                     onPrimary = { calendarPermission.launch(Manifest.permission.READ_CALENDAR) },
                     modifier = Modifier.padding(padding),
                 )
@@ -128,7 +130,7 @@ private fun SampleWatermark() {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            "SAMPLE — not yet live",
+            AppText.get(R.string.sample_not_yet_live),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -149,7 +151,7 @@ private fun Header(dateLine: String, daySummary: String) {
 private fun AllDayStrip(events: List<BriefEvent>) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text(
-            "All day: " + events.joinToString(" · ") { it.title },
+            AppText.get(R.string.all_day) + events.map { it.title }.joinMeta(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(12.dp),
@@ -183,10 +185,10 @@ private fun EventRow(event: BriefEvent) {
             Text(event.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             val meta = buildList {
                 event.location?.let { add(it) }
-                if (event.hasConferenceLink) add("Join link ↗")
+                if (event.hasConferenceLink) add(AppText.get(R.string.join_link))
                 val mins = ChronoUnit.MINUTES.between(event.start, event.end)
-                if (mins in 1..1440) add("${mins} min")
-            }.joinToString(" · ")
+                if (mins in 1..1440) add(AppText.get(R.string.min, mins))
+            }.joinMeta()
             if (meta.isNotBlank()) {
                 Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -197,7 +199,7 @@ private fun EventRow(event: BriefEvent) {
 @Composable
 private fun Footer(empty: Boolean) {
     Text(
-        if (empty) "Enjoy the open day." else "That's everything. Have a good one.",
+        if (empty) AppText.get(R.string.enjoy_the_open_day) else AppText.get(R.string.that_s_everything_have_a_good_one),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp),

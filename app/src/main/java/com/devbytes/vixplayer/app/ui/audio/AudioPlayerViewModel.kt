@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ContentUris
 import android.net.Uri
 import android.provider.MediaStore
@@ -187,13 +189,13 @@ class AudioPlayerViewModel @Inject constructor(
         viewModelScope.launch {
             when (lyricsRepository.saveChosen(id, uri)) {
                 ChooseLyricsResult.SAVED -> {
-                    _messages.tryEmit("Lyrics saved for this song")
+                    _messages.tryEmit(AppText.get(R.string.lyrics_saved_for_this_song))
                     onSaved()
                     refreshLyrics(force = true)
                 }
-                ChooseLyricsResult.NOT_LYRICS -> _messages.tryEmit("That file has no lyrics in it")
-                ChooseLyricsResult.TOO_BIG -> _messages.tryEmit("That file is too big to be lyrics")
-                ChooseLyricsResult.UNREADABLE -> _messages.tryEmit("Couldn't open that file")
+                ChooseLyricsResult.NOT_LYRICS -> _messages.tryEmit(AppText.get(R.string.that_file_has_no_lyrics_in_it))
+                ChooseLyricsResult.TOO_BIG -> _messages.tryEmit(AppText.get(R.string.that_file_is_too_big_to_be_lyrics))
+                ChooseLyricsResult.UNREADABLE -> _messages.tryEmit(AppText.get(R.string.couldn_t_open_that_file))
             }
         }
     }
@@ -202,7 +204,7 @@ class AudioPlayerViewModel @Inject constructor(
         val id = currentMediaStoreId()
         viewModelScope.launch {
             lyricsRepository.removeChosen(id)
-            _messages.tryEmit("Chosen lyrics removed")
+            _messages.tryEmit(AppText.get(R.string.chosen_lyrics_removed))
             refreshLyrics(force = true)
         }
     }

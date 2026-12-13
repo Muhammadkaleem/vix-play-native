@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.graphics.Bitmap
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -286,7 +288,7 @@ private fun ChapterLabel(
                     else Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .focusProperties { canFocus = !isTv }
-                        .clickable(onClickLabel = "Chapters", onClick = onClick),
+                        .clickable(onClickLabel = AppText.get(R.string.chapters), onClick = onClick),
                 )
                 .padding(horizontal = 4.dp, vertical = 4.dp),
         )

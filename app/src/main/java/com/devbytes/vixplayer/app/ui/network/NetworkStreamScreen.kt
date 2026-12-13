@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -72,7 +73,7 @@ fun NetworkStreamScreen(
         val trimmed = candidate.trim()
         val scheme = runCatching { Uri.parse(trimmed).scheme?.lowercase() }.getOrNull()
         if (scheme == null || scheme !in SUPPORTED_SCHEMES) {
-            error = "Enter a valid http, https, or rtsp URL."
+            error = AppText.get(R.string.enter_a_valid_http_https_or_rtsp_url)
             return
         }
         error = null

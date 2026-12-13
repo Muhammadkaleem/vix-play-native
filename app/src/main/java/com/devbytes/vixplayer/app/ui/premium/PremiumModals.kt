@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import com.devbytes.vixplayer.app.ui.common.DurationText
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -68,10 +70,10 @@ private data class ProFeature(val icon: Int, val title: String, val subtitle: St
  * sleep timer, every format) is free for everyone, so it is listed as such rather than sold as a
  * Pro perk.
  */
-private val proFeatures = listOf(
-    ProFeature(R.drawable.ic_pro_noads, "No banner or inline ads", "A clean Home, folders, search and history"),
-    ProFeature(R.drawable.ic_pro_noads, "No full-screen ads", "Nothing between you and the next video"),
-    ProFeature(R.drawable.ic_pro_formats, "Everything else stays free", "Background play, equalizer, speed, sleep timer and every format — Pro or not"),
+private val proFeatures get() = listOf(
+    ProFeature(R.drawable.ic_pro_noads, AppText.get(R.string.no_banner_or_inline_ads), AppText.get(R.string.a_clean_home_folders_search_and_history)),
+    ProFeature(R.drawable.ic_pro_noads, AppText.get(R.string.no_full_screen_ads), AppText.get(R.string.nothing_between_you_and_the_next_video)),
+    ProFeature(R.drawable.ic_pro_formats, AppText.get(R.string.everything_else_stays_free), AppText.get(R.string.background_play_equalizer_speed_sleep_timer_and)),
 )
 
 private val GoldLabel = Color(0xFFE4B968)
@@ -85,9 +87,9 @@ private val CardDark = Color(0xFF141210)
 private data class BenefitChip(val icon: Int, val label: String)
 
 // Pro removes ads; nothing else is gated, so the chips only describe that.
-private val benefitChips = listOf(
-    BenefitChip(R.drawable.ic_no_ads, "No banners"),
-    BenefitChip(R.drawable.ic_no_ads, "No full-screen ads"),
+private val benefitChips get() = listOf(
+    BenefitChip(R.drawable.ic_no_ads, AppText.get(R.string.no_banners)),
+    BenefitChip(R.drawable.ic_no_ads, AppText.get(R.string.no_full_screen_ads)),
 )
 
 /**
@@ -173,7 +175,7 @@ fun PremiumCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            "VIX PRO REWARDS",
+                            stringResource(R.string.vix_pro_rewards).uppercase(),
                             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
                             fontWeight = FontWeight.Bold,
                             color = GoldLabel,
@@ -183,7 +185,7 @@ fun PremiumCard(
                     Spacer(Modifier.height(3.dp))
                     Text(
                         if (isProActive) formatHm(remaining)
-                        else "Watch 1 ad, get ${RewardConfig.label()} of Pro",
+                        else AppText.get(R.string.watch_1_ad_get_of_pro, RewardConfig.label()),
                         style = if (isProActive) {
                             MaterialTheme.typography.headlineSmall
                         } else {
@@ -194,8 +196,8 @@ fun PremiumCard(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        if (isProActive) "of Pro left · bank up to ${RewardConfig.bankShort}"
-                        else "Free. Optional. Stack more ads for more time.",
+                        if (isProActive) AppText.get(R.string.of_pro_left_bank_up_to, RewardConfig.bankShort)
+                        else AppText.get(R.string.free_optional_stack_more_ads_for_more_time),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.6f),
                     )
@@ -208,9 +210,9 @@ fun PremiumCard(
             Spacer(Modifier.height(14.dp))
             GoldButton(
                 label = when {
-                    loading -> "Loading ad…"
-                    isProActive -> "Extend ${RewardConfig.perAdShort}"
-                    else -> "Watch ad · Go ad-free"
+                    loading -> AppText.get(R.string.loading_ad)
+                    isProActive -> AppText.get(R.string.extend, RewardConfig.perAdShort)
+                    else -> AppText.get(R.string.watch_ad_go_ad_free)
                 },
                 onClick = onWatchAd,
             )
@@ -257,7 +259,7 @@ private fun ActivePill() {
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
-            "ACTIVE",
+            stringResource(R.string.active).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.5.sp),
             fontWeight = FontWeight.Bold,
             color = Success,
@@ -310,7 +312,7 @@ private fun GoldButton(label: String, onClick: () -> Unit) {
 private fun formatHm(ms: Long): String {
     val h = ms / 3_600_000
     val m = (ms % 3_600_000) / 60_000
-    return if (h > 0) "${h}h %02dm".format(m) else "%dm".format(m)
+    return if (h > 0) DurationText.hoursMinutes(h, "%02d".format(m)) else DurationText.minutes(m)
 }
 
 /** The Pro details modal — crown header, the full perk list, and the "watch ad" CTA. */
@@ -341,13 +343,13 @@ fun ProDetailsSheet(onDismiss: () -> Unit, loading: Boolean, onWatchAd: () -> Un
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "Vix Play Pro",
+                AppText.get(R.string.vix_play_pro),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                "Watch a short ad — earn ${RewardConfig.label()} ad-free. Stack up to ${RewardConfig.bankShort}.",
+                AppText.get(R.string.watch_a_short_ad_earn_ad_free_stack_up_to, RewardConfig.label(), RewardConfig.bankShort),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -364,13 +366,13 @@ fun ProDetailsSheet(onDismiss: () -> Unit, loading: Boolean, onWatchAd: () -> Un
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    if (loading) "Loading ad…" else "Watch Ad · Earn ${RewardConfig.label()}",
+                    if (loading) AppText.get(R.string.loading_ad) else AppText.get(R.string.watch_ad_earn, RewardConfig.label()),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "One short ad • No payment • No account",
+                AppText.get(R.string.one_short_ad_no_payment_no_account),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -442,14 +444,14 @@ fun ProSuccessSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                "Pro Unlocked!",
+                AppText.get(R.string.pro_unlocked),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "You earned ${RewardConfig.label()} ad-free. Watch more anytime to stack up to ${RewardConfig.bankShort}.",
+                AppText.get(R.string.you_earned_ad_free_watch_more_anytime_to_stack_u, RewardConfig.label(), RewardConfig.bankShort),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

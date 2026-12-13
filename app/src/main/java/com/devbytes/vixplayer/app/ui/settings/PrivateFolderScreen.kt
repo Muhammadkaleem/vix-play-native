@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -143,18 +144,18 @@ private fun PinSetup(error: String?, onSubmit: (String, String) -> Unit, onEdit:
     var confirm by remember { mutableStateOf("") }
     GateColumn {
         Text(
-            "Set a PIN",
+            AppText.get(R.string.set_a_pin),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            "Videos you move here are hidden from the library and gallery until you unlock.",
+            AppText.get(R.string.videos_you_move_here_are_hidden_from_the_library),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        PinField(pin, "New PIN") { pin = it; onEdit() }
-        PinField(confirm, "Confirm PIN") { confirm = it; onEdit() }
+        PinField(pin, AppText.get(R.string.new_pin)) { pin = it; onEdit() }
+        PinField(confirm, AppText.get(R.string.confirm_pin)) { confirm = it; onEdit() }
         error?.let { ErrorText(it) }
         Button(onClick = { onSubmit(pin, confirm) }, enabled = pin.isNotEmpty()) {
             Text(stringResource(R.string.set_pin))
@@ -172,12 +173,12 @@ private fun RecoveryCode(code: String, onDone: () -> Unit) {
             modifier = Modifier.size(48.dp),
         )
         Text(
-            "Save your recovery code",
+            AppText.get(R.string.save_your_recovery_code),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            "This is the only way back in if you forget your PIN. It won't be shown again.",
+            AppText.get(R.string.this_is_the_only_way_back_in_if_you_forget_your),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -233,7 +234,7 @@ private fun RecoveryEntry(
     GateColumn {
         Text(stringResource(R.string.enter_recovery_code), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "The code shown when you set your PIN. You'll then choose a new PIN.",
+            AppText.get(R.string.the_code_shown_when_you_set_your_pin_you_ll_then),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

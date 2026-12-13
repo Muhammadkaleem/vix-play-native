@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -176,9 +178,9 @@ fun AudioLibraryScreen(
                                 // Says what this device will actually do: trash is
                                 // recoverable, the pre-API-30 fallback is not.
                                 contentDescription = if (viewModel.deleteIsRecoverable) {
-                                    "Move to trash"
+                                    AppText.get(R.string.move_to_trash)
                                 } else {
-                                    "Delete"
+                                    AppText.get(R.string.delete)
                                 },
                             )
                         }
@@ -195,7 +197,7 @@ fun AudioLibraryScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text(openGroup?.name ?: "Audio") },
+                    title = { Text(openGroup?.name ?: AppText.get(R.string.audio)) },
                     navigationIcon = {
                         if (openGroup != null) {
                             IconButton(onClick = { viewModel.closeGroup() }) {
@@ -321,7 +323,7 @@ fun AudioLibraryScreen(
             onDismissRequest = { confirmDelete = false },
             // Only reachable below API 30, where there is no trash — so the wording is
             // unambiguous about permanence rather than softened.
-            title = { Text(stringResource(R.string.delete_files, selected.size)) },
+            title = { Text(pluralStringResource(R.plurals.delete_n_files, selected.size, selected.size)) },
             text = {
                 Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i))
             },
@@ -351,9 +353,9 @@ fun AudioLibraryScreen(
             title = {
                 Text(
                     if (pickerForSelection) {
-                        "Add ${selected.size} tracks to playlist"
+                        AppText.plural(R.plurals.add_n_tracks_to_playlist, selected.size)
                     } else {
-                        "Add to playlist"
+                        AppText.get(R.string.add_to_playlist)
                     }
                 )
             },
@@ -479,7 +481,7 @@ private fun GroupRow(
             )
             if (showCount) {
                 Text(
-                    text = if (group.trackCount == 1) "1 track" else "${group.trackCount} tracks",
+                    text = pluralStringResource(R.plurals.n_tracks, group.trackCount, group.trackCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -639,5 +641,5 @@ private fun shareTracks(context: android.content.Context, tracks: List<AudioTrac
     }
     intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     // The chooser is the confirmation step: the user picks the destination.
-    context.startActivity(android.content.Intent.createChooser(intent, "Share"))
+    context.startActivity(android.content.Intent.createChooser(intent, AppText.get(R.string.share)))
 }

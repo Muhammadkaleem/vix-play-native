@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
@@ -258,7 +260,7 @@ fun FolderBrowserScreen(
                 exit = if (reducedMotion) fadeOut(tween(160)) else
                     fadeOut(tween(160)) + slideOutVertically(tween(160)) { slidePx },
             ) {
-                val label = resumeTarget?.name?.let { "Resume $it" } ?: "Resume"
+                val label = resumeTarget?.name?.let { AppText.get(R.string.resume_2, it) } ?: AppText.get(R.string.resume)
                 FloatingActionButton(
                     onClick = { viewModel.onResumeClicked() },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -300,9 +302,9 @@ fun FolderBrowserScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete),
                                 contentDescription = if (viewModel.deleteIsRecoverable) {
-                                    "Move to trash"
+                                    AppText.get(R.string.move_to_trash)
                                 } else {
-                                    "Delete"
+                                    AppText.get(R.string.delete)
                                 },
                             )
                         }
@@ -501,7 +503,7 @@ fun FolderBrowserScreen(
                 iconRes = R.drawable.ic_info,
                 title = stringResource(R.string.something_went_wrong),
                 body = s.message,
-                primaryLabel = "Retry",
+                primaryLabel = AppText.get(R.string.retry),
                 onPrimary = goUp,
                 modifier = Modifier.padding(padding),
             )
@@ -511,7 +513,7 @@ fun FolderBrowserScreen(
     choosingDestination?.let { isMove ->
         AlertDialog(
             onDismissRequest = { choosingDestination = null },
-            title = { Text(if (isMove) "Move to…" else "Copy to…") },
+            title = { Text(if (isMove) AppText.get(R.string.move_to) else AppText.get(R.string.copy_to)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     // Create-a-new-folder entry, always available (even with no existing folders).
@@ -645,7 +647,7 @@ fun FolderBrowserScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_videos, selected.size)) },
+            title = { Text(pluralStringResource(R.plurals.delete_n_videos, selected.size, selected.size)) },
             text = { Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i)) },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; removeSelection() }) {
@@ -701,12 +703,12 @@ fun FolderBrowserScreen(
 private fun newFolderNameError(raw: String, existingLowercase: Set<String>): String? {
     val name = raw.trim()
     return when {
-        name.isBlank() -> "Enter a name"
-        name.startsWith(".") -> "Name can't start with a dot"
-        name.any { it in "/\\:*?\"<>|" || it.code < 32 } -> "Name has invalid characters"
-        name.length > 100 -> "Name is too long"
+        name.isBlank() -> AppText.get(R.string.enter_a_name)
+        name.startsWith(".") -> AppText.get(R.string.name_can_t_start_with_a_dot)
+        name.any { it in "/\\:*?\"<>|" || it.code < 32 } -> AppText.get(R.string.name_has_invalid_characters)
+        name.length > 100 -> AppText.get(R.string.name_is_too_long)
         name.trimEnd('.', ' ').lowercase() in existingLowercase ->
-            "A folder with that name already exists"
+            AppText.get(R.string.a_folder_with_that_name_already_exists)
         else -> null
     }
 }
@@ -847,7 +849,7 @@ private fun FolderRow(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${folder.videoCount} video${if (folder.videoCount != 1) "s" else ""}",
+                    text = pluralStringResource(R.plurals.n_videos, folder.videoCount, folder.videoCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -877,7 +879,7 @@ private fun shareFolderVideos(context: android.content.Context, videos: List<Vid
         }
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, "Share"))
+    context.startActivity(Intent.createChooser(intent, AppText.get(R.string.share)))
 }
 
 @Composable

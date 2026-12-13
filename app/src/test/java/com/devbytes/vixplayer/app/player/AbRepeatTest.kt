@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.player
 
+import com.devbytes.vixplayer.app.testing.EnglishStrings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,6 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AbRepeatTest {
+    init {
+        EnglishStrings.install()
+    }
+
 
     @Test fun threeTapsSetAThenBThenTurnItOff() {
         val a = AbRepeat.OFF.next(61_000)

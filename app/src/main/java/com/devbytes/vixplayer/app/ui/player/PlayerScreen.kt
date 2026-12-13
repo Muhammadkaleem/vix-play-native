@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ComponentName
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
@@ -367,7 +368,7 @@ fun PlayerScreen(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             }
-            val name = queryDisplayName(context, picked) ?: picked.lastPathSegment ?: "External"
+            val name = queryDisplayName(context, picked) ?: picked.lastPathSegment ?: AppText.get(R.string.external)
             externalSubs.add(
                 MediaItem.SubtitleConfiguration.Builder(picked)
                     .setMimeType(subtitleMimeFor(name))
@@ -724,7 +725,7 @@ fun PlayerScreen(
     // Resolved from MediaStore by the ViewModel; slicing the URI yields the numeric id
     // for content:// sources, which is what used to be displayed here.
     val resolvedTitle by viewModel.displayTitle.collectAsState()
-    val title = resolvedTitle.ifBlank { "Now Playing" }
+    val title = resolvedTitle.ifBlank { AppText.get(R.string.now_playing_2) }
 
     // In-place swap to the next folder video (reuses the MediaItem-rebuild pattern):
     // re-seed the resume id, clear external subs, start fresh at 0, dismiss the overlay.
@@ -831,7 +832,7 @@ fun PlayerScreen(
         val key = "${ui.currentUri}|$audioMime"
         if (ui.notifiedUnsupportedFor == key) return@LaunchedEffect
         ui.notifiedUnsupportedFor = key
-        ui.codecHudLabel = "No audio — this device can't play ${prettyCodec(audioMime)}"
+        ui.codecHudLabel = AppText.get(R.string.no_audio_this_device_can_t_play, prettyCodec(audioMime))
         ui.codecHudKey++
         Log.w("PlayerScreen", "Unsupported audio codec: $audioMime")
         FirebaseCrashlytics.getInstance().apply {
@@ -858,7 +859,7 @@ fun PlayerScreen(
                         val format = group.getTrackFormat(trackIndex)
                         val label = format.label
                             ?: format.language?.let { Locale.forLanguageTag(it).displayName.ifBlank { null } }
-                            ?: "Track ${groupIndex + 1}.${trackIndex + 1}"
+                            ?: AppText.get(R.string.track, groupIndex + 1, trackIndex + 1)
                         add(
                             SubtitleTrackUi(
                                 id = "$groupIndex:$trackIndex",
@@ -900,7 +901,7 @@ fun PlayerScreen(
                         val format = group.getTrackFormat(trackIndex)
                         val label = format.label
                             ?: format.language?.let { Locale.forLanguageTag(it).displayName.ifBlank { null } }
-                            ?: "Track ${groupIndex + 1}.${trackIndex + 1}"
+                            ?: AppText.get(R.string.track, groupIndex + 1, trackIndex + 1)
                         add(
                             AudioTrackUi(
                                 id = "$groupIndex:$trackIndex",
@@ -1051,15 +1052,15 @@ fun PlayerScreen(
             is SleepTimerMode.Minutes -> {
                 ui.sleepDeadline = SystemClock.elapsedRealtime() + mode.value * 60_000L
                 ui.sleepRemainingMs = mode.value * 60_000L
-                ui.sleepHudLabel = "Sleep timer: ${mode.value} min"
+                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_min, mode.value)
             }
             SleepTimerMode.EndOfVideo -> {
                 ui.sleepRemainingMs = 0L
-                ui.sleepHudLabel = "Sleep timer: end of video"
+                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_end_of_video)
             }
             SleepTimerMode.Off -> {
                 ui.sleepRemainingMs = 0L
-                ui.sleepHudLabel = "Sleep timer off"
+                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_off)
             }
         }
         ui.sleepHudKey++
@@ -1074,7 +1075,7 @@ fun PlayerScreen(
                 ui.sleepRemainingMs = remaining.coerceAtLeast(0L)
                 if (remaining <= 0L) {
                     player.pause()
-                    ui.sleepHudLabel = "Paused by sleep timer"
+                    ui.sleepHudLabel = AppText.get(R.string.paused_by_sleep_timer)
                     ui.sleepHudKey++
                     ui.sleepMode = SleepTimerMode.Off
                     break
@@ -1089,7 +1090,7 @@ fun PlayerScreen(
     LaunchedEffect(ui.ended) {
         if (ui.ended && ui.sleepMode is SleepTimerMode.EndOfVideo) {
             ui.sleepPausedByTimer = true
-            ui.sleepHudLabel = "Paused by sleep timer"
+            ui.sleepHudLabel = AppText.get(R.string.paused_by_sleep_timer)
             ui.sleepHudKey++
             ui.sleepMode = SleepTimerMode.Off
         }
@@ -1133,9 +1134,9 @@ fun PlayerScreen(
 
     // Self-describing overflow label: idle name, or the live remaining / mode when armed.
     val sleepTimerLabel = when (ui.sleepMode) {
-        SleepTimerMode.Off -> "Sleep timer"
-        is SleepTimerMode.Minutes -> "Sleep timer: ${formatSleepRemaining(ui.sleepRemainingMs)}"
-        SleepTimerMode.EndOfVideo -> "Sleep timer: end of video"
+        SleepTimerMode.Off -> AppText.get(R.string.sleep_timer)
+        is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_2, formatSleepRemaining(ui.sleepRemainingMs))
+        SleepTimerMode.EndOfVideo -> AppText.get(R.string.sleep_timer_end_of_video)
     }
 
     // ── Options panel: repeat mode, share, and the tiles' live value labels ──
@@ -1159,9 +1160,9 @@ fun PlayerScreen(
         ui.repeatMode = next
     }
     val repeatLabel = when (ui.repeatMode) {
-        Player.REPEAT_MODE_ONE -> "One"
-        Player.REPEAT_MODE_ALL -> "All"
-        else -> "Off"
+        Player.REPEAT_MODE_ONE -> AppText.get(R.string.one)
+        Player.REPEAT_MODE_ALL -> AppText.get(R.string.all)
+        else -> AppText.get(R.string.off)
     }
 
     fun shareVideo() {
@@ -1181,14 +1182,14 @@ fun PlayerScreen(
             (if (s == s.toLong().toFloat()) "%.1f".format(s) else s.toString()) + "×"
         },
         audioLabel = if (audioTracks.size >= 2)
-            audioTracks.firstOrNull { it.selected }?.label ?: "Audio" else null,
-        subtitlesLabel = if (ui.tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) "On" else "Off",
+            audioTracks.firstOrNull { it.selected }?.label ?: AppText.get(R.string.audio) else null,
+        subtitlesLabel = if (ui.tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) AppText.get(R.string.on) else AppText.get(R.string.off),
         aspectLabel = ui.aspectMode.label,
         repeatLabel = repeatLabel,
         sleepLabel = when (val m = ui.sleepMode) {
-            SleepTimerMode.Off -> "Off"
+            SleepTimerMode.Off -> AppText.get(R.string.off)
             is SleepTimerMode.Minutes -> formatSleepRemaining(ui.sleepRemainingMs)
-            SleepTimerMode.EndOfVideo -> "End"
+            SleepTimerMode.EndOfVideo -> AppText.get(R.string.end)
         },
         orientationLabel = ui.orientationMode.label,
         touchControls = !isTv,
@@ -1198,15 +1199,15 @@ fun PlayerScreen(
         hasNext = nextVideo != null,
         supportsPip = supportsPip,
         introLabel = if (ui.upNext.showKey != null) {
-            ui.intro.window?.label() ?: if (ui.introDetecting) "Finding…" else "Not set"
+            ui.intro.window?.label() ?: if (ui.introDetecting) AppText.get(R.string.finding) else AppText.get(R.string.not_set)
         } else null,
         creditsLabel = if (ui.upNext.showKey != null) {
-            if (ui.alwaysWatchCredits) "Always watched" else ui.credits?.label() ?: if (ui.introDetecting) "Finding…" else "Not set"
+            if (ui.alwaysWatchCredits) AppText.get(R.string.always_watched) else ui.credits?.label() ?: if (ui.introDetecting) AppText.get(R.string.finding) else AppText.get(R.string.not_set)
         } else null,
         abRepeatLabel = ui.abRepeat.label(),
         chaptersLabel = chapters.within(player.duration.coerceAtLeast(0L)).takeIf { it.isNotEmpty() }?.let { list ->
             val index = list.indexAt(player.currentPosition)
-            if (index >= 0) "${index + 1} of ${list.size}" else "${list.size} chapters"
+            if (index >= 0) AppText.get(R.string.of, index + 1, list.size) else "${list.size} chapters"
         },
     )
 
@@ -1230,7 +1231,7 @@ fun PlayerScreen(
     fun captureScreenshot() {
         val surface = ui.playerView?.videoSurfaceView as? SurfaceView
         if (surface == null || surface.width == 0 || surface.height == 0) {
-            flashScreenshotHud("Couldn't capture frame")
+            flashScreenshotHud(AppText.get(R.string.couldn_t_capture_frame))
             return
         }
         val bitmap = Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
@@ -1244,13 +1245,13 @@ fun PlayerScreen(
                             saveBitmapToGallery(context, bitmap, title)
                         }
                         if (saved != null) {
-                            flashScreenshotHud("Screenshot saved", saved)
+                            flashScreenshotHud(AppText.get(R.string.screenshot_saved), saved)
                         } else {
-                            flashScreenshotHud("Couldn't save screenshot")
+                            flashScreenshotHud(AppText.get(R.string.couldn_t_save_screenshot))
                         }
                     }
                 } else {
-                    flashScreenshotHud("Couldn't capture frame")
+                    flashScreenshotHud(AppText.get(R.string.couldn_t_capture_frame))
                 }
             },
             Handler(Looper.getMainLooper()),
@@ -1260,7 +1261,7 @@ fun PlayerScreen(
     val screenshotPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) captureScreenshot() else flashScreenshotHud("Permission needed")
+        if (granted) captureScreenshot() else flashScreenshotHud(AppText.get(R.string.permission_needed))
     }
     fun takeScreenshot() {
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
@@ -1683,7 +1684,7 @@ fun PlayerScreen(
         ScreenshotHud(
             visible = ui.showScreenshotHud,
             label = ui.screenshotHudLabel,
-            actionLabel = ui.lastScreenshotUri?.let { "Share" },
+            actionLabel = ui.lastScreenshotUri?.let { AppText.get(R.string.share) },
             onAction = ui.lastScreenshotUri?.let { uri ->
                 {
                     ui.showScreenshotHud = false
@@ -1783,8 +1784,8 @@ fun PlayerScreen(
         val offerSkip = ui.intro.window?.offersSkipAt(ui.introPositionMs) == true && !ui.showIntroSkipped
         SkipIntroPill(
             visible = introChromeAllowed && (offerSkip || ui.showIntroSkipped),
-            label = if (ui.showIntroSkipped) "Intro skipped" else "Skip intro",
-            actionLabel = if (ui.showIntroSkipped) "Watch" else null,
+            label = if (ui.showIntroSkipped) AppText.get(R.string.intro_skipped) else AppText.get(R.string.skip_intro),
+            actionLabel = if (ui.showIntroSkipped) AppText.get(R.string.watch) else null,
             onClick = {
                 val window = ui.intro.window ?: return@SkipIntroPill
                 if (ui.showIntroSkipped) {
@@ -1952,7 +1953,7 @@ fun PlayerScreen(
         // rather than onPlayerError (ExoPlayer would otherwise play audio over a black frame).
         if (ui.playbackError == null) ui.unsupportedVideoMime?.let { mime ->
             ErrorOverlay(
-                message = "This device can't decode ${prettyCodec(mime)} video.",
+                message = AppText.get(R.string.this_device_can_t_decode_video, prettyCodec(mime)),
                 title = stringResource(R.string.can_t_play_this_video),
                 onBack = onBack,
                 onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
@@ -1966,8 +1967,8 @@ fun PlayerScreen(
         ui.playbackError?.let { error ->
             val networkMessage = networkErrorMessageFor(error)
             ErrorOverlay(
-                message = networkMessage ?: "Codec: ${error.errorCodeName}",
-                title = if (networkMessage != null) "Can't play this stream" else "Can't play this video",
+                message = networkMessage ?: AppText.get(R.string.codec, error.errorCodeName),
+                title = if (networkMessage != null) AppText.get(R.string.can_t_play_this_stream) else AppText.get(R.string.can_t_play_this_video),
                 onBack = onBack,
                 onRetry = if (networkMessage != null) {
                     { ui.playbackError = null; player.prepare() }
@@ -2075,8 +2076,8 @@ fun PlayerScreen(
                         viewModel.rememberSubtitle(subUri, saved.label, saved.format.mimeType)
                         ui.currentSheet = null
                         Analytics.log(context, Analytics.SUBTITLE_DOWNLOADED, "format" to saved.format.name.lowercase())
-                        val left = saved.remaining?.let { " · $it downloads left today" }.orEmpty()
-                        Toast.makeText(context, "Subtitles added$left", Toast.LENGTH_SHORT).show()
+                        val left = saved.remaining?.let { AppText.get(R.string.downloads_left_today, it) }.orEmpty()
+                        Toast.makeText(context, AppText.get(R.string.subtitles_added, left), Toast.LENGTH_SHORT).show()
                     },
                     onFailed = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
                 )
@@ -2325,7 +2326,7 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
 /** "14m left" for a minute-scale remainder, "45s left" under a minute. */
 private fun formatSleepRemaining(ms: Long): String {
     val totalSec = (ms / 1000).coerceAtLeast(0)
-    return if (totalSec >= 60) "${(totalSec + 59) / 60}m left" else "${totalSec}s left"
+    return if (totalSec >= 60) AppText.get(R.string.m_left, (totalSec + 59) / 60) else AppText.get(R.string.s_left, totalSec)
 }
 
 /**
@@ -2386,7 +2387,7 @@ private fun shareScreenshot(context: Context, uri: Uri) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Share screenshot"))
+    context.startActivity(Intent.createChooser(intent, AppText.get(R.string.share_screenshot)))
 }
 
 /** Writes the current position to the fast MMKV resume path, guarded against 0. */
@@ -2430,7 +2431,7 @@ private fun buildPipParams(
     val icon = Icon.createWithResource(
         context, if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
     )
-    val label = if (isPlaying) "Pause" else "Play"
+    val label = if (isPlaying) AppText.get(R.string.pause) else AppText.get(R.string.play)
     val pendingIntent = PendingIntent.getBroadcast(
         context,
         0,
@@ -2469,12 +2470,12 @@ private fun networkErrorMessageFor(error: PlaybackException): String? =
         PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
         PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
         PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED ->
-            "Can't reach the server. Check your connection and the URL."
+            AppText.get(R.string.can_t_reach_the_server_check_your_connection_and)
         PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
-            "Access denied or not found. Check the URL or credentials."
+            AppText.get(R.string.access_denied_or_not_found_check_the_url_or_cred)
         PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
         PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
-            "This link doesn't point to a playable stream."
+            AppText.get(R.string.this_link_doesn_t_point_to_a_playable_stream)
         else -> null
     }
 

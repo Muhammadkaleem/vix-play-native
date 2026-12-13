@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.player.chapters
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
+
 /**
  * A chapter mark read from the video file itself (MKV `Chapters`, MP4 chapter track or Nero
  * `chpl`). Media3 1.6.1 exposes chapters only for MP3 (ID3 `CHAP`), so [ChapterReader] reads
@@ -23,7 +26,7 @@ fun normalizeChapters(raw: List<Chapter>): List<Chapter> {
         .sortedBy { it.startMs }
         .distinctBy { it.startMs }
     if (sorted.size < 2) return emptyList()
-    return sorted.mapIndexed { i, c -> if (c.title.isEmpty()) c.copy(title = "Chapter ${i + 1}") else c }
+    return sorted.mapIndexed { i, c -> if (c.title.isEmpty()) c.copy(title = AppText.get(R.string.chapter, i + 1)) else c }
 }
 
 /** The chapters that start inside a [durationMs]-long video; all of them while it's unknown. */

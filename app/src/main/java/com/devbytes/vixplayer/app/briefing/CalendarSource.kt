@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.briefing
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -58,7 +60,7 @@ class CalendarSource @Inject constructor(
                 val location = c.getStringOrNull(locCol)
                 val description = c.getStringOrNull(descCol)
                 events += BriefEvent(
-                    title = c.getStringOrNull(titleCol)?.takeIf { it.isNotBlank() } ?: "(No title)",
+                    title = c.getStringOrNull(titleCol)?.takeIf { it.isNotBlank() } ?: AppText.get(R.string.no_title),
                     start = Instant.ofEpochMilli(c.getLong(beginCol)),
                     end = Instant.ofEpochMilli(c.getLong(endCol)),
                     isAllDay = c.getInt(allDayCol) == 1,

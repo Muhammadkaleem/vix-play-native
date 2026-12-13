@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
@@ -56,10 +58,10 @@ import com.devbytes.vixplayer.app.ui.common.screenInsets
 
 private val SortOrder.label: String
     get() = when (this) {
-        SortOrder.RECENT -> "Recent"
-        SortOrder.NAME -> "Name (A–Z)"
-        SortOrder.DURATION -> "Longest"
-        SortOrder.SIZE -> "Largest"
+        SortOrder.RECENT -> AppText.get(R.string.recent)
+        SortOrder.NAME -> AppText.get(R.string.name_a_z)
+        SortOrder.DURATION -> AppText.get(R.string.longest)
+        SortOrder.SIZE -> AppText.get(R.string.largest)
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -168,9 +170,9 @@ fun VideoLibraryScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete),
                                 contentDescription = if (viewModel.deleteIsRecoverable) {
-                                    "Move to trash"
+                                    AppText.get(R.string.move_to_trash)
                                 } else {
-                                    "Delete"
+                                    AppText.get(R.string.delete)
                                 },
                             )
                         }
@@ -259,7 +261,7 @@ fun VideoLibraryScreen(
                 iconRes = R.drawable.ic_lock,
                 title = stringResource(R.string.storage_access_needed),
                 body = stringResource(R.string.vixplay_needs_permission_to_find_videos_on_your),
-                primaryLabel = "Grant access",
+                primaryLabel = AppText.get(R.string.grant_access),
                 onPrimary = { permissionLauncher.launch(permission) },
                 modifier = Modifier.padding(padding),
             )
@@ -275,7 +277,7 @@ fun VideoLibraryScreen(
                 iconRes = R.drawable.ic_nav_video,
                 title = stringResource(R.string.no_videos_yet),
                 body = stringResource(R.string.we_couldn_t_find_any_videos_in_your_media_librar),
-                primaryLabel = "Browse folders",
+                primaryLabel = AppText.get(R.string.browse_folders),
                 onPrimary = onFolderBrowseClick,
                 modifier = Modifier.padding(padding),
             )
@@ -309,7 +311,7 @@ private fun ConfirmDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_videos, count)) },
+        title = { Text(pluralStringResource(R.plurals.delete_n_videos, count, count)) },
         text = { Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -332,7 +334,7 @@ private fun shareVideos(context: android.content.Context, videos: List<VideoFile
         }
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, "Share"))
+    context.startActivity(Intent.createChooser(intent, AppText.get(R.string.share)))
 }
 
 @Composable

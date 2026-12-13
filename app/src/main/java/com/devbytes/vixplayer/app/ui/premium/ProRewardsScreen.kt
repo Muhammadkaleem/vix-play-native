@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
@@ -124,15 +126,15 @@ fun ProRewardsScreen(
                 onWatch = {
                     val activity = context.findActivity()
                     if (activity == null) {
-                        Toast.makeText(context, "Can't show the ad right now", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppText.get(R.string.can_t_show_the_ad_right_now), Toast.LENGTH_SHORT).show()
                     } else {
                         viewModel.watchAdForPro(activity, entryPoint = "rewards_screen") { result ->
                             if (result == PremiumViewModel.Result.Granted) {
                                 Analytics.log(context, Analytics.PRO_SUCCESS_SHOWN, "entry_point" to "rewards_screen")
                             }
                             val msg = when (result) {
-                                PremiumViewModel.Result.Granted -> "Pro extended by ${viewModel.rewardLabel}"
-                                PremiumViewModel.Result.Unavailable -> "No ad available — try again shortly"
+                                PremiumViewModel.Result.Granted -> AppText.get(R.string.pro_extended_by, viewModel.rewardLabel)
+                                PremiumViewModel.Result.Unavailable -> AppText.get(R.string.no_ad_available_try_again_shortly)
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
@@ -142,15 +144,14 @@ fun ProRewardsScreen(
 
             AccumulationCard()
 
-            SectionLabel("Pro benefits")
+            SectionLabel(AppText.get(R.string.pro_benefits))
             CardSurface { ProBenefits(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
 
-            SectionLabel("Upgrade")
+            SectionLabel(AppText.get(R.string.upgrade))
             PaidUpgradeRow()
 
             Text(
-                "Rewarded Pro is earned by watching opt-in ads and is used only inside VixPlay. " +
-                    "It keeps working offline until it expires.",
+                AppText.get(R.string.rewarded_pro_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -176,9 +177,9 @@ private fun StatusCard(isProActive: Boolean, proUntil: Long, totalEarned: Int) {
     val s = (remaining % 60_000) / 1000
     val remainingText = if (d > 0) "%dd %02d:%02d:%02d".format(d, h, m, s) else "%02d:%02d:%02d".format(h, m, s)
     val statusText = when {
-        isProActive -> "Active"
-        proUntil > 0 -> "Expired"
-        else -> "Inactive"
+        isProActive -> AppText.get(R.string.active)
+        proUntil > 0 -> AppText.get(R.string.expired)
+        else -> AppText.get(R.string.inactive)
     }
 
     Box(
@@ -203,7 +204,7 @@ private fun StatusCard(isProActive: Boolean, proUntil: Long, totalEarned: Int) {
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Vix Pro",
+                        AppText.get(R.string.vix_pro),
                         style = MaterialTheme.typography.titleLarge.copy(
                             brush = Brush.horizontalGradient(listOf(GoldLightScreen, GoldDeepScreen)),
                         ),
@@ -228,21 +229,21 @@ private fun StatusCard(isProActive: Boolean, proUntil: Long, totalEarned: Int) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Expires ${formatDateTime(proUntil)}",
+                    AppText.get(R.string.expires, formatDateTime(proUntil)),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.6f),
                 )
             } else {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Watch an ad below to activate Pro.",
+                    AppText.get(R.string.watch_an_ad_below_to_activate_pro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.7f),
                 )
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "$totalEarned reward${if (totalEarned == 1) "" else "s"} earned",
+                pluralStringResource(R.plurals.n_rewards_earned, totalEarned, totalEarned),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = 0.55f),
             )
@@ -255,14 +256,14 @@ private fun EarnCard(rewardLabel: String, loading: Boolean, onWatch: () -> Unit)
     CardSurface {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Earn more Pro time",
+                AppText.get(R.string.earn_more_pro_time),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "Watch one short ad and get $rewardLabel of Pro, added on top of any time you already have.",
+                AppText.get(R.string.watch_one_short_ad_and_get_of_pro_added_on_top_o, rewardLabel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -276,7 +277,7 @@ private fun EarnCard(rewardLabel: String, loading: Boolean, onWatch: () -> Unit)
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    if (loading) "Loading ad…" else "Watch Ad · Earn $rewardLabel",
+                    if (loading) AppText.get(R.string.loading_ad) else AppText.get(R.string.watch_ad_earn, rewardLabel),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -289,7 +290,7 @@ private fun AccumulationCard() {
     CardSurface {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Watch more, earn more",
+                AppText.get(R.string.watch_more_earn_more),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -301,7 +302,7 @@ private fun AccumulationCard() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "$ads ad${if (ads == 1) "" else "s"}",
+                        pluralStringResource(R.plurals.n_ads, ads, ads),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -333,13 +334,13 @@ private fun PaidUpgradeRow() {
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Lifetime Pro",
+                    AppText.get(R.string.lifetime_pro),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "One-time purchase, no ads ever — coming soon",
+                    AppText.get(R.string.one_time_purchase_no_ads_ever_coming_soon),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -350,7 +351,7 @@ private fun PaidUpgradeRow() {
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
-                    "Soon",
+                    AppText.get(R.string.soon),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

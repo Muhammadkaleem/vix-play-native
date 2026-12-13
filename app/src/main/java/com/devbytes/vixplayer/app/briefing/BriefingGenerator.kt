@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.briefing
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import java.time.Duration
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -28,7 +30,7 @@ class BriefingGenerator @Inject constructor(
                 for (j in i + 1 until timed.size) {
                     val a = timed[i]; val b = timed[j]
                     if (b.start < a.end && a.start < b.end) {
-                        add(BriefCallout("Conflict: \"${a.title}\" and \"${b.title}\" overlap ${fmt.format(maxOf(a.start, b.start))}–${fmt.format(minOf(a.end, b.end))}."))
+                        add(BriefCallout(AppText.get(R.string.conflict_and_overlap, a.title, b.title, fmt.format(maxOf(a.start, b.start)), fmt.format(minOf(a.end, b.end)))))
                     }
                 }
             }
@@ -57,7 +59,7 @@ class BriefingGenerator @Inject constructor(
             }
         }
         if (Duration.between(runStart, runEnd).toHours() >= 3) best = runStart to runEnd
-        return best?.let { listOf(BriefCallout("Back-to-back from ${fmt.format(it.first)} to ${fmt.format(it.second)} — plan a break.")) } ?: emptyList()
+        return best?.let { listOf(BriefCallout(AppText.get(R.string.back_to_back_from_to_plan_a_break, fmt.format(it.first), fmt.format(it.second)))) } ?: emptyList()
     }
 
     private fun daySummary(
@@ -66,13 +68,12 @@ class BriefingGenerator @Inject constructor(
         hasConflict: Boolean,
         fmt: DateTimeFormatter,
     ): String {
-        if (timed.isEmpty() && allDay.isEmpty()) return "All clear today — nothing on your calendar."
-        if (timed.isEmpty()) return "No timed meetings today. ${allDay.size} all-day item${plural(allDay.size)}."
+        if (timed.isEmpty() && allDay.isEmpty()) return AppText.get(R.string.all_clear_today_nothing_on_your_calendar)
+        if (timed.isEmpty()) return AppText.plural(R.plurals.no_timed_meetings_n_all_day_items, allDay.size)
         val count = timed.size
         val first = fmt.format(timed.first().start)
-        val base = "$count meeting${plural(count)} today, first at $first."
-        return if (hasConflict) "$base One conflict to sort out." else base
+        val base = AppText.plural(R.plurals.n_meetings_today_first_at, count, count, first)
+        return if (hasConflict) AppText.get(R.string.one_conflict_to_sort_out, base) else base
     }
 
-    private fun plural(n: Int) = if (n == 1) "" else "s"
 }

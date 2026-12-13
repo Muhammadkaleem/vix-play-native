@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.DurationText
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -130,7 +131,7 @@ private fun formatSignedDelta(ms: Long): String {
     val sign = if (ms < 0) "−" else "+"
     val totalSec = kotlin.math.abs(ms) / 1000
     return if (totalSec < 60) {
-        "$sign${totalSec}s"
+        sign + DurationText.seconds(totalSec)
     } else {
         "$sign${totalSec / 60}:${(totalSec % 60).toString().padStart(2, '0')}"
     }

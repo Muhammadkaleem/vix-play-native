@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devbytes.vixplayer.app.data.repository.DeleteResult
@@ -107,11 +109,11 @@ class VideoLibraryViewModel @Inject constructor(
         val videos = selectedVideos(visible)
         if (videos.isEmpty()) return
         viewModelScope.launch {
-            _message.value = if (videos.size == 1) "Moving to private…" else "Moving ${videos.size} videos to private…"
+            _message.value = if (videos.size == 1) AppText.get(R.string.moving_to_private) else AppText.get(R.string.moving_videos_to_private, videos.size)
             val result = privateVault.hide(videos)
             val copied = result.copied
             if (copied.isEmpty()) {
-                _message.value = if (result.noSpace > 0) "Not enough free space to move to private" else "Couldn't move to private"
+                _message.value = if (result.noSpace > 0) AppText.get(R.string.not_enough_free_space_to_move_to_private) else AppText.get(R.string.couldn_t_move_to_private)
                 clearSelection()
                 return@launch
             }
@@ -137,8 +139,8 @@ class VideoLibraryViewModel @Inject constructor(
             ids.forEach { playbackRepository.clearPosition(it) }
             loadContent()
             clearSelection()
-            val moved = if (ids.size == 1) "Moved to private" else "${ids.size} moved to private"
-            _message.value = if (skippedForSpace > 0) "$moved · $skippedForSpace didn't fit (not enough free space)" else moved
+            val moved = if (ids.size == 1) AppText.get(R.string.moved_to_private_2) else AppText.get(R.string.moved_to_private, ids.size)
+            _message.value = if (skippedForSpace > 0) AppText.get(R.string.didn_t_fit_not_enough_free_space, moved, skippedForSpace) else moved
             skippedForSpace = 0
         }
     }
@@ -180,7 +182,7 @@ class VideoLibraryViewModel @Inject constructor(
         val privateMove = pendingPrivateIds.isNotEmpty()
         if (!granted) {
             // The vault copy already exists; a refusal just leaves the public copy too.
-            _message.value = if (privateMove) "Copied to private, original kept" else "Cancelled"
+            _message.value = if (privateMove) AppText.get(R.string.copied_to_private_original_kept) else AppText.get(R.string.cancelled)
             clearSelection()
             pendingDeleteCount = 0
             pendingPrivateIds = emptyList()
@@ -201,11 +203,11 @@ class VideoLibraryViewModel @Inject constructor(
             val after = mediaRepository.queryAllVideos().size
             val gone = (before - after).coerceAtLeast(0)
             clearSelection()
-            val verb = if (mediaDeleter.isRecoverable()) "moved to trash" else "deleted"
             _message.value = when {
-                gone == 0 -> "Nothing was removed"
-                gone == 1 -> "1 video $verb"
-                else -> "$gone videos $verb"
+                gone == 0 -> AppText.get(R.string.nothing_was_removed)
+                else -> AppText.plural(
+                    if (mediaDeleter.isRecoverable()) R.plurals.n_videos_moved_to_trash else R.plurals.n_videos_deleted, gone,
+                )
             }
         }
     }

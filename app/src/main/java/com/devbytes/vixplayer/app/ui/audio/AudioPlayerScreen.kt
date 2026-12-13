@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.widget.Toast
@@ -196,7 +198,7 @@ fun AudioPlayerScreen(
                 // and the contents decide.
                 pickLyrics.launch(arrayOf("*/*"))
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, "This device has no file picker", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.this_device_has_no_file_picker), Toast.LENGTH_SHORT).show()
             }
         }
     } else {
@@ -207,7 +209,7 @@ fun AudioPlayerScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text(if (showLyrics) "Lyrics" else "Now playing") },
+                title = { Text(if (showLyrics) AppText.get(R.string.lyrics) else AppText.get(R.string.now_playing)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -221,7 +223,7 @@ fun AudioPlayerScreen(
                         IconButton(onClick = { showLyrics = !showLyrics }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lyrics),
-                                contentDescription = if (showLyrics) "Hide lyrics" else "Show lyrics",
+                                contentDescription = if (showLyrics) AppText.get(R.string.hide_lyrics) else AppText.get(R.string.show_lyrics),
                                 tint = if (showLyrics) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -255,7 +257,7 @@ fun AudioPlayerScreen(
                                 if (chooseFile != null) {
                                     DropdownMenuItem(
                                         text = {
-                                            Text(if (ready != null) "Choose another lyrics file" else "Choose a lyrics file")
+                                            Text(if (ready != null) AppText.get(R.string.choose_another_lyrics_file) else AppText.get(R.string.choose_a_lyrics_file))
                                         },
                                         onClick = { lyricsMenu = false; chooseFile() },
                                     )
@@ -296,7 +298,7 @@ fun AudioPlayerScreen(
                     Spacer(Modifier.size(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = metadata.title?.toString() ?: "Not playing",
+                            text = metadata.title?.toString() ?: AppText.get(R.string.not_playing),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -306,8 +308,8 @@ fun AudioPlayerScreen(
                         Text(
                             text = listOfNotNull(
                                 metadata.artist?.toString(),
-                                source?.label?.let { "Lyrics: $it" },
-                            ).joinToString(" · "),
+                                source?.label?.let { AppText.get(R.string.lyrics_2, it) },
+                            ).joinMeta(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -366,7 +368,7 @@ fun AudioPlayerScreen(
                 Spacer(Modifier.height(28.dp))
 
                 Text(
-                    text = metadata.title?.toString() ?: "Not playing",
+                    text = metadata.title?.toString() ?: AppText.get(R.string.not_playing),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -378,7 +380,7 @@ fun AudioPlayerScreen(
                     text = listOfNotNull(
                         metadata.artist?.toString(),
                         metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() },
-                    ).joinToString(" · "),
+                    ).joinMeta(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -439,25 +441,25 @@ private fun PlayerControls(
     ) {
         TransportButton(
             iconRes = R.drawable.ic_shuffle,
-            description = "Shuffle",
+            description = AppText.get(R.string.shuffle),
             active = shuffle,
             onClick = { player.shuffleModeEnabled = !player.shuffleModeEnabled },
         )
         TransportButton(
             iconRes = R.drawable.ic_previous,
-            description = "Previous",
+            description = AppText.get(R.string.previous),
             onClick = { player.seekToPreviousMediaItem() },
         )
         TransportButton(
             iconRes = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-            description = if (isPlaying) "Pause" else "Play",
+            description = if (isPlaying) AppText.get(R.string.pause) else AppText.get(R.string.play),
             size = 64,
             onClick = { if (player.isPlaying) player.pause() else player.play() },
             modifier = Modifier.focusRequester(playFocus),
         )
         TransportButton(
             iconRes = R.drawable.ic_next,
-            description = "Next",
+            description = AppText.get(R.string.next),
             onClick = { player.seekToNextMediaItem() },
         )
         TransportButton(
@@ -466,7 +468,7 @@ private fun PlayerControls(
             } else {
                 R.drawable.ic_repeat
             },
-            description = "Repeat",
+            description = AppText.get(R.string.repeat),
             active = repeatMode != Player.REPEAT_MODE_OFF,
             onClick = { player.repeatMode = nextRepeatMode(player.repeatMode) },
         )

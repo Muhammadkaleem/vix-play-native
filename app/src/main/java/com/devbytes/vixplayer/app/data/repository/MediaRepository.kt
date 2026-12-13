@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
 import android.content.ContentResolver
 import android.database.ContentObserver
 import android.os.Handler
@@ -146,7 +148,7 @@ class MediaRepository @Inject constructor(
                     VideoFile(
                         mediaStoreId = id,
                         uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                        name = cursor.getString(nameCol) ?: "Unknown",
+                        name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                         durationMs = cursor.getLong(durCol),
                         path = cursor.getString(pathCol) ?: "",
                         sizeBytes = cursor.getLong(sizeCol),
@@ -182,7 +184,7 @@ class MediaRepository @Inject constructor(
             VideoFile(
                 mediaStoreId = id,
                 uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                name = cursor.getString(nameCol) ?: "Unknown",
+                name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                 durationMs = cursor.getLong(durCol),
                 path = cursor.getString(pathCol) ?: "",
                 sizeBytes = cursor.getLong(sizeCol),
@@ -212,7 +214,7 @@ class MediaRepository @Inject constructor(
             while (cursor.moveToNext()) {
                 val id   = cursor.getLong(idCol)
                 val bid  = cursor.getLong(bidCol)
-                val name = cursor.getString(bnameCol) ?: "Unknown"
+                val name = cursor.getString(bnameCol) ?: AppText.get(R.string.unknown)
                 val date = cursor.getLong(dateCol)
                 val uri  = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 val existing = buckets[bid]
@@ -334,7 +336,7 @@ class MediaRepository @Inject constructor(
                     VideoFile(
                         mediaStoreId = id,
                         uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                        name = cursor.getString(nameCol) ?: "Unknown",
+                        name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                         durationMs = cursor.getLong(durCol),
                         path = cursor.getString(pathCol) ?: "",
                         sizeBytes = cursor.getLong(sizeCol),
@@ -361,7 +363,7 @@ class MediaRepository @Inject constructor(
         return VideoFile(
             mediaStoreId = id,
             uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-            name = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)) ?: "Unknown",
+            name = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)) ?: AppText.get(R.string.unknown),
             durationMs = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)),
             path = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DATA)) ?: "",
             sizeBytes = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)),

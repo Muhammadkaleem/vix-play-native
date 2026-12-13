@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.annotation.StringRes
 import android.graphics.Color
 
 /**
@@ -7,12 +10,15 @@ import android.graphics.Color
  * `res/font`). Not a font picker — Media3 takes a `Typeface`, and scanning the device for
  * fonts is a separate feature. Saved by name, so new entries go at the end.
  */
-enum class SubtitleTypeface(val label: String) {
-    DEFAULT("Default"),
-    SANS("Sans"),
-    SERIF("Serif"),
-    MONO("Monospace"),
-    QUICKSAND("Quicksand"),
+enum class SubtitleTypeface(@StringRes private val labelRes: Int) {
+    DEFAULT(R.string.default_text),
+    SANS(R.string.sans),
+    SERIF(R.string.serif),
+    MONO(R.string.monospace),
+    QUICKSAND(R.string.quicksand),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 /**
@@ -27,18 +33,18 @@ object SubtitleColors {
     const val GREEN = 0xFF81C784.toInt()
 
     val TEXT_SWATCHES = listOf(
-        WHITE to "White",
-        YELLOW to "Yellow",
-        CYAN to "Cyan",
-        GREEN to "Green",
+        WHITE to R.string.white,
+        YELLOW to R.string.yellow,
+        CYAN to R.string.cyan,
+        GREEN to R.string.green,
     )
 
     /** Box behind the text, from fully clear to solid. */
     val BACKGROUND_SWATCHES = listOf(
-        Color.TRANSPARENT to "None",
-        0x80000000.toInt() to "Dim",
-        0xCC000000.toInt() to "Dark",
-        0xFF000000.toInt() to "Solid",
+        Color.TRANSPARENT to R.string.none,
+        0x80000000.toInt() to R.string.dim,
+        0xCC000000.toInt() to R.string.dark,
+        0xFF000000.toInt() to R.string.solid,
     )
 }
 
@@ -49,18 +55,21 @@ object SubtitleEdge {
     const val DROP_SHADOW = 2
 
     val OPTIONS = listOf(
-        NONE to "None",
-        OUTLINE to "Outline",
-        DROP_SHADOW to "Shadow",
+        NONE to R.string.none,
+        OUTLINE to R.string.outline,
+        DROP_SHADOW to R.string.shadow,
     )
 }
 
-enum class SubtitlePreset(val label: String) {
-    NETFLIX("Netflix"),
-    CINEMA("Cinema"),
-    MINIMAL("Minimal"),
-    CLASSIC("Classic"),
-    CUSTOM("Custom"),
+enum class SubtitlePreset(@StringRes private val labelRes: Int) {
+    NETFLIX(R.string.netflix),
+    CINEMA(R.string.cinema),
+    MINIMAL(R.string.minimal),
+    CLASSIC(R.string.classic),
+    CUSTOM(R.string.custom),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.DurationText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -85,5 +86,5 @@ fun DoubleTapSeekOverlay(
 
 private fun formatSeekDelta(ms: Long): String {
     val s = abs(ms) / 1000
-    return if (ms < 0) "−${s}s" else "+${s}s"
+    return (if (ms < 0) "−" else "+") + DurationText.seconds(s)
 }

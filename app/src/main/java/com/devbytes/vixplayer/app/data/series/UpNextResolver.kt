@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.data.series
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
+
 /** What the up-next order needs to know about a video — no Android types, so it unit-tests on the JVM. */
 data class SeriesItem(val id: Long, val name: String, val path: String)
 
@@ -93,7 +96,7 @@ object UpNextResolver {
             upcomingIds = (ahead + ordered.take(index)).take(limit).map { it.id },
             episode = null,
             codes = emptyMap(),
-            positionLabel = if (ordered.size > 1) "${index + 1} of ${ordered.size}" else null,
+            positionLabel = if (ordered.size > 1) AppText.get(R.string.of, index + 1, ordered.size) else null,
         )
     }
 

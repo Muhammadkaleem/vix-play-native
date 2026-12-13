@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devbytes.vixplayer.app.data.repository.FavoritesRepository
@@ -118,7 +120,7 @@ class DashboardViewModel @Inject constructor(
             val categories = buildList {
                 byCount.take(3).forEach { add(LibraryCategory(it.name, it.videoCount)) }
                 val other = byCount.drop(3).sumOf { it.videoCount }
-                if (other > 0) add(LibraryCategory("Other", other))
+                if (other > 0) add(LibraryCategory(AppText.get(R.string.other), other))
             }
             val stats = LibraryStats(
                 videoCount = allVideos.size,

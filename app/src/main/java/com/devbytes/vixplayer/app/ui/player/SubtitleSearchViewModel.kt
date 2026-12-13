@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -121,7 +123,7 @@ class SubtitleSearchViewModel @Inject constructor(
             else -> device.language
         }
         val codes = (listOf(deviceCode, "en") + COMMON_LANGUAGES).distinct()
-        return codes.map { SubtitleLanguage(it, labelFor(it)) } + SubtitleLanguage(null, "All languages")
+        return codes.map { SubtitleLanguage(it, labelFor(it)) } + SubtitleLanguage(null, AppText.get(R.string.all_languages))
     }
 
     private fun labelFor(code: String): String {

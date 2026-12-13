@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.player.lyrics
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
 import java.text.Normalizer
 import java.util.Locale
 
@@ -60,5 +62,6 @@ object LyricsMatch {
             .lowercase(Locale.ROOT)
 
     private fun isUnknown(artist: String) =
-        artist.equals("<unknown>", ignoreCase = true) || artist.equals("Unknown artist", ignoreCase = true)
+        artist.equals("<unknown>", ignoreCase = true) || artist.equals("Unknown artist", ignoreCase = true) ||
+            artist == runCatching { AppText.get(R.string.unknown_artist) }.getOrNull()
 }

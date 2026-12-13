@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.app.Activity
 import android.net.Uri
 import androidx.compose.animation.EnterTransition
@@ -397,8 +399,8 @@ fun VixPlayNavGraph(
     LaunchedEffect(updateReady) {
         if (updateReady) {
             val result = snackbarHostState.showSnackbar(
-                message = "Update ready",
-                actionLabel = "Restart",
+                message = AppText.get(R.string.update_ready),
+                actionLabel = AppText.get(R.string.restart),
                 duration = SnackbarDuration.Indefinite,
             )
             if (result == SnackbarResult.ActionPerformed) onInstallUpdate()
@@ -410,8 +412,8 @@ fun VixPlayNavGraph(
     LaunchedEffect(Unit) {
         adsViewModel.adFreeOffers.collect {
             val result = snackbarHostState.showSnackbar(
-                message = "Skip ads like that: watch one short video for ${RewardConfig.REWARD_PER_AD_MS / RewardConfig.HOUR_MS} hours ad-free",
-                actionLabel = "Go ad-free",
+                message = AppText.get(R.string.skip_ads_like_that_watch_one_short_video_for_hou, RewardConfig.REWARD_PER_AD_MS / RewardConfig.HOUR_MS),
+                actionLabel = AppText.get(R.string.go_ad_free),
                 withDismissAction = true,
                 duration = SnackbarDuration.Long,
             )
@@ -457,8 +459,8 @@ fun VixPlayNavGraph(
                         onDismissed = { undo ->
                             snackbarScope.launch {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Playback stopped",
-                                    actionLabel = "Undo",
+                                    message = AppText.get(R.string.playback_stopped),
+                                    actionLabel = AppText.get(R.string.undo),
                                     duration = SnackbarDuration.Short,
                                 )
                                 if (result == SnackbarResult.ActionPerformed) undo()

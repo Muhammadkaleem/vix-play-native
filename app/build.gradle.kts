@@ -125,6 +125,11 @@ android {
         compose = true
         buildConfig = true
     }
+    // Lists the translated languages (values-hi, -ur, -es, -pt, -in) so Android 13+ offers
+    // a per-app language under System settings › Apps › VixPlay › Language.
+    androidResources {
+        generateLocaleConfig = true
+    }
 }
 
 // One profile for both stores (the Play-only ad classes in it are simply unused on Amazon),

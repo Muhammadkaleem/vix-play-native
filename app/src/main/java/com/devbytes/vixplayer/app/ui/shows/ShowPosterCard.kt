@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.shows
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,7 +77,7 @@ fun ShowPosterCard(entry: ShowWithVideos, modifier: Modifier = Modifier, onClick
                 .aspectRatio(4f / 3f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClickLabel = "Open show", onClick = onClick),
+                .clickable(onClickLabel = AppText.get(R.string.open_show), onClick = onClick),
         ) {
             AsyncImage(
                 model = poster,
@@ -189,5 +190,5 @@ private fun StackEdge(widthFraction: Float, alpha: Float) {
 private fun sizeLabel(show: Show): String {
     val seasons = show.seasons.count { it != 0 }
     val episodes = show.episodes.size
-    return "${if (seasons == 1) "1 Season" else "$seasons Seasons"} · ${if (episodes == 1) "1 Episode" else "$episodes Episodes"}"
+    return AppText.plural(R.plurals.n_seasons_title, seasons) + " · " + AppText.plural(R.plurals.n_episodes_title, episodes)
 }

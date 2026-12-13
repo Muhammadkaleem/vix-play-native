@@ -68,12 +68,12 @@ private data class NavItem(
     val label: String,
 )
 
-private val NAV_ITEMS = listOf(
-    NavItem(TAB_HOME_ROUTE,     R.drawable.ic_nav_home,    R.drawable.ic_nav_home_filled,     "Home"),
-    NavItem(TAB_VIDEO_ROUTE,    R.drawable.ic_nav_video,   R.drawable.ic_nav_video_filled,    "Video"),
-    NavItem(TAB_AUDIO_ROUTE,    R.drawable.ic_nav_audio,   R.drawable.ic_nav_audio_filled,    "Audio"),
-    NavItem(TAB_NETWORK_ROUTE,  R.drawable.ic_nav_network, R.drawable.ic_nav_network_filled,  "Network"),
-    NavItem(TAB_SETTINGS_ROUTE, R.drawable.ic_settings,    R.drawable.ic_nav_settings_filled, "Settings"),
+private val NAV_ITEMS get() = listOf(
+    NavItem(TAB_HOME_ROUTE,     R.drawable.ic_nav_home,    R.drawable.ic_nav_home_filled,     AppText.get(R.string.home)),
+    NavItem(TAB_VIDEO_ROUTE,    R.drawable.ic_nav_video,   R.drawable.ic_nav_video_filled,    AppText.get(R.string.video)),
+    NavItem(TAB_AUDIO_ROUTE,    R.drawable.ic_nav_audio,   R.drawable.ic_nav_audio_filled,    AppText.get(R.string.audio)),
+    NavItem(TAB_NETWORK_ROUTE,  R.drawable.ic_nav_network, R.drawable.ic_nav_network_filled,  AppText.get(R.string.network)),
+    NavItem(TAB_SETTINGS_ROUTE, R.drawable.ic_settings,    R.drawable.ic_nav_settings_filled, AppText.get(R.string.settings)),
 )
 
 // ── Geometry (measured off the reference recording, scaled to dp) ─────────────

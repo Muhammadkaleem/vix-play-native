@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import com.devbytes.vixplayer.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -77,7 +78,7 @@ fun SubtitleSyncHud(
                     modifier = Modifier.padding(vertical = 6.dp),
                 )
                 Text(
-                    text = if (offsetMs == 0L) "In sync" else if (offsetMs > 0) "Subtitles later" else "Subtitles earlier",
+                    text = if (offsetMs == 0L) AppText.get(R.string.in_sync) else if (offsetMs > 0) AppText.get(R.string.subtitles_later) else AppText.get(R.string.subtitles_earlier),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnScrim.copy(alpha = 0.6f),
                 )

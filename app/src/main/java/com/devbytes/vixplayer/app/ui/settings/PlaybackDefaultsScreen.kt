@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,7 @@ fun PlaybackDefaultsScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
-            SectionHeader("Playback & Autoplay")
+            SectionHeader(AppText.get(R.string.playback_autoplay))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.autoplay_next_video)) },
                 supportingContent = {
@@ -114,7 +115,7 @@ fun PlaybackDefaultsScreen(
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
             )
 
-            SectionHeader("Audio")
+            SectionHeader(AppText.get(R.string.audio))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.background_playback)) },
                 supportingContent = {

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
@@ -83,9 +84,9 @@ fun LyricsPane(
                 iconRes = R.drawable.ic_lyrics,
                 title = stringResource(R.string.no_lyrics_for_this_song),
                 body = stringResource(R.string.put_a_lrc_file_named_like_the_song_in_the_same_f),
-                primaryLabel = onChooseFile?.let { "Choose a file" },
+                primaryLabel = onChooseFile?.let { AppText.get(R.string.choose_a_file) },
                 onPrimary = onChooseFile,
-                secondaryLabel = "Lyrics settings",
+                secondaryLabel = AppText.get(R.string.lyrics_settings),
                 onSecondary = onOpenSettings,
             )
             is LyricsState.Ready -> when (val lyrics = state.found.lyrics) {
@@ -212,7 +213,7 @@ private fun LyricLineText(
             .clip(RoundedCornerShape(12.dp))
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClickLabel = "Play from this line", onClick = onClick)
+                    Modifier.clickable(onClickLabel = AppText.get(R.string.play_from_this_line), onClick = onClick)
                 } else {
                     Modifier
                 },

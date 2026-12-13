@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -74,7 +75,7 @@ fun ErrorOverlay(
     message: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Can't play this video",
+    title: String = AppText.get(R.string.can_t_play_this_video),
     onRetry: (() -> Unit)? = null,
     /** Hands the file to another player — offered when this device can't decode it. */
     onOpenElsewhere: (() -> Unit)? = null,
@@ -354,7 +355,7 @@ private fun UnlockPrompt(accent: Color) {
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            "Swipe up to unlock",
+            AppText.get(R.string.swipe_up_to_unlock),
             style = MaterialTheme.typography.labelLarge,
             color = OnScrim,
             fontWeight = FontWeight.Medium,

@@ -1,11 +1,17 @@
 package com.devbytes.vixplayer.app.player.lyrics
 
+import com.devbytes.vixplayer.app.testing.EnglishStrings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** Line lookup, which source wins, file-name matching and the timing label. */
 class LyricsRulesTest {
+    init {
+        EnglishStrings.install()
+    }
+
 
     private val song = Lyrics.Synced(
         listOf(LyricLine(1_000, "a"), LyricLine(5_000, "b"), LyricLine(9_000, "c")),

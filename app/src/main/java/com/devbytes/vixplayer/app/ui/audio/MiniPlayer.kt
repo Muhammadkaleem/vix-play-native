@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -251,7 +252,7 @@ fun MiniPlayer(
                     // A swipe can't be performed with TalkBack; expose stopping as an action.
                     .semantics {
                         customActions = listOf(
-                            CustomAccessibilityAction("Stop playback") { dismiss(); true },
+                            CustomAccessibilityAction(AppText.get(R.string.stop_playback)) { dismiss(); true },
                         )
                     }
                     .graphicsLayer {
@@ -269,7 +270,7 @@ fun MiniPlayer(
                     .clip(CardShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CardShape)
-                    .clickable(onClickLabel = "Open player", onClick = ::expand),
+                    .clickable(onClickLabel = AppText.get(R.string.open_player), onClick = ::expand),
             ) {
                 Row(
                     modifier = Modifier
@@ -281,7 +282,7 @@ fun MiniPlayer(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = metadata.title?.toString() ?: "Not playing",
+                            text = metadata.title?.toString() ?: AppText.get(R.string.not_playing),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -300,7 +301,7 @@ fun MiniPlayer(
                     IconButton(onClick = { Util.handlePlayPauseButtonAction(player) }) {
                         Icon(
                             painter = painterResource(if (showPlay) R.drawable.ic_play else R.drawable.ic_pause),
-                            contentDescription = if (showPlay) "Play" else "Pause",
+                            contentDescription = if (showPlay) AppText.get(R.string.play) else AppText.get(R.string.pause),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(26.dp),
                         )

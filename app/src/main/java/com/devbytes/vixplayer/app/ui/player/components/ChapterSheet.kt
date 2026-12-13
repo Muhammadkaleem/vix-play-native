@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import com.devbytes.vixplayer.app.R
 import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
@@ -96,7 +99,7 @@ fun ChapterSheet(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
         )
         Text(
-            text = stringResource(R.string.chapters_2, chapters.size),
+            text = pluralStringResource(R.plurals.n_chapters, chapters.size, chapters.size),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
@@ -178,8 +181,8 @@ private fun ChapterRow(
                 )
                 val details = listOfNotNull(
                     lengthMs?.let { formatChapterLength(it) },
-                    "Playing".takeIf { current },
-                ).joinToString("  ·  ")
+                    AppText.get(R.string.playing).takeIf { current },
+                ).joinMeta("  ·  ")
                 if (details.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.text_3, details),
@@ -197,11 +200,11 @@ private fun ChapterRow(
 internal fun formatChapterLength(ms: Long): String {
     val totalSec = ms / 1000
     return when {
-        totalSec < 60 -> "$totalSec sec"
-        totalSec < 3600 -> "${(totalSec + 30) / 60} min"
+        totalSec < 60 -> AppText.get(R.string.sec, totalSec)
+        totalSec < 3600 -> AppText.get(R.string.min, (totalSec + 30) / 60)
         else -> {
             val minutes = (totalSec + 30) / 60
-            if (minutes % 60 == 0L) "${minutes / 60} h" else "${minutes / 60} h ${minutes % 60} min"
+            if (minutes % 60 == 0L) "${minutes / 60} h" else AppText.get(R.string.h_min, minutes / 60, minutes % 60)
         }
     }
 }

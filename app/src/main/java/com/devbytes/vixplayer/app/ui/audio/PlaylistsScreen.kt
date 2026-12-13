@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -109,7 +111,7 @@ fun PlaylistsScreen(
         NameDialog(
             title = stringResource(R.string.new_playlist),
             initial = "",
-            confirmLabel = "Create",
+            confirmLabel = AppText.get(R.string.create),
             onConfirm = { viewModel.create(it); createDialog = false },
             onDismiss = { createDialog = false },
         )
@@ -119,7 +121,7 @@ fun PlaylistsScreen(
         NameDialog(
             title = stringResource(R.string.rename_playlist),
             initial = playlist.name,
-            confirmLabel = "Rename",
+            confirmLabel = AppText.get(R.string.rename),
             onConfirm = { viewModel.rename(playlist, it); renaming = null },
             onDismiss = { renaming = null },
         )
@@ -158,7 +160,7 @@ private fun PlaylistRowItem(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (count == 1) "1 track" else "$count tracks",
+                text = pluralStringResource(R.plurals.n_tracks, count, count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

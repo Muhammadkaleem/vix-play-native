@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.widget.Toast
@@ -71,7 +73,7 @@ fun LyricsSettingsScreen(
         try {
             pickFolder.launch(null)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, "This device has no folder picker", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, AppText.get(R.string.this_device_has_no_folder_picker), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -96,7 +98,7 @@ fun LyricsSettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionHeader("Music player")
+            SectionHeader(AppText.get(R.string.music_player))
             SwitchRow(
                 title = stringResource(R.string.show_lyrics),
                 body = stringResource(R.string.adds_a_lyrics_button_to_the_music_player),
@@ -121,7 +123,7 @@ fun LyricsSettingsScreen(
                 onChange = viewModel::setKeepScreenOn,
             )
 
-            SectionHeader("Text size")
+            SectionHeader(AppText.get(R.string.text_size))
             Column(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
@@ -141,7 +143,7 @@ fun LyricsSettingsScreen(
                 TextSizePreview(settings.textSize)
             }
 
-            SectionHeader("Where lyrics come from")
+            SectionHeader(AppText.get(R.string.where_lyrics_come_from))
             Text(
                 text = stringResource(R.string.lyrics_are_read_from_files_on_this_device_vixpla),
                 style = MaterialTheme.typography.bodySmall,
@@ -205,11 +207,12 @@ fun LyricsSettingsScreen(
 
 private fun folderText(name: String?, status: LyricsFolderStatus): String = when (status) {
     LyricsFolderStatus.NotSet ->
-        "Not set. Choose a folder of .lrc files — they're matched by the song's file name or \"Artist - Title\", in any subfolder."
-    LyricsFolderStatus.Checking -> "${name ?: "Folder"} · checking…"
-    is LyricsFolderStatus.Ready -> "${name ?: "Folder"} · " +
-        if (status.files == 1) "1 lyrics file" else "${status.files} lyrics files"
-    LyricsFolderStatus.NoAccess -> "${name ?: "Folder"} · VixPlay can't read this folder any more. Tap to choose it again."
+        AppText.get(R.string.not_set_choose_a_folder_of_lrc_files_they_re_mat)
+    LyricsFolderStatus.Checking -> (name ?: AppText.get(R.string.folder)) + " · " + AppText.get(R.string.checking)
+    is LyricsFolderStatus.Ready -> (name ?: AppText.get(R.string.folder)) + " · " +
+        AppText.plural(R.plurals.n_lyrics_files, status.files)
+    LyricsFolderStatus.NoAccess -> (name ?: AppText.get(R.string.folder)) + " · " +
+        AppText.get(R.string.vixplay_can_t_read_this_folder_any_more)
 }
 
 @Composable
@@ -226,7 +229,7 @@ private fun TextSizePreview(size: LyricsTextSize) {
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "The line before",
+                AppText.get(R.string.the_line_before),
                 style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             )

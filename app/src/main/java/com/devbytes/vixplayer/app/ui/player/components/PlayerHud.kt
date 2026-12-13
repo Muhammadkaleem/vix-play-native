@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -281,7 +282,7 @@ fun PlayerHud(
                         ) {
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                contentDescription = if (isPlaying) AppText.get(R.string.pause) else AppText.get(R.string.play),
                                 tint = OnScrim,
                                 modifier = Modifier.size(36.dp),
                             )

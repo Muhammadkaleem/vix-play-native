@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.os.Build
 import androidx.compose.foundation.border
@@ -88,7 +89,7 @@ fun ThemeSkinsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
         ) {
-            SectionLabel("Base theme")
+            SectionLabel(AppText.get(R.string.base_theme))
             modes.forEach { mode ->
                 ThemeModeRow(
                     mode = mode,
@@ -98,7 +99,7 @@ fun ThemeSkinsScreen(
             }
 
             Spacer(Modifier.size(16.dp))
-            SectionLabel("Accent")
+            SectionLabel(AppText.get(R.string.accent))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -116,7 +117,7 @@ fun ThemeSkinsScreen(
             }
 
             Spacer(Modifier.size(24.dp))
-            SectionLabel("Preview")
+            SectionLabel(AppText.get(R.string.preview))
             PreviewCard()
             Spacer(Modifier.size(24.dp))
         }

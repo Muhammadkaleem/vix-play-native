@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import android.graphics.Typeface
 import androidx.compose.foundation.background
@@ -70,7 +71,7 @@ fun SubtitleStyleEditor(
             SubtitlePreviewStrip(style)
         }
 
-        SectionLabel("Preset")
+        SectionLabel(AppText.get(R.string.preset))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SubtitlePreset.entries.filter { it != SubtitlePreset.CUSTOM }.forEach { preset ->
                 FilterChip(
@@ -81,14 +82,14 @@ fun SubtitleStyleEditor(
             }
         }
 
-        SectionLabel("Text size")
+        SectionLabel(AppText.get(R.string.text_size))
         Slider(
             value = style.textSizeFraction,
             onValueChange = { onChange(style.custom(textSizeFraction = it)) },
             valueRange = 0.03f..0.12f,
         )
 
-        SectionLabel("Position")
+        SectionLabel(AppText.get(R.string.position))
         Text(
             text = stringResource(R.string.distance_from_the_bottom_of_the_video),
             style = MaterialTheme.typography.bodySmall,
@@ -100,32 +101,32 @@ fun SubtitleStyleEditor(
             valueRange = 0.0f..0.30f,
         )
 
-        SectionLabel("Text colour")
+        SectionLabel(AppText.get(R.string.text_colour))
         SwatchRow(
             swatches = SubtitleColors.TEXT_SWATCHES,
             selected = style.textColor,
             onSelect = { onChange(style.custom(textColor = it)) },
         )
 
-        SectionLabel("Background")
+        SectionLabel(AppText.get(R.string.background))
         SwatchRow(
             swatches = SubtitleColors.BACKGROUND_SWATCHES,
             selected = style.backgroundColor,
             onSelect = { onChange(style.custom(backgroundColor = it)) },
         )
 
-        SectionLabel("Edge")
+        SectionLabel(AppText.get(R.string.edge))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SubtitleEdge.OPTIONS.forEach { (value, label) ->
+            SubtitleEdge.OPTIONS.forEach { (value, labelRes) ->
                 FilterChip(
                     selected = style.edgeType == value,
                     onClick = { onChange(style.custom(edgeType = value)) },
-                    label = { Text(label) },
+                    label = { Text(stringResource(labelRes)) },
                 )
             }
         }
 
-        SectionLabel("Font")
+        SectionLabel(AppText.get(R.string.font))
         // Wraps: five fonts don't fit one row on a phone.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SubtitleTypeface.entries.forEach { face ->
@@ -137,7 +138,7 @@ fun SubtitleStyleEditor(
             }
         }
 
-        SectionLabel("Embedded styles")
+        SectionLabel(AppText.get(R.string.embedded_styles))
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -149,9 +150,7 @@ fun SubtitleStyleEditor(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = stringResource(R.string.ass_ssa_subtitles_carry_their_own_fonts_colours) +
-                        "Leave off to show them as the file draws them; turn on to use " +
-                        "the style above.",
+                    text = stringResource(R.string.embedded_styles_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -194,12 +193,13 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun SwatchRow(
-    swatches: List<Pair<Int, String>>,
+    swatches: List<Pair<Int, Int>>,
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        swatches.forEach { (value, label) ->
+        swatches.forEach { (value, labelRes) ->
+            val label = stringResource(labelRes)
             Box(
                 modifier = Modifier
                     .size(40.dp)

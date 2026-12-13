@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.player
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
+
 /**
  * An episode's end credits, as offsets from its start — found in its audio by comparing its
  * ending with its neighbours' (Series Mode phase 4). Once the credits start, the player offers
@@ -45,9 +48,9 @@ fun resolveCredits(
 
 /** Why a marked credits start can't be saved yet; null when it can. */
 fun creditsMarkError(startMs: Long?, durationMs: Long): String? = when {
-    startMs == null -> "Set where the credits start"
-    durationMs > 0 && startMs < durationMs / 2 -> "Credits are in the second half of an episode"
-    durationMs > 0 && durationMs - startMs < MIN_CREDITS_MS -> "Credits run at least 5 seconds"
+    startMs == null -> AppText.get(R.string.set_where_the_credits_start)
+    durationMs > 0 && startMs < durationMs / 2 -> AppText.get(R.string.credits_are_in_the_second_half_of_an_episode)
+    durationMs > 0 && durationMs - startMs < MIN_CREDITS_MS -> AppText.get(R.string.credits_run_at_least_5_seconds)
     else -> null
 }
 
@@ -55,7 +58,7 @@ fun creditsMarkError(startMs: Long?, durationMs: Long): String? = when {
 const val MIN_CREDITS_MS = 5_000L
 
 /** "From 45:10" for the options tile. */
-fun CreditsWindow.label(): String = "From ${formatIntroTime(startMs)}"
+fun CreditsWindow.label(): String = AppText.get(R.string.from, formatIntroTime(startMs))
 
 /** Seconds "Next episode" counts down at the credits when autoplay is on. */
 const val CREDITS_COUNTDOWN_S = 10

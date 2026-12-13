@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +108,7 @@ private fun RewardRow(entry: RewardEntry) {
         }
         Column(Modifier.weight(1f)) {
             Text(
-                "+${RewardConfig.label(entry.earnedMs)} Pro",
+                AppText.get(R.string.pro, RewardConfig.label(entry.earnedMs)),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -118,14 +119,14 @@ private fun RewardRow(entry: RewardEntry) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Pro until ${formatDateTime(entry.expiryAfter)}",
+                AppText.get(R.string.pro_until, formatDateTime(entry.expiryAfter)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (entry.verified) {
             Text(
-                "Verified",
+                AppText.get(R.string.verified),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color(0xFF7CE7A6),
                 fontWeight = FontWeight.SemiBold,

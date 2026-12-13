@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devbytes.vixplayer.app.data.db.entity.NetworkServer
@@ -70,7 +72,7 @@ class NetworkSharesViewModel @Inject constructor(
             runCatching { repository.list(server, path) }
                 .onSuccess { _ui.value = SharesUi.Browsing(server, path, it) }
                 .onFailure { e ->
-                    val msg = (e as? ShareException)?.message ?: "Couldn't open this share."
+                    val msg = (e as? ShareException)?.message ?: AppText.get(R.string.couldn_t_open_this_share)
                     _ui.value = SharesUi.Error(msg, server, path)
                 }
         }

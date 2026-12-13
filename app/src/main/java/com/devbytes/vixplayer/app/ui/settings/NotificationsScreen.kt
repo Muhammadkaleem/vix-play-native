@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -104,21 +105,21 @@ fun NotificationsScreen(
 
             PulseToggleRow(
                 title = stringResource(R.string.resume_reminders),
-                description = "Nudge to finish a video you started.",
+                description = AppText.get(R.string.nudge_to_finish_a_video_you_started),
                 checked = settings.resume,
                 enabled = settings.master,
                 onChange = { viewModel.setResume(it) },
             )
             PulseToggleRow(
                 title = stringResource(R.string.new_videos),
-                description = "Let you know when new videos are added.",
+                description = AppText.get(R.string.let_you_know_when_new_videos_are_added),
                 checked = settings.newVideos,
                 enabled = settings.master,
                 onChange = { viewModel.setNewVideos(it) },
             )
             PulseToggleRow(
                 title = stringResource(R.string.weekly_recap),
-                description = "A quiet weekly summary of what you watched.",
+                description = AppText.get(R.string.a_quiet_weekly_summary_of_what_you_watched),
                 checked = settings.digest,
                 enabled = settings.master,
                 onChange = { viewModel.setDigest(it) },

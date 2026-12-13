@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.annotation.StringRes
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devbytes.vixplayer.app.data.repository.AudioRepository
@@ -23,7 +26,11 @@ import java.text.Normalizer
 import javax.inject.Inject
 
 /** The four filter tabs over the unified search results. */
-enum class SearchCategory(val label: String) { ALL("All"), VIDEOS("Videos"), AUDIO("Audio"), FOLDERS("Folders") }
+enum class SearchCategory(@StringRes private val labelRes: Int) {
+    ALL(R.string.all), VIDEOS(R.string.videos), AUDIO(R.string.audio), FOLDERS(R.string.folders);
+
+    val label: String get() = AppText.get(labelRes)
+}
 
 sealed interface SearchUiState {
     /** Blank query — show recent searches / guidance. */

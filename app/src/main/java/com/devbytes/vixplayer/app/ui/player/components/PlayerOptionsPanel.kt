@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -80,7 +81,7 @@ data class PlayerOptionsValues(
     /** "3 of 12" — the chapter playing; null hides the tile (the file has no chapters). */
     val chaptersLabel: String? = null,
     /** A–B repeat's state: "Off", "A 1:23 · tap for B", "1:23–1:45". */
-    val abRepeatLabel: String = "Off",
+    val abRepeatLabel: String = "",
 )
 
 // Reference palette: bright white content over a frosted, translucent dark panel.
@@ -204,53 +205,53 @@ fun PlayerOptionsPanel(
                                 .background(HandleColor),
                         )
 
-                        Section("Playback", gap) {
-                            Tile(R.drawable.ic_speed, "Speed", values.speedLabel, tileWidth) { close(onDismiss, onSpeed) }
+                        Section(AppText.get(R.string.playback), gap) {
+                            Tile(R.drawable.ic_speed, AppText.get(R.string.speed), values.speedLabel, tileWidth) { close(onDismiss, onSpeed) }
                             if (values.audioLabel != null) {
-                                Tile(R.drawable.ic_audio_track, "Audio", values.audioLabel, tileWidth) { close(onDismiss, onAudio) }
+                                Tile(R.drawable.ic_audio_track, AppText.get(R.string.audio), values.audioLabel, tileWidth) { close(onDismiss, onAudio) }
                             }
-                            Tile(R.drawable.ic_subtitles, "Subtitles", values.subtitlesLabel, tileWidth) { close(onDismiss, onSubtitles) }
-                            Tile(R.drawable.ic_aspect, "Aspect Ratio", values.aspectLabel, tileWidth, onClick = onAspect)
+                            Tile(R.drawable.ic_subtitles, AppText.get(R.string.subtitles), values.subtitlesLabel, tileWidth) { close(onDismiss, onSubtitles) }
+                            Tile(R.drawable.ic_aspect, AppText.get(R.string.aspect_ratio), values.aspectLabel, tileWidth, onClick = onAspect)
                             if (values.chaptersLabel != null) {
-                                Tile(R.drawable.ic_chapters, "Chapters", values.chaptersLabel, tileWidth) { close(onDismiss, onChapters) }
+                                Tile(R.drawable.ic_chapters, AppText.get(R.string.chapters), values.chaptersLabel, tileWidth) { close(onDismiss, onChapters) }
                             }
                         }
 
-                        Section("Playback Options", gap) {
-                            Tile(R.drawable.ic_repeat, "Repeat Mode", values.repeatLabel, tileWidth, onClick = onRepeat)
-                            Tile(R.drawable.ic_ab_repeat, "A–B Repeat", values.abRepeatLabel, tileWidth, onClick = onAbRepeat)
-                            Tile(R.drawable.ic_timer, "Sleep Timer", values.sleepLabel, tileWidth) { close(onDismiss, onSleepTimer) }
+                        Section(AppText.get(R.string.playback_options), gap) {
+                            Tile(R.drawable.ic_repeat, AppText.get(R.string.repeat_mode), values.repeatLabel, tileWidth, onClick = onRepeat)
+                            Tile(R.drawable.ic_ab_repeat, AppText.get(R.string.a_b_repeat), values.abRepeatLabel, tileWidth, onClick = onAbRepeat)
+                            Tile(R.drawable.ic_timer, AppText.get(R.string.sleep_timer_3), values.sleepLabel, tileWidth) { close(onDismiss, onSleepTimer) }
                             if (values.introLabel != null) {
-                                Tile(R.drawable.ic_skip_next, "Skip Intro", values.introLabel, tileWidth) { close(onDismiss, onIntro) }
+                                Tile(R.drawable.ic_skip_next, AppText.get(R.string.skip_intro_2), values.introLabel, tileWidth) { close(onDismiss, onIntro) }
                             }
                             if (values.creditsLabel != null) {
-                                Tile(R.drawable.ic_list, "End Credits", values.creditsLabel, tileWidth) { close(onDismiss, onCredits) }
+                                Tile(R.drawable.ic_list, AppText.get(R.string.end_credits), values.creditsLabel, tileWidth) { close(onDismiss, onCredits) }
                             }
                             if (values.touchControls) {
-                                Tile(R.drawable.ic_lock, "Lock Screen", tileWidth = tileWidth) { close(onDismiss, onLock) }
+                                Tile(R.drawable.ic_lock, AppText.get(R.string.lock_screen), tileWidth = tileWidth) { close(onDismiss, onLock) }
                             }
-                            Tile(R.drawable.ic_background, "Background Play", if (values.backgroundOn) "On" else "Off", tileWidth, onClick = onBackgroundPlay)
+                            Tile(R.drawable.ic_background, AppText.get(R.string.background_play), if (values.backgroundOn) AppText.get(R.string.on) else AppText.get(R.string.off), tileWidth, onClick = onBackgroundPlay)
                             if (values.touchControls) {
-                                Tile(R.drawable.ic_rotate, "Orientation", values.orientationLabel, tileWidth, onClick = onOrientation)
+                                Tile(R.drawable.ic_rotate, AppText.get(R.string.orientation), values.orientationLabel, tileWidth, onClick = onOrientation)
                             }
                         }
 
-                        Section("Tools", gap) {
-                            Tile(R.drawable.ic_screenshot, "Screenshot", tileWidth = tileWidth) { close(onDismiss, onScreenshot) }
-                            Tile(R.drawable.ic_info, "Video Info", tileWidth = tileWidth) { close(onDismiss, onVideoInfo) }
-                            Tile(R.drawable.ic_equalizer, "Equalizer", tileWidth = tileWidth, iconTint = accent) { close(onDismiss, onEqualizer) }
+                        Section(AppText.get(R.string.tools), gap) {
+                            Tile(R.drawable.ic_screenshot, AppText.get(R.string.screenshot), tileWidth = tileWidth) { close(onDismiss, onScreenshot) }
+                            Tile(R.drawable.ic_info, AppText.get(R.string.video_info), tileWidth = tileWidth) { close(onDismiss, onVideoInfo) }
+                            Tile(R.drawable.ic_equalizer, AppText.get(R.string.equalizer), tileWidth = tileWidth, iconTint = accent) { close(onDismiss, onEqualizer) }
                             if (values.supportsPip) {
                                 // Spaces, not hyphens: the line breaker split "Picture-in-Pictu/re" mid-word in a narrow tile.
-                                Tile(R.drawable.ic_pip, "Picture in Picture", tileWidth = tileWidth) { close(onDismiss, onPip) }
+                                Tile(R.drawable.ic_pip, AppText.get(R.string.picture_in_picture_2), tileWidth = tileWidth) { close(onDismiss, onPip) }
                             }
                         }
 
-                        Section("Playlist & Share", gap) {
+                        Section(AppText.get(R.string.playlist_share), gap) {
                             if (values.canFavorite) {
-                                Tile(R.drawable.ic_favorite, "Add to Favorites", tileWidth = tileWidth, onClick = onFavorite)
+                                Tile(R.drawable.ic_favorite, AppText.get(R.string.add_to_favorites_2), tileWidth = tileWidth, onClick = onFavorite)
                             }
-                            Tile(R.drawable.ic_skip_next, "Play Next", tileWidth = tileWidth, enabled = values.hasNext) { close(onDismiss, onPlayNext) }
-                            Tile(R.drawable.ic_share, "Share", tileWidth = tileWidth) { close(onDismiss, onShare) }
+                            Tile(R.drawable.ic_skip_next, AppText.get(R.string.play_next_2), tileWidth = tileWidth, enabled = values.hasNext) { close(onDismiss, onPlayNext) }
+                            Tile(R.drawable.ic_share, AppText.get(R.string.share), tileWidth = tileWidth) { close(onDismiss, onShare) }
                         }
 
                         Spacer(Modifier.height(10.dp))

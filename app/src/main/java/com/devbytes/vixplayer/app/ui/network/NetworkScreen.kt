@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,7 +52,7 @@ fun NetworkScreen(
                 NetworkHubRow(
                     iconRes = R.drawable.ic_nav_network,
                     title = stringResource(R.string.stream_by_url),
-                    description = "Play an HTTP, HLS, DASH, or RTSP link",
+                    description = AppText.get(R.string.play_an_http_hls_dash_or_rtsp_link),
                     onClick = onStreamClick,
                 )
                 HubDivider()
@@ -60,7 +61,7 @@ fun NetworkScreen(
                 NetworkHubRow(
                     iconRes = R.drawable.ic_folder,
                     title = stringResource(R.string.network_shares),
-                    description = "Browse SMB and FTP servers",
+                    description = AppText.get(R.string.browse_smb_and_ftp_servers),
                     onClick = onSmbClick,
                 )
                 HubDivider()

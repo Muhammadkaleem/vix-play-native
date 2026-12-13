@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.player
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
+
 /**
  * A show's intro, as offsets from the start of an episode. Marked once by the user and
  * offered as "Skip intro" on the show's other episodes (Series Mode phase 3a).
@@ -73,12 +76,12 @@ fun resolveIntro(
 
 /** Why a marked window can't be saved yet; null when it can. */
 fun introMarkError(startMs: Long?, endMs: Long?, durationMs: Long): String? = when {
-    startMs == null -> "Set where the intro starts"
-    endMs == null -> "Set where the intro ends"
-    endMs <= startMs -> "The end must come after the start"
-    endMs - startMs < IntroWindow.MIN_LENGTH_MS -> "An intro is at least 5 seconds"
-    endMs - startMs > IntroWindow.MAX_LENGTH_MS -> "An intro is at most 10 minutes"
-    durationMs > 0 && endMs > durationMs -> "The end is past the episode's end"
+    startMs == null -> AppText.get(R.string.set_where_the_intro_starts)
+    endMs == null -> AppText.get(R.string.set_where_the_intro_ends)
+    endMs <= startMs -> AppText.get(R.string.the_end_must_come_after_the_start)
+    endMs - startMs < IntroWindow.MIN_LENGTH_MS -> AppText.get(R.string.an_intro_is_at_least_5_seconds)
+    endMs - startMs > IntroWindow.MAX_LENGTH_MS -> AppText.get(R.string.an_intro_is_at_most_10_minutes)
+    durationMs > 0 && endMs > durationMs -> AppText.get(R.string.the_end_is_past_the_episode_s_end)
     else -> null
 }
 

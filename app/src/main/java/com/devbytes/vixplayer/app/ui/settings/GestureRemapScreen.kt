@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,8 +77,8 @@ fun GestureRemapScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            SectionHeader("Swipe up / down")
-            Hint("Slide vertically on one half of the video.")
+            SectionHeader(AppText.get(R.string.swipe_up_down))
+            Hint(AppText.get(R.string.slide_vertically_on_one_half_of_the_video))
 
             ChipRow(
                 title = stringResource(R.string.left_side),
@@ -94,8 +95,8 @@ fun GestureRemapScreen(
                 onSelect = viewModel::setRightDrag,
             )
 
-            SectionHeader("Double-tap")
-            Hint("Double-tap one half to jump. The side sets the direction.")
+            SectionHeader(AppText.get(R.string.double_tap))
+            Hint(AppText.get(R.string.double_tap_one_half_to_jump_the_side_sets_the_di))
 
             ChipRow(
                 title = stringResource(R.string.left_side),
@@ -112,11 +113,9 @@ fun GestureRemapScreen(
                 onSelect = viewModel::setRightTap,
             )
 
-            SectionHeader("Always on")
+            SectionHeader(AppText.get(R.string.always_on))
             Hint(
-                "Horizontal swipe scrubs the timeline, and pinch zooms the video. Hold the " +
-                    "video to play at 2×, slide left or right to change the speed, and let go " +
-                    "to return to normal. These can't be remapped.",
+                AppText.get(R.string.fixed_gestures_hint),
             )
         }
     }

@@ -30,6 +30,8 @@ These apply to **every** feature, bug fix, UI improvement and refactor.
 - Run the unit tests and a build (`./gradlew test`, `./gradlew assemblePlayDebug assembleAmazonDebug`); check for regressions in neighbouring features.
 - Report anything unverified or unresolved honestly.
 
+**Text:** every UI string is a resource (translated into hi, ur, es, pt, in) — see the 2026-12-13 entry for `AppText`, `DurationText`, `joinMeta` and the getter rule.
+
 **Keep this file in sync.** When a project decision changes, update the relevant section here and add an entry to the progress log below.
 
 ## Build commands
@@ -166,6 +168,15 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 ## Design implementation progress
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
+
+### 2026-12-13 — Translations: Hindi, Urdu, Spanish, Portuguese, Indonesian — DONE, **on branch `feature/translations` (from `fix/p0-data-safety`), not committed. Checked on the Pixel 8a emulator (API 35, Amazon debug, Light): Home and Settings in Hindi, Urdu (right to left) and Spanish, the player in Urdu. 422 unit tests (211 per flavour), both debug builds. The translations are machine-assisted and haven't been read by native speakers; Dark and the other screens weren't checked in each language.**
+- **User request:** pick 3–5 languages by install country. No Play Console country data was at hand, so: **hi, ur, es, pt (Brazilian wording, `values-pt`), in (Indonesian, `values-in`)** — swap them once Statistics › Country shows where installs come from.
+- **Every UI text is a resource now:** ~770 strings + 25 plurals in `res/values/strings.xml`. The earlier pass had left messages built in ViewModels, toasts, enum labels and template strings ("${h}h", "$n hours") in code; those moved too. Counts use `<plurals>` (Indonesian has only "other").
+- **Conventions (follow them for new text):** composables use `stringResource` / `pluralStringResource`; code outside composition uses **`AppText.get` / `AppText.plural`** (`ui/common/AppText.kt`, initialised first in `VixPlayApp`); enum labels are `@StringRes` ids with a `label` getter, never a `String` field; lists of labels in top-level or `object` vals are **getters** (`val x get() = listOf(…)`), otherwise they keep the first language seen after a switch. Short units go through `DurationText` ("9m", "1h 05m" from `unit_*` strings). Lines joined from parts ("Camera · 689 KB · 2h") use **`joinMeta()`** (`ui/common/BidiText.kt`), which wraps each part in Unicode isolates so right-to-left text keeps numbers with their units. Stored values stay English on purpose (restore folder names, MMKV/DataStore keys, `CUSTOM_PRESET`, log lines, HTTP headers). Brand and technical names are `translatable="false"`. JVM tests read English through `EnglishStrings.install()`.
+- **Per-app language:** `androidResources { generateLocaleConfig = true }` + `res/resources.properties` (`unqualifiedResLocale=en-US`): Android 13+ lists VixPlay under System settings › Apps › Language. There's no in-app picker (older Android follows the system language).
+- **Right to left (Urdu):** the layout mirrors. The **logo is measured left to right**. The player's **seek bar, times and transport stay left to right** in every language (`HudBottomControls`, Material's rule for media controls). `ic_back` and `ic_chevron_right` are `autoMirrored`.
+- **Longer languages:** Home's time-window chips shrink a translated label to fit (`FitLabel`); section titles shorten with "…" before "View all" does.
+- **Not done:** native-speaker review (the files say so in a header comment), the Play/Amazon store listings in these languages, an in-app language picker.
 
 ### 2026-12-12 — Data-safety fixes (P0), CI, R8 + Baseline Profile, live library, strings, stream resume, A–B repeat — DONE, **on branch `fix/p0-data-safety`, not committed. Checked on the Pixel 8a emulator (API 35): 7/7 data device tests (migrations, credential store, private folder), 422 unit tests (211 per flavour, 2 skipped), both debug builds, both release bundles (checkDex OK), and the R8 Play release APK through `release-smoke.sh` plus every Settings screen. Not run on a real phone or TV; the Baseline Profile's startup gain wasn't measurable on the emulator; the CI workflow hasn't run on GitHub yet.**
 - **From a deep review the user asked for** (P0 = can lose or leak user data, or ship a crash unnoticed; P1 = quality; P2 = features), then "start with P0 and carry on until all are resolved".
