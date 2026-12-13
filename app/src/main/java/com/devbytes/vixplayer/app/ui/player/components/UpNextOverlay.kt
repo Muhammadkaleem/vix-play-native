@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -124,10 +127,10 @@ fun UpNextOverlay(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             IconButton(onClick = onClose) {
-                Icon(painterResource(R.drawable.ic_close), "Close", tint = OnScrim)
+                Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.close), tint = OnScrim)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Autoplay", style = MaterialTheme.typography.labelLarge, color = OnScrim)
+                Text(stringResource(R.string.autoplay), style = MaterialTheme.typography.labelLarge, color = OnScrim)
                 Spacer(Modifier.width(8.dp))
                 Switch(
                     checked = autoplayEnabled,
@@ -156,7 +159,7 @@ fun UpNextOverlay(
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                if (episodic && next != null) "Next Episode" else "Up Next",
+                if (episodic && next != null) AppText.get(R.string.next_episode_2) else AppText.get(R.string.up_next_2),
                 style = MaterialTheme.typography.headlineSmall,
                 color = OnScrim,
                 fontWeight = FontWeight.Bold,
@@ -164,12 +167,12 @@ fun UpNextOverlay(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = when {
-                    episodic && next == null -> "That was the last episode of $showTitle"
-                    episodic -> listOfNotNull(positionLabel?.let { "Finished $it" }, showTitle).joinToString(" · ")
-                    upcoming.isEmpty() -> "Nothing else in this folder"
-                    next == null -> "That was the last video in this folder"
-                    positionLabel != null -> "Finished $positionLabel · next in this folder"
-                    else -> "Continue with the next in this folder"
+                    episodic && next == null -> AppText.get(R.string.that_was_the_last_episode_of, showTitle)
+                    episodic -> listOfNotNull(positionLabel?.let { AppText.get(R.string.finished_2, it) }, showTitle).joinMeta()
+                    upcoming.isEmpty() -> AppText.get(R.string.nothing_else_in_this_folder)
+                    next == null -> AppText.get(R.string.that_was_the_last_video_in_this_folder)
+                    positionLabel != null -> AppText.get(R.string.finished_next_in_this_folder, positionLabel)
+                    else -> AppText.get(R.string.continue_with_the_next_in_this_folder)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = OnScrim.copy(alpha = 0.6f),
@@ -200,30 +203,30 @@ fun UpNextOverlay(
             when {
                 countdownSec != null && next != null -> {
                     Text(
-                        episodeCodes[next.mediaStoreId]?.let { "$it starts in ${countdownSec}s" }
-                            ?: "Playing next in ${countdownSec}s",
+                        episodeCodes[next.mediaStoreId]?.let { AppText.get(R.string.starts_in_s, it, countdownSec) }
+                            ?: AppText.get(R.string.playing_next_in_s, countdownSec),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnScrim.copy(alpha = 0.85f),
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PillButton(R.drawable.ic_close, "Cancel", filled = false, accent = accent) { onNotNow(false) }
-                        PillButton(R.drawable.ic_play, "Play Now", filled = true, accent = accent) { onPlay(next, false) }
+                        PillButton(R.drawable.ic_close, AppText.get(R.string.cancel), filled = false, accent = accent) { onNotNow(false) }
+                        PillButton(R.drawable.ic_play, AppText.get(R.string.play_now), filled = true, accent = accent) { onPlay(next, false) }
                     }
                 }
                 confirmMode && next != null -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PillButton(R.drawable.ic_close, "Not Now", filled = false, accent = accent) { onNotNow(dontAskAgain) }
-                        PillButton(R.drawable.ic_play, "Play Next", filled = true, accent = accent) { onPlay(next, dontAskAgain) }
+                        PillButton(R.drawable.ic_close, AppText.get(R.string.not_now), filled = false, accent = accent) { onNotNow(dontAskAgain) }
+                        PillButton(R.drawable.ic_play, AppText.get(R.string.play_next_2), filled = true, accent = accent) { onPlay(next, dontAskAgain) }
                     }
                     Spacer(Modifier.height(12.dp))
                     DontAskRow(checked = dontAskAgain, accent = accent) { dontAskAgain = it }
                 }
                 else -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PillButton(R.drawable.ic_repeat, "Play Again", filled = false, accent = accent, onClick = onReplay)
+                        PillButton(R.drawable.ic_repeat, AppText.get(R.string.play_again), filled = false, accent = accent, onClick = onReplay)
                         if (next != null) {
-                            PillButton(R.drawable.ic_play, "Play Next", filled = true, accent = accent) { onPlay(next, false) }
+                            PillButton(R.drawable.ic_play, AppText.get(R.string.play_next_2), filled = true, accent = accent) { onPlay(next, false) }
                         }
                     }
                 }
@@ -254,7 +257,7 @@ private fun DontAskRow(checked: Boolean, accent: Color, onCheckedChange: (Boolea
             }
         }
         Spacer(Modifier.width(8.dp))
-        Text("Don't ask again", style = MaterialTheme.typography.labelLarge, color = OnScrim.copy(alpha = 0.8f))
+        Text(stringResource(R.string.don_t_ask_again), style = MaterialTheme.typography.labelLarge, color = OnScrim.copy(alpha = 0.8f))
     }
 }
 

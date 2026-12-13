@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.player.chapters
 
+import com.devbytes.vixplayer.app.testing.EnglishStrings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,6 +11,10 @@ import org.junit.Test
  * hand-built Matroska / MP4 for the cases ffmpeg doesn't produce.
  */
 class ChapterReaderTest {
+    init {
+        EnglishStrings.install()
+    }
+
 
     private val expected = listOf(
         Chapter(0, "Opening"),

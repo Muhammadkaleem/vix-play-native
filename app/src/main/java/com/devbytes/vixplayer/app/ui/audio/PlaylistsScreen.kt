@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,12 +62,12 @@ fun PlaylistsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Playlists") },
+                title = { Text(stringResource(R.string.playlists)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -77,7 +80,7 @@ fun PlaylistsScreen(
             FloatingActionButton(onClick = { createDialog = true }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
-                    contentDescription = "New playlist",
+                    contentDescription = stringResource(R.string.new_playlist),
                 )
             }
         },
@@ -85,8 +88,8 @@ fun PlaylistsScreen(
         if (playlists.isEmpty()) {
             LibraryEmptyState(
                 iconRes = R.drawable.ic_playlist,
-                title = "No playlists yet",
-                body = "Create one, then add tracks from the library.",
+                title = stringResource(R.string.no_playlists_yet),
+                body = stringResource(R.string.create_one_then_add_tracks_from_the_library),
                 modifier = Modifier.padding(padding),
             )
         } else {
@@ -106,9 +109,9 @@ fun PlaylistsScreen(
 
     if (createDialog) {
         NameDialog(
-            title = "New playlist",
+            title = stringResource(R.string.new_playlist),
             initial = "",
-            confirmLabel = "Create",
+            confirmLabel = AppText.get(R.string.create),
             onConfirm = { viewModel.create(it); createDialog = false },
             onDismiss = { createDialog = false },
         )
@@ -116,9 +119,9 @@ fun PlaylistsScreen(
 
     renaming?.let { playlist ->
         NameDialog(
-            title = "Rename playlist",
+            title = stringResource(R.string.rename_playlist),
             initial = playlist.name,
-            confirmLabel = "Rename",
+            confirmLabel = AppText.get(R.string.rename),
             onConfirm = { viewModel.rename(playlist, it); renaming = null },
             onDismiss = { renaming = null },
         )
@@ -157,7 +160,7 @@ private fun PlaylistRowItem(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (count == 1) "1 track" else "$count tracks",
+                text = pluralStringResource(R.plurals.n_tracks, count, count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -166,16 +169,16 @@ private fun PlaylistRowItem(
             IconButton(onClick = { menu = true }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = "More",
+                    contentDescription = stringResource(R.string.more),
                 )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Rename") },
+                    text = { Text(stringResource(R.string.rename)) },
                     onClick = { menu = false; onRename() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text(stringResource(R.string.delete)) },
                     onClick = { menu = false; onDelete() },
                 )
             }
@@ -200,7 +203,7 @@ private fun NameDialog(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.name)) },
             )
         },
         confirmButton = {
@@ -209,6 +212,6 @@ private fun NameDialog(
                 enabled = name.isNotBlank(),
             ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

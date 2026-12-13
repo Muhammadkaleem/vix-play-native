@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.common
 
+import androidx.compose.ui.unit.LayoutDirection
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -66,10 +69,14 @@ fun VixPlayWordmark(
     }
     val style = remember(fontSize) { TextStyle(fontFamily = LogoScript, fontSize = fontSize) }
     val measurer = rememberTextMeasurer()
-    val word = remember(style, measurer) { measurer.measure(WORD, style) }
+    // The logo always reads left to right, also when the app is laid out right to left (Urdu).
+    val word = remember(style, measurer) { measurer.measure(WORD, style, layoutDirection = LayoutDirection.Ltr) }
     val letters = remember(word) {
         WORD.indices.map { i ->
-            Letter(measurer.measure(WORD.substring(i, i + 1), style), word.getHorizontalPosition(i, true))
+            Letter(
+                measurer.measure(WORD.substring(i, i + 1), style, layoutDirection = LayoutDirection.Ltr),
+                word.getHorizontalPosition(i, true),
+            )
         }
     }
 

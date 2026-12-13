@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.player.lyrics
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.annotation.StringRes
 import kotlin.math.abs
 
 /** One line of synced lyrics. [text] is empty for an instrumental break. */
@@ -37,11 +40,14 @@ sealed interface Lyrics {
 }
 
 /** Where the lyrics were found, in the order they are looked for. */
-enum class LyricsSource(val label: String) {
-    CHOSEN("Chosen file"),
-    NEXT_TO_SONG("File next to the song"),
-    LYRICS_FOLDER("Lyrics folder"),
-    EMBEDDED("Saved in the song"),
+enum class LyricsSource(@StringRes private val labelRes: Int) {
+    CHOSEN(R.string.chosen_file),
+    NEXT_TO_SONG(R.string.file_next_to_the_song),
+    LYRICS_FOLDER(R.string.lyrics_folder),
+    EMBEDDED(R.string.saved_in_the_song),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 data class FoundLyrics(val lyrics: Lyrics, val source: LyricsSource)
@@ -64,17 +70,20 @@ const val LYRICS_OFFSET_LIMIT_MS = 30_000L
 
 /** "In sync", "+0.3 s later", "1.2 s sooner". */
 fun formatLyricsOffset(offsetMs: Long): String {
-    if (offsetMs == 0L) return "In sync"
+    if (offsetMs == 0L) return AppText.get(R.string.in_sync)
     val seconds = abs(offsetMs) / 1000.0
     val amount = if (seconds % 1.0 == 0.0) "${seconds.toLong()} s" else "%.1f s".format(java.util.Locale.US, seconds)
-    return if (offsetMs > 0) "$amount later" else "$amount sooner"
+    return if (offsetMs > 0) AppText.get(R.string.later, amount) else AppText.get(R.string.sooner, amount)
 }
 
 /** Lyric text size in the player. */
-enum class LyricsTextSize(val label: String, val sp: Int) {
-    SMALL("Small", 18),
-    MEDIUM("Medium", 22),
-    LARGE("Large", 28),
+enum class LyricsTextSize(@StringRes private val labelRes: Int, val sp: Int) {
+    SMALL(R.string.small, 18),
+    MEDIUM(R.string.medium, 22),
+    LARGE(R.string.large, 28),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 /** The Lyrics settings, read together. */

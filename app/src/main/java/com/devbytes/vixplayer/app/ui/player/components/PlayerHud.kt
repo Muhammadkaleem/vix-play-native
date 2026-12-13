@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -161,7 +163,7 @@ fun PlayerHud(
                 HudButton(onClick = onBack) {
                     Icon(
                         painter = painterResource(R.drawable.ic_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.back),
                         tint = OnScrim,
                     )
                 }
@@ -181,7 +183,7 @@ fun PlayerHud(
                     HudButton(onClick = onAudioClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_audio_track),
-                            contentDescription = "Audio track",
+                            contentDescription = stringResource(R.string.audio_track),
                             tint = OnScrim,
                         )
                     }
@@ -189,7 +191,7 @@ fun PlayerHud(
                 HudButton(onClick = onSubtitlesClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_subtitles),
-                        contentDescription = "Subtitles",
+                        contentDescription = stringResource(R.string.subtitles),
                         tint = OnScrim,
                     )
                 }
@@ -205,7 +207,7 @@ fun PlayerHud(
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_speed),
-                            contentDescription = "Playback speed",
+                            contentDescription = stringResource(R.string.playback_speed),
                             tint = OnScrim,
                         )
                     }
@@ -213,7 +215,7 @@ fun PlayerHud(
                 HudButton(onClick = onMoreClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
-                        contentDescription = "More options",
+                        contentDescription = stringResource(R.string.more_options),
                         tint = OnScrim,
                     )
                 }
@@ -266,7 +268,7 @@ fun PlayerHud(
                         HudButton(onClick = { player.seekBack() }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_rewind),
-                                contentDescription = "Rewind",
+                                contentDescription = stringResource(R.string.rewind),
                                 tint = OnScrim,
                                 modifier = Modifier.size(28.dp),
                             )
@@ -280,7 +282,7 @@ fun PlayerHud(
                         ) {
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                contentDescription = if (isPlaying) AppText.get(R.string.pause) else AppText.get(R.string.play),
                                 tint = OnScrim,
                                 modifier = Modifier.size(36.dp),
                             )
@@ -289,7 +291,7 @@ fun PlayerHud(
                         HudButton(onClick = { player.seekForward() }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_forward),
-                                contentDescription = "Forward",
+                                contentDescription = stringResource(R.string.forward),
                                 tint = OnScrim,
                                 modifier = Modifier.size(28.dp),
                             )
@@ -301,24 +303,32 @@ fun PlayerHud(
                         HudButton(onClick = onLockClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lock),
-                                contentDescription = "Lock controls",
+                                contentDescription = stringResource(R.string.lock_controls),
                                 tint = OnScrim,
                             )
                         }
                     }
                 },
                 end = {
-                    if (hasChapters || showPip) {
+                    // Chapters · Aspect ratio · Picture in Picture, at the bottom right.
+                    run {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (hasChapters && onChaptersClick != null) HudChaptersPill(onClick = onChaptersClick)
+                            HudButton(onClick = onCycleAspect) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_aspect),
+                                    contentDescription = stringResource(R.string.aspect_ratio) + ": " + aspectMode.label,
+                                    tint = OnScrim,
+                                )
+                            }
                             if (showPip) {
                                 HudButton(onClick = onEnterPip) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pip),
-                                        contentDescription = "Picture in picture",
+                                        contentDescription = stringResource(R.string.picture_in_picture),
                                         tint = OnScrim,
                                     )
                                 }

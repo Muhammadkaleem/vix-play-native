@@ -25,6 +25,13 @@ class PlaybackRepository @Inject constructor(
     fun getPositionFast(mediaStoreId: Long): Long =
         mmkv.decodeLong("pos_$mediaStoreId", 0L)
 
+    /** Resume point of a stream or another app's file, keyed by [MediaKey.streamKeyOf]. */
+    fun saveStreamPositionFast(key: String, positionMs: Long) {
+        mmkv.encode("posurl_$key", positionMs)
+    }
+
+    fun getStreamPositionFast(key: String): Long = mmkv.decodeLong("posurl_$key", 0L)
+
     /**
      * Per-file subtitle timing offset in milliseconds (negative = subtitles earlier).
      * MMKV only — nothing ever lists offsets, so this needs no Room mirror. Deliberately
@@ -197,6 +204,7 @@ class PlaybackRepository @Inject constructor(
      */
     suspend fun clearAll() {
         dao.getAll().forEach { mmkv.remove("pos_${it.mediaStoreId}") }
+        mmkv.allKeys()?.filter { it.startsWith("posurl_") }?.forEach { mmkv.remove(it) }
         dao.clearAll()
     }
 

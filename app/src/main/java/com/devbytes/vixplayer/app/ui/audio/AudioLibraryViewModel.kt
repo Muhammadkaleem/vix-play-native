@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devbytes.vixplayer.app.data.repository.AudioRepository
@@ -24,12 +27,15 @@ import javax.inject.Inject
  * Library groupings. Playlists joined the set once it had a real data model — it was
  * omitted while a tab could only ever have been empty.
  */
-enum class AudioTab(val label: String) {
-    TRACKS("Tracks"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    FOLDERS("Folders"),
-    PLAYLISTS("Playlists"),
+enum class AudioTab(@StringRes private val labelRes: Int) {
+    TRACKS(R.string.tracks),
+    ALBUMS(R.string.albums),
+    ARTISTS(R.string.artists),
+    FOLDERS(R.string.folders),
+    PLAYLISTS(R.string.playlists),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 /** One row in a grouping list (an album, artist, or folder). */
@@ -182,7 +188,7 @@ class AudioLibraryViewModel @Inject constructor(
      */
     fun groupsFor(tab: AudioTab, tracks: List<AudioTrack>): List<AudioGroup> {
         val keyed = when (tab) {
-            AudioTab.ALBUMS -> tracks.groupBy { it.album.ifBlank { "Unknown album" } }
+            AudioTab.ALBUMS -> tracks.groupBy { it.album.ifBlank { AppText.get(R.string.unknown_album) } }
             AudioTab.ARTISTS -> tracks.groupBy { it.artist }
             AudioTab.FOLDERS -> tracks.groupBy { it.folder }
             AudioTab.TRACKS, AudioTab.PLAYLISTS -> emptyMap()
@@ -223,7 +229,7 @@ class AudioLibraryViewModel @Inject constructor(
     /** Called once the system dialog closes, whichever way the user answered. */
     fun onDeleteConsentResult(granted: Boolean) {
         if (!granted) {
-            _message.value = "Cancelled"
+            _message.value = AppText.get(R.string.cancelled)
             clearSelection()
             pendingDeleteUris = emptyList()
             return
@@ -250,11 +256,11 @@ class AudioLibraryViewModel @Inject constructor(
             playerController.removeFromQueue(removed)
             clearSelection()
             _openGroup.value = null
-            val verb = if (mediaDeleter.isRecoverable()) "moved to trash" else "deleted"
             _message.value = when {
-                actuallyGone == 0 -> "Nothing was removed"
-                actuallyGone == 1 -> "1 file $verb"
-                else -> "$actuallyGone files $verb"
+                actuallyGone == 0 -> AppText.get(R.string.nothing_was_removed)
+                else -> AppText.plural(
+                    if (mediaDeleter.isRecoverable()) R.plurals.n_files_moved_to_trash else R.plurals.n_files_deleted, actuallyGone,
+                )
             }
         }
     }

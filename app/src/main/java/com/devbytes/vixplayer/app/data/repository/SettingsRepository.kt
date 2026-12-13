@@ -103,7 +103,7 @@ class SettingsRepository @Inject constructor(
      * video has one.
      */
     val showSubtitlesByDefault: Flow<Boolean> = context.dataStore.data
-        .map { it[Keys.SHOW_SUBTITLES_DEFAULT] ?: false }
+        .map { it[Keys.SHOW_SUBTITLES_DEFAULT] ?: true } // on unless the user turned it off
 
     /**
      * Keep playing audio when the app goes to background. Defaults to **off**: this is a

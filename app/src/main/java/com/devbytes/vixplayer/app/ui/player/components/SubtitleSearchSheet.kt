@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,13 +90,13 @@ fun SubtitleSearchSheet(
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
-                "Search online",
+                AppText.get(R.string.search_online),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "from OpenSubtitles.com",
+                AppText.get(R.string.from_opensubtitles_com),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -103,10 +106,10 @@ fun SubtitleSearchSheet(
             value = state.text,
             onValueChange = viewModel::setText,
             singleLine = true,
-            placeholder = { Text("Title of the film or show") },
+            placeholder = { Text(stringResource(R.string.title_of_the_film_or_show)) },
             trailingIcon = {
                 IconButton(onClick = { keyboard?.hide(); viewModel.search() }) {
-                    Icon(painterResource(R.drawable.ic_search), contentDescription = "Search")
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -135,7 +138,7 @@ fun SubtitleSearchSheet(
                     FilterChip(
                         selected = state.episodeOnly,
                         onClick = { viewModel.setEpisodeOnly(!state.episodeOnly) },
-                        label = { Text("S%02dE%02d".format(state.season, state.episode)) },
+                        label = { Text(stringResource(R.string.s_02de_02d).format(state.season, state.episode)) },
                     )
                 }
             }
@@ -160,10 +163,10 @@ fun SubtitleSearchSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(onClick = viewModel::search) { Text("Try again") }
+                    TextButton(onClick = viewModel::search) { Text(stringResource(R.string.try_again)) }
                 }
                 state.results?.isEmpty() == true -> Text(
-                    "No subtitles found. Try another title or language.",
+                    AppText.get(R.string.no_subtitles_found_try_another_title_or_language),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -211,13 +214,13 @@ private fun ResultRow(subtitle: OnlineSubtitle, downloading: Boolean, onClick: (
                 overflow = TextOverflow.Ellipsis,
             )
             val details = listOfNotNull(
-                "Matches this file".takeIf { subtitle.hashMatch },
-                "${formatCount(subtitle.downloads)} downloads",
-                "Hearing impaired".takeIf { subtitle.hearingImpaired },
-                "Machine-translated".takeIf { subtitle.translated },
+                AppText.get(R.string.matches_this_file).takeIf { subtitle.hashMatch },
+                AppText.plural(R.plurals.n_downloads, subtitle.downloads, formatCount(subtitle.downloads)),
+                AppText.get(R.string.hearing_impaired).takeIf { subtitle.hearingImpaired },
+                AppText.get(R.string.machine_translated).takeIf { subtitle.translated },
             )
             Text(
-                details.joinToString(" · "),
+                details.joinMeta(),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (subtitle.hashMatch) colors.primary else colors.onSurfaceVariant,
                 maxLines = 1,
@@ -230,7 +233,7 @@ private fun ResultRow(subtitle: OnlineSubtitle, downloading: Boolean, onClick: (
         } else {
             Icon(
                 painterResource(R.drawable.ic_download),
-                contentDescription = "Download",
+                contentDescription = stringResource(R.string.download),
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )

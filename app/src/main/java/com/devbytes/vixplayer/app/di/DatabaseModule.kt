@@ -18,7 +18,7 @@ import javax.inject.Singleton
  * Watching and the History screen are built on, and dropping it would silently erase
  * every saved playback position.
  */
-private val MIGRATION_1_2 = object : Migration(1, 2) {
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `eq_profile` (" +
@@ -49,7 +49,7 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
  * validation compares them exactly, and the foreign key and index are easy to omit by
  * hand.
  */
-private val MIGRATION_2_3 = object : Migration(2, 3) {
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `playlist` (" +
@@ -81,7 +81,7 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
  * copied verbatim from Room's exported `schemas/4.json` so schema validation matches
  * exactly.
  */
-private val MIGRATION_3_4 = object : Migration(3, 4) {
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `network_stream` (" +
@@ -98,7 +98,7 @@ private val MIGRATION_3_4 = object : Migration(3, 4) {
  * exported `schemas/5.json`. The password is NOT a column — it lives in
  * EncryptedSharedPreferences (see `CredentialStore`).
  */
-private val MIGRATION_4_5 = object : Migration(4, 5) {
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `network_server` (" +
@@ -118,7 +118,7 @@ private val MIGRATION_4_5 = object : Migration(4, 5) {
 }
 
 /** Adds the favourites table. Additive; DDL matches Room's generated schema. */
-private val MIGRATION_5_6 = object : Migration(5, 6) {
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `favorite` (" +
@@ -131,7 +131,7 @@ private val MIGRATION_5_6 = object : Migration(5, 6) {
 
 /** Adds the per-show remembered audio/subtitle choice. Additive; DDL copied from Room's schemas/7.json. */
 // Series Mode phase 3a: a show's intro window and auto-skip choice. Additive.
-private val MIGRATION_7_8 = object : Migration(7, 8) {
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `show_preference` ADD COLUMN `introStartMs` INTEGER")
         db.execSQL("ALTER TABLE `show_preference` ADD COLUMN `introEndMs` INTEGER")
@@ -139,7 +139,7 @@ private val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
-private val MIGRATION_6_7 = object : Migration(6, 7) {
+internal val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `show_preference` (" +
@@ -153,6 +153,11 @@ private val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/** Every migration, oldest first — the app and MigrationTest both use this list. */
+internal val ALL_MIGRATIONS = arrayOf(
+    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+)
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -161,7 +166,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "vixplay.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addMigrations(*ALL_MIGRATIONS)
             .build()
 
     @Provides

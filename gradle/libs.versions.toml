@@ -1,4 +1,10 @@
 [versions]
+# Baseline Profiles: the :baselineprofile module records the startup / Home / player paths and
+# the app ships them, so ART compiles that code at install instead of interpreting it.
+baselineprofile = "1.5.0"
+benchmarkMacro = "1.5.0"
+uiautomator = "2.3.0"
+profileinstaller = "1.4.1"
 # libass for Android (ass-kt bundles libass.so; ass-media is its Media3 bridge). ass-media 0.2.0 is
 # the last release built against Media3 1.6 — later ones need 1.8, which means rebuilding the FFmpeg
 # .aar. ass-kt has no Media3 dependency, so it moves on its own: 0.3.0 is the first with 16 KB-aligned
@@ -31,7 +37,7 @@ material = "1.10.0"
 composeBom = "2024.12.01"
 media3 = "1.6.1"
 navigationCompose = "2.8.4"
-playServicesAds = "25.4.0"
+playServicesAds = "25.5.0"
 userMessaging = "3.1.0"
 playReview = "2.0.2"
 appUpdate = "2.1.0"
@@ -88,6 +94,10 @@ hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-com
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmarkMacro" }
+androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
+room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 # DataStore
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 # MMKV
@@ -131,6 +141,8 @@ security-crypto = { group = "androidx.security", name = "security-crypto", versi
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar" }
 
 [plugins]
+android-test = { id = "com.android.test", version.ref = "agp" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

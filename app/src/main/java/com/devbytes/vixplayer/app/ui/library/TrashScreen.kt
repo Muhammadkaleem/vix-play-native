@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -81,10 +82,10 @@ fun TrashScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Trash") },
+                title = { Text(stringResource(R.string.trash)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -93,7 +94,7 @@ fun TrashScreen(
                             viewModel.restoreAll { sender ->
                                 restoreConsent.launch(IntentSenderRequest.Builder(sender).build())
                             }
-                        }) { Text("Restore all") }
+                        }) { Text(stringResource(R.string.restore_all)) }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -111,8 +112,8 @@ fun TrashScreen(
             TrashViewModel.State.Empty ->
                 LibraryEmptyState(
                     iconRes = R.drawable.ic_delete,
-                    title = "Trash is empty",
-                    body = "Videos you move to trash appear here for about 30 days, and can be restored.",
+                    title = stringResource(R.string.trash_is_empty),
+                    body = stringResource(R.string.videos_you_move_to_trash_appear_here_for_about_3),
                     modifier = Modifier.padding(padding),
                 )
 
@@ -160,6 +161,6 @@ private fun TrashRow(video: VideoFile, onRestore: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRestore) { Text("Restore") }
+        TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) }
     }
 }

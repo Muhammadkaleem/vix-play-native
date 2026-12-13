@@ -1,5 +1,9 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -136,12 +140,12 @@ fun SearchScreen(
                                     false
                                 }
                             },
-                        placeholder = { Text("Search videos, audio, folders") },
+                        placeholder = { Text(stringResource(R.string.search_videos_audio_folders)) },
                         singleLine = true,
                         trailingIcon = if (query.isNotEmpty()) {
                             {
                                 IconButton(onClick = { viewModel.setQuery("") }) {
-                                    Icon(painterResource(R.drawable.ic_close), contentDescription = "Clear")
+                                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.clear))
                                 }
                             }
                         } else null,
@@ -160,7 +164,7 @@ fun SearchScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -195,8 +199,8 @@ fun SearchScreen(
                     if (state.isEmpty) {
                         LibraryEmptyState(
                             iconRes = R.drawable.ic_search,
-                            title = "No matches",
-                            body = "No files or folders match \"${state.query}\".",
+                            title = stringResource(R.string.no_matches),
+                            body = stringResource(R.string.no_files_or_folders_match, state.query),
                         )
                     } else {
                         // Fade only on tab switches; typing updates the list in place (no flicker).
@@ -260,16 +264,16 @@ private fun IdleContent(recents: List<String>, onPick: (String) -> Unit, onClear
     if (recents.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_search,
-            title = "Search your library",
-            body = "Find videos, audio, and folders by name.",
+            title = stringResource(R.string.search_your_library),
+            body = stringResource(R.string.find_videos_audio_and_folders_by_name),
         )
         return
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recent searches", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onClearRecents) { Text("Clear") }
+            TextButton(onClick = onClearRecents) { Text(stringResource(R.string.clear)) }
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -306,15 +310,15 @@ private fun ResultsList(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (showVideos && state.videos.isNotEmpty()) {
-            if (grouped) item("h-v") { SectionLabel("Videos", state.videos.size) }
+            if (grouped) item("h-v") { SectionLabel(AppText.get(R.string.videos), state.videos.size) }
             items(state.videos, key = { "v${it.mediaStoreId}" }) { v -> VideoResultCard(v) { onVideo(v) } }
         }
         if (showAudio && state.audio.isNotEmpty()) {
-            if (grouped) item("h-a") { SectionLabel("Audio", state.audio.size) }
+            if (grouped) item("h-a") { SectionLabel(AppText.get(R.string.audio), state.audio.size) }
             items(state.audio, key = { "a${it.mediaStoreId}" }) { a -> AudioResultCard(a) { onAudio(a) } }
         }
         if (showFolders && state.folders.isNotEmpty()) {
-            if (grouped) item("h-f") { SectionLabel("Folders", state.folders.size) }
+            if (grouped) item("h-f") { SectionLabel(AppText.get(R.string.folders), state.folders.size) }
             items(state.folders, key = { "f${it.bucketId}" }) { f -> FolderResultCard(f) { onFolder(f) } }
         }
     }
@@ -359,7 +363,7 @@ private fun VideoResultCard(video: VideoFile, onClick: () -> Unit) {
                     videoDuration(video.durationMs),
                     formatSize(video.sizeBytes).takeIf { video.sizeBytes > 0 },
                     extOf(video.name),
-                ).joinToString(" · "),
+                ).joinMeta(),
             )
         }
     }
@@ -375,9 +379,9 @@ private fun AudioResultCard(track: AudioTrack, onClick: () -> Unit) {
             Spacer(Modifier.height(3.dp))
             Subtitle(
                 listOf(
-                    track.artist.ifBlank { "Unknown artist" },
+                    track.artist.ifBlank { AppText.get(R.string.unknown_artist) },
                     formatTrackDuration(track.durationMs),
-                ).joinToString(" · "),
+                ).joinMeta(),
             )
         }
         Icon(
@@ -404,7 +408,7 @@ private fun FolderResultCard(folder: FolderEntry, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Title(folder.name)
             Spacer(Modifier.height(3.dp))
-            Subtitle("${folder.videoCount} ${if (folder.videoCount == 1) "video" else "videos"}")
+            Subtitle(pluralStringResource(R.plurals.n_videos, folder.videoCount, folder.videoCount))
         }
         Icon(
             painterResource(R.drawable.ic_chevron_right),
@@ -481,4 +485,4 @@ private fun formatSize(bytes: Long): String {
     return if (gb >= 1.0) "%.1f GB".format(gb) else "%.0f MB".format(mb)
 }
 
-private fun extOf(name: String): String = name.substringAfterLast('.', "").uppercase().ifBlank { "VIDEO" }
+private fun extOf(name: String): String = name.substringAfterLast('.', "").uppercase().ifBlank { AppText.get(R.string.video).uppercase() }

@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.network
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
 import android.net.Uri
 import com.devbytes.vixplayer.app.data.db.entity.NetworkServer
 import com.devbytes.vixplayer.app.data.db.entity.ShareProtocol
@@ -24,10 +26,10 @@ data class ShareEntry(val name: String, val isDirectory: Boolean, val playUri: S
 
 /** Recoverable browse failures mapped to user-facing messages. */
 sealed class ShareException(message: String) : Exception(message) {
-    class AuthFailed : ShareException("Wrong username or password.")
-    class Unreachable : ShareException("Can't reach the server. Check the address and your network.")
+    class AuthFailed : ShareException(AppText.get(R.string.wrong_username_or_password))
+    class Unreachable : ShareException(AppText.get(R.string.can_t_reach_the_server_check_the_address))
     class SmbV1Unsupported :
-        ShareException("This server only supports SMBv1, which isn't supported.")
+        ShareException(AppText.get(R.string.smbv1_not_supported))
     class Unknown(message: String) : ShareException(message)
 }
 

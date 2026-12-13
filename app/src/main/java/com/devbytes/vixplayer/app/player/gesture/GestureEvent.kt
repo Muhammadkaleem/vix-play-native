@@ -1,5 +1,9 @@
 package com.devbytes.vixplayer.app.player.gesture
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.annotation.StringRes
+
 /**
  * Semantic gestures the player surface can emit. Recognized in Compose by
  * [Modifier.playerGestures]; applied to the player/system by PlayerScreen.
@@ -84,10 +88,12 @@ enum class SeekSide { LEFT, RIGHT }
  * Named "Precise" rather than the PRD's "frame": ±3s across a drag width is sub-second
  * targeting, which is the actual need, but it isn't literally frame-accurate stepping.
  */
-enum class SeekPrecision(val rangeMs: Long, val label: String) {
-    COARSE(120_000L, "Coarse"),
-    FINE(20_000L, "Fine"),
-    PRECISE(3_000L, "Precise");
+enum class SeekPrecision(val rangeMs: Long, @StringRes private val labelRes: Int) {
+    COARSE(120_000L, R.string.coarse),
+    FINE(20_000L, R.string.fine),
+    PRECISE(3_000L, R.string.precise);
+
+    val label: String get() = AppText.get(labelRes)
 
     companion object {
         fun fromVerticalFraction(fraction: Float): SeekPrecision = when {

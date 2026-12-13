@@ -1,5 +1,11 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import androidx.compose.runtime.mutableFloatStateOf
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.DurationText
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -131,7 +137,7 @@ fun DashboardScreen(
     val startWatchAd: (String) -> Unit = { entryPoint ->
         val activity = context.findActivity()
         if (activity == null) {
-            android.widget.Toast.makeText(context, "Can't show the ad right now", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, AppText.get(R.string.can_t_show_the_ad_right_now), android.widget.Toast.LENGTH_SHORT).show()
         } else {
             premiumViewModel.watchAdForPro(activity, entryPoint) { result ->
                 when (result) {
@@ -140,7 +146,7 @@ fun DashboardScreen(
                         premiumModal = "success"
                     }
                     PremiumViewModel.Result.Unavailable ->
-                        android.widget.Toast.makeText(context, "No ad available — try again shortly", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, AppText.get(R.string.no_ad_available_try_again_shortly), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -185,7 +191,7 @@ fun DashboardScreen(
                 actions = {
                     if (adsSupported && isProActive) ProHeaderBadge()
                     IconButton(onClick = onSearch) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search")
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -239,7 +245,7 @@ fun DashboardScreen(
             // Your Shows — episodes grouped into shows across season folders; each card opens the
             // show at the episode you're up to.
             if (state.shows.isNotEmpty()) {
-                item { SectionHeader("Your Shows", onViewAll = null, iconRes = R.drawable.ic_playlist) }
+                item { SectionHeader(AppText.get(R.string.your_shows), onViewAll = null, iconRes = R.drawable.ic_playlist) }
                 item {
                     // 80 % of the row on a phone — one show fills the shelf, the next peeks in —
                     // capped on tablets, where 80 % of the screen would be a giant card, and lower on
@@ -281,7 +287,7 @@ fun DashboardScreen(
 
             // 6. Your folders
             if (state.folders.isNotEmpty()) {
-                item { SectionHeader("Your folders", onViewAll = onBrowseFolders, iconRes = R.drawable.ic_folder) }
+                item { SectionHeader(AppText.get(R.string.your_folders), onViewAll = onBrowseFolders, iconRes = R.drawable.ic_folder) }
                 items2(state.folders) { pf ->
                     FolderCard(
                         name = pf.folder.name,
@@ -297,7 +303,7 @@ fun DashboardScreen(
 
             // Your Shorts — sits right under Your folders. Opens the TikTok-style vertical feed.
             if (state.shortsCount > 0) {
-                item { SectionHeader("Your Shorts", onViewAll = null, iconRes = R.drawable.ic_play) }
+                item { SectionHeader(AppText.get(R.string.your_shorts), onViewAll = null, iconRes = R.drawable.ic_play) }
                 item {
                     ShortsCard(
                         samples = state.shortsSamples,
@@ -319,7 +325,7 @@ fun DashboardScreen(
 
             // 5. Favorites
             if (state.favorites.isNotEmpty()) {
-                item { SectionHeader("Favorites", onViewAll = { onViewAll(DashboardSource.FAVORITES) }, iconRes = R.drawable.ic_favorite) }
+                item { SectionHeader(AppText.get(R.string.favorites), onViewAll = { onViewAll(DashboardSource.FAVORITES) }, iconRes = R.drawable.ic_favorite) }
                 items(state.favorites.size) { i ->
                     val video = state.favorites[i]
                     FavoriteRow(
@@ -368,7 +374,7 @@ private fun ProHeaderBadge() {
     ) {
         Icon(
             painterResource(R.drawable.ic_crown_outline),
-            contentDescription = "Pro active",
+            contentDescription = stringResource(R.string.pro_active),
             tint = Color(0xFFE4B968),
             modifier = Modifier.size(15.dp),
         )
@@ -418,15 +424,22 @@ private fun SectionHeader(title: String, onViewAll: (() -> Unit)?, iconRes: Int?
             Icon(
                 painterResource(iconRes),
                 contentDescription = null,
-                tint = Error, // consistent with the "New on this device" / "How much time" headers
+                tint = Error, // consistent with the AppText.get(R.string.new_on_this_device) / AppText.get(R.string.how_much_time) headers
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(8.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.weight(1f))
+        // The title gives way (ellipsis) before "View all" does, for longer translations.
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         if (onViewAll != null) {
-            TextButton(onClick = onViewAll) { Text("View all") }
+            TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all), maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -512,7 +525,7 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
                 modifier = Modifier.size(15.dp),
             )
             Text(
-                "Continue Watching",
+                AppText.get(R.string.continue_watching),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = OnScrim,
@@ -567,7 +580,7 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
                 .clickable { onResume(video) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_play), "Resume", tint = OnScrim, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_play), AppText.get(R.string.resume), tint = OnScrim, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -681,7 +694,7 @@ private fun FolderPillCard(item: VideoWithPosition, onClick: () -> Unit) {
             Spacer(Modifier.height(3.dp))
             Text(
                 if (inProgress) {
-                    "${clockLabel((video.durationMs - item.positionMs).coerceAtLeast(0))} left"
+                    AppText.get(R.string.left, clockLabel((video.durationMs - item.positionMs).coerceAtLeast(0)))
                 } else {
                     clockLabel(video.durationMs)
                 },
@@ -797,13 +810,13 @@ private fun LibraryStatsCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_folder), null, tint = Error, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Your library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.your_library), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile(Modifier.weight(1f), "%,d".format(stats.videoCount), "videos")
-            StatTile(Modifier.weight(1f), formatSize(stats.totalBytes), "on device")
-            StatTile(Modifier.weight(1f), "${stats.unwatchedMs / 3_600_000}h", "unwatched")
+            StatTile(Modifier.weight(1f), "%,d".format(stats.videoCount), AppText.get(R.string.stat_videos))
+            StatTile(Modifier.weight(1f), formatSize(stats.totalBytes), AppText.get(R.string.on_device))
+            StatTile(Modifier.weight(1f), DurationText.hours(stats.unwatchedMs / 3_600_000), AppText.get(R.string.stat_unwatched))
         }
         if (stats.categories.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
@@ -858,11 +871,11 @@ private fun LegendItem(modifier: Modifier, name: String, count: Int, color: Colo
 
 private data class TimeWindow(val label: String, val maxMs: Long)
 
-private val timeWindows = listOf(
-    TimeWindow("15 min", 15L * 60_000L),
-    TimeWindow("30 min", 30L * 60_000L),
-    TimeWindow("1 hour", 60L * 60_000L),
-    TimeWindow("All night", 8L * 3_600_000L),
+private val timeWindows get() = listOf(
+    TimeWindow(AppText.get(R.string.n_15_min), 15L * 60_000L),
+    TimeWindow(AppText.get(R.string.n_30_min), 30L * 60_000L),
+    TimeWindow(AppText.plural(R.plurals.n_hours, 1), 60L * 60_000L),
+    TimeWindow(AppText.get(R.string.all_night), 8L * 3_600_000L),
 )
 
 /**
@@ -890,9 +903,9 @@ private fun TimeWindowSection(pool: List<VideoFile>, onClick: (VideoFile) -> Uni
                 modifier = Modifier.size(22.dp),
             )
             Column {
-                Text("How much time do you have?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.how_much_time_do_you_have), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "Videos that finish within your window",
+                    AppText.get(R.string.videos_that_finish_within_your_window),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -915,7 +928,7 @@ private fun TimeWindowSection(pool: List<VideoFile>, onClick: (VideoFile) -> Uni
                         .padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    FitLabel(
                         w.label,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -927,7 +940,7 @@ private fun TimeWindowSection(pool: List<VideoFile>, onClick: (VideoFile) -> Uni
         Spacer(Modifier.height(12.dp))
         if (filtered.isEmpty()) {
             Text(
-                "No videos finish within ${timeWindows[selected].label}.",
+                AppText.get(R.string.no_videos_finish_within, timeWindows[selected].label),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -1018,21 +1031,30 @@ private fun NewOnDeviceSection(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text("New on this device", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(Error.copy(alpha = 0.16f))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${videos.size} new",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Error,
+                    stringResource(R.string.new_on_this_device),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Error.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        AppText.get(R.string.new_text, videos.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Error,
+                        maxLines = 1,
+                    )
+                }
             }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onViewAll) { Text("View all") }
+            TextButton(onClick = onViewAll) { Text(stringResource(R.string.view_all), maxLines = 1, softWrap = false) }
         }
         Spacer(Modifier.height(4.dp))
         videos.take(5).forEach { v ->
@@ -1089,21 +1111,21 @@ private fun NewRow(
             IconButton(onClick = { menu = true }) {
                 Icon(
                     painterResource(R.drawable.ic_more_vert),
-                    contentDescription = "More",
+                    contentDescription = stringResource(R.string.more),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Play") },
+                    text = { Text(stringResource(R.string.play)) },
                     onClick = { menu = false; onPlay(video) },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Add to favorites") },
+                    text = { Text(stringResource(R.string.add_to_favorites)) },
                     onClick = { menu = false; onFavorite(video) },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Share") },
+                    text = { Text(stringResource(R.string.share)) },
                     onClick = { menu = false; onShare(video) },
                 )
             }
@@ -1119,7 +1141,7 @@ private fun newMeta(video: VideoFile): String {
         qualityLabel(video.width, video.height),
         formatSize(video.sizeBytes),
         relativeAdded(video.dateAddedMs).ifBlank { null },
-    ).joinToString(" · ")
+    ).joinMeta()
 }
 
 /** Compact "2h" / "Yesterday" / "3d" from an added-at timestamp. */
@@ -1130,11 +1152,11 @@ private fun relativeAdded(ms: Long): String {
     val h = diff / 3_600_000
     val d = diff / 86_400_000
     return when {
-        d >= 2 -> "${d}d"
-        d >= 1 -> "Yesterday"
-        h >= 1 -> "${h}h"
-        min >= 1 -> "${min}m"
-        else -> "Just now"
+        d >= 2 -> DurationText.days(d)
+        d >= 1 -> AppText.get(R.string.yesterday)
+        h >= 1 -> DurationText.hours(h)
+        min >= 1 -> DurationText.minutes(min)
+        else -> AppText.get(R.string.just_now)
     }
 }
 
@@ -1145,24 +1167,24 @@ private fun shareVideo(context: android.content.Context, video: VideoFile) {
         putExtra(android.content.Intent.EXTRA_STREAM, video.uri)
         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    runCatching { context.startActivity(android.content.Intent.createChooser(intent, "Share video")) }
+    runCatching { context.startActivity(android.content.Intent.createChooser(intent, AppText.get(R.string.share_video))) }
 }
 
 /** "45s" / "9m" / "1h 20m" from a duration in ms. */
 private fun clockLabel(ms: Long): String {
     val totalSec = (ms / 1000).toInt()
-    if (totalSec < 60) return "${totalSec}s"
+    if (totalSec < 60) return DurationText.seconds(totalSec)
     val totalMin = totalSec / 60
     val h = totalMin / 60
     val m = totalMin % 60
-    return if (h > 0) "${h}h ${m}m" else "${m}m"
+    return if (h > 0) DurationText.hoursMinutes(h, m) else DurationText.minutes(m)
 }
 
 /** "Camera · MP4" from a video's folder + extension. */
 private fun folderExtLabel(video: VideoFile): String {
     val folder = video.path.substringBeforeLast('/', "").substringAfterLast('/', "")
     val ext = video.name.substringAfterLast('.', "").uppercase()
-    return listOf(folder, ext).filter { it.isNotBlank() }.joinToString(" · ")
+    return listOf(folder, ext).filter { it.isNotBlank() }.joinMeta()
 }
 
 /** Compact quality badge label from pixel dimensions; null below 720p / when unknown. */
@@ -1205,7 +1227,7 @@ private fun FolderCard(
                     Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text("$count ${if (count == 1) "video" else "videos"}",
+                Text(pluralStringResource(R.plurals.n_videos, count, count),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1230,7 +1252,7 @@ private fun FavoriteRow(video: VideoFile, onClick: () -> Unit, onUnfavorite: () 
         Text(video.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         IconButton(onClick = onUnfavorite) {
-            Icon(painterResource(R.drawable.ic_favorite), contentDescription = "Remove from favorites",
+            Icon(painterResource(R.drawable.ic_favorite), contentDescription = stringResource(R.string.remove_from_favorites),
                 tint = MaterialTheme.colorScheme.primary)
         }
     }
@@ -1265,13 +1287,13 @@ private fun ShortsCard(samples: List<VideoFile>, count: Int, onClick: () -> Unit
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Your vertical videos",
+                    AppText.get(R.string.your_vertical_videos),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = OnScrim,
                 )
                 Text(
-                    "$count ${if (count == 1) "video" else "videos"}",
+                    pluralStringResource(R.plurals.n_videos, count, count),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnScrim.copy(alpha = 0.7f),
                 )
@@ -1301,9 +1323,9 @@ private fun remainingLabel(positionMs: Long, durationMs: Long): String {
     val rem = ((durationMs - positionMs).coerceAtLeast(0)) / 1000
     val h = rem / 3600; val m = (rem % 3600) / 60
     return when {
-        h > 0 -> "${h}h ${m}m left"
-        m > 0 -> "${m}m left"
-        else -> "${rem}s left"
+        h > 0 -> AppText.get(R.string.h_m_left, h, m)
+        m > 0 -> AppText.get(R.string.m_left, m)
+        else -> AppText.get(R.string.s_left, rem)
     }
 }
 
@@ -1317,4 +1339,27 @@ private fun formatSize(bytes: Long): String {
         mb >= 1.0 -> "%.0f MB".format(mb)
         else -> "%.0f KB".format(kb)
     }
+}
+
+/**
+ * One line of text that shrinks (down to 70 %) instead of wrapping when a translation is
+ * longer than the segment it sits in ("Toda la noche").
+ */
+@Composable
+private fun FitLabel(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    fontWeight: FontWeight,
+    color: Color,
+) {
+    var scale by remember(text) { mutableFloatStateOf(1f) }
+    Text(
+        text,
+        style = style.copy(fontSize = style.fontSize * scale),
+        fontWeight = fontWeight,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { if (it.didOverflowWidth && scale > 0.7f) scale -= 0.06f },
+    )
 }

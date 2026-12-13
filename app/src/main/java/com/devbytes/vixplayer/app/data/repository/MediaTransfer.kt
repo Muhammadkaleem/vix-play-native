@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
@@ -163,9 +165,9 @@ class MediaTransfer @Inject constructor(
 
         try {
             resolver.openInputStream(video.uri).use { input ->
-                requireNotNull(input) { "Couldn't read source" }
+                requireNotNull(input) { AppText.get(R.string.couldn_t_read_source) }
                 resolver.openOutputStream(target).use { output ->
-                    requireNotNull(output) { "Couldn't write destination" }
+                    requireNotNull(output) { AppText.get(R.string.couldn_t_write_destination) }
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     val total = video.sizeBytes.coerceAtLeast(1)
                     var written = 0L

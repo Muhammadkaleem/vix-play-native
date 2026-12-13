@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.briefing.ui
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,10 +71,10 @@ fun SetupWizardScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Set up briefing") },
+                title = { Text(stringResource(R.string.set_up_briefing)) },
                 navigationIcon = {
                     IconButton(onClick = { if (step == SetupViewModel.Step.INTENT) onExit() else viewModel.back() }) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -93,54 +95,54 @@ fun SetupWizardScreen(
             ) {
                 when (step) {
                     SetupViewModel.Step.INTENT -> {
-                        Text("Every morning, before you start", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("VixPlay can put together a short brief of your day — your meetings, conflicts, and gaps. It takes about a minute to set up, and everything stays on your device.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.every_morning_before_you_start), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.vixplay_can_put_together_a_short_brief_of_your_d), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     SetupViewModel.Step.SOURCES -> {
-                        Text("What should your briefing include?", style = MaterialTheme.typography.titleLarge)
-                        SourceRow("Today's calendar", "Events, conflicts, and gaps — read-only.", enabled = true, checked = true)
-                        SourceRow("Urgent email", "Coming soon.", enabled = false, checked = false)
-                        SourceRow("Mentions & tags", "Coming soon.", enabled = false, checked = false)
-                        SourceRow("News you follow", "Coming soon.", enabled = false, checked = false)
+                        Text(stringResource(R.string.what_should_your_briefing_include), style = MaterialTheme.typography.titleLarge)
+                        SourceRow(AppText.get(R.string.today_s_calendar), AppText.get(R.string.events_conflicts_and_gaps_read_only), enabled = true, checked = true)
+                        SourceRow(AppText.get(R.string.urgent_email), AppText.get(R.string.coming_soon_2), enabled = false, checked = false)
+                        SourceRow(AppText.get(R.string.mentions_tags), AppText.get(R.string.coming_soon_2), enabled = false, checked = false)
+                        SourceRow(AppText.get(R.string.news_you_follow), AppText.get(R.string.coming_soon_2), enabled = false, checked = false)
                     }
                     SetupViewModel.Step.SCHEDULE -> {
-                        Text("When should it reach you?", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.when_should_it_reach_you), style = MaterialTheme.typography.titleLarge)
                         TimeStepper(ui.deliveryMinute, viewModel::setTime)
                         Spacer(Modifier.height(4.dp))
-                        Text("On these days", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.on_these_days), style = MaterialTheme.typography.titleMedium)
                         DaySelector(ui.daysMask, viewModel::toggleDay)
                         Spacer(Modifier.height(4.dp))
-                        Text("Time zone", style = MaterialTheme.typography.titleMedium)
-                        ZoneChoice("Follow my phone", ui.zoneMode == ZoneMode.FOLLOW_DEVICE) { viewModel.setZoneMode(ZoneMode.FOLLOW_DEVICE) }
-                        ZoneChoice("Stay fixed to ${ui.zoneId}", ui.zoneMode == ZoneMode.FIXED_ZONE) { viewModel.setZoneMode(ZoneMode.FIXED_ZONE) }
+                        Text(stringResource(R.string.time_zone), style = MaterialTheme.typography.titleMedium)
+                        ZoneChoice(AppText.get(R.string.follow_my_phone), ui.zoneMode == ZoneMode.FOLLOW_DEVICE) { viewModel.setZoneMode(ZoneMode.FOLLOW_DEVICE) }
+                        ZoneChoice(AppText.get(R.string.stay_fixed_to, ui.zoneId), ui.zoneMode == ZoneMode.FIXED_ZONE) { viewModel.setZoneMode(ZoneMode.FIXED_ZONE) }
                         if (!ui.canDeliverExactly) {
-                            Text("Exact alarms are off, so delivery may vary by a few minutes. You can allow them in system settings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.exact_alarms_are_off_so_delivery_may_vary_by_a_f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     SetupViewModel.Step.CONNECT -> {
-                        Text("Connect your calendar", style = MaterialTheme.typography.titleLarge)
-                        Text("VixPlay needs permission to read today's events. Nothing leaves your device.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.connect_your_calendar), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.vixplay_needs_permission_to_read_today_s_events), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (ui.calendarConnected) {
-                            Text("✓ Calendar connected", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.calendar_connected), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         } else {
-                            Button(onClick = { calendarPermission.launch(Manifest.permission.READ_CALENDAR) }) { Text("Grant calendar access") }
+                            Button(onClick = { calendarPermission.launch(Manifest.permission.READ_CALENDAR) }) { Text(stringResource(R.string.grant_calendar_access)) }
                         }
                     }
                     SetupViewModel.Step.SAMPLE -> {
-                        Text("Here's a sample from your real calendar", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.here_s_a_sample_from_your_real_calendar), style = MaterialTheme.typography.titleLarge)
                         when {
                             ui.sampleLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                             ui.sampleBrief != null -> {
                                 val dateLine = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()).format(LocalDate.now())
                                 BriefingContent(ui.sampleBrief!!, sample = true, dateLine = dateLine)
                             }
-                            else -> Text("Couldn't read your calendar. Go back and connect it to preview your brief.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            else -> Text(stringResource(R.string.couldn_t_read_your_calendar_go_back_and_connect), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     SetupViewModel.Step.CONFIRM -> {
-                        Text("You're all set", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.you_re_all_set), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         val t = LocalTime.of(ui.deliveryMinute / 60, ui.deliveryMinute % 60)
-                        Text("Your briefing goes live at ${DateTimeFormatter.ofPattern("h:mm a").format(t)} on your selected days.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.briefing_goes_live_at, DateTimeFormatter.ofPattern("h:mm a").format(t)), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -148,17 +150,17 @@ fun SetupWizardScreen(
             // Bottom action bar.
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (step) {
-                    SetupViewModel.Step.INTENT -> PrimaryButton("Get started", onClick = viewModel::next)
-                    SetupViewModel.Step.SOURCES -> PrimaryButton("Continue", onClick = viewModel::next)
-                    SetupViewModel.Step.SCHEDULE -> PrimaryButton("Continue", enabled = ui.daysMask != 0, onClick = viewModel::next)
-                    SetupViewModel.Step.CONNECT -> PrimaryButton("Continue", enabled = ui.calendarConnected, onClick = viewModel::next)
+                    SetupViewModel.Step.INTENT -> PrimaryButton(AppText.get(R.string.get_started), onClick = viewModel::next)
+                    SetupViewModel.Step.SOURCES -> PrimaryButton(AppText.get(R.string.continue_text), onClick = viewModel::next)
+                    SetupViewModel.Step.SCHEDULE -> PrimaryButton(AppText.get(R.string.continue_text), enabled = ui.daysMask != 0, onClick = viewModel::next)
+                    SetupViewModel.Step.CONNECT -> PrimaryButton(AppText.get(R.string.continue_text), enabled = ui.calendarConnected, onClick = viewModel::next)
                     SetupViewModel.Step.SAMPLE -> {
-                        PrimaryButton("Go live ✓", enabled = ui.sampleBrief != null) { viewModel.goLive { viewModel.next() } }
+                        PrimaryButton(AppText.get(R.string.go_live), enabled = ui.sampleBrief != null) { viewModel.goLive { viewModel.next() } }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = viewModel::back, modifier = Modifier.weight(1f)) { Text("Adjust time") }
+                            OutlinedButton(onClick = viewModel::back, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.adjust_time)) }
                         }
                     }
-                    SetupViewModel.Step.CONFIRM -> PrimaryButton("Done", onClick = onFinished)
+                    SetupViewModel.Step.CONFIRM -> PrimaryButton(AppText.get(R.string.done), onClick = onFinished)
                 }
             }
         }

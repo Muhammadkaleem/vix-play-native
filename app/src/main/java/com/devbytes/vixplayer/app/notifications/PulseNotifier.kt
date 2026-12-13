@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.notifications
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -28,8 +29,8 @@ class PulseNotifier @Inject constructor(
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Library updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Reminders to resume, new videos, and your weekly recap."
+                NotificationChannel(CHANNEL_ID, AppText.get(R.string.library_updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = AppText.get(R.string.reminders_to_resume_new_videos_and_your_weekly_r)
                 },
             )
         }
@@ -66,7 +67,7 @@ class PulseNotifier @Inject constructor(
             .setContentIntent(contentPi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .addAction(0, "Turn off", offPi)
+            .addAction(0, AppText.get(R.string.turn_off), offPi)
             .build()
 
         // One live Pulse notification at a time — a new one replaces the old.

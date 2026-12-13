@@ -1,10 +1,16 @@
 package com.devbytes.vixplayer.app.data.series
 
+import com.devbytes.vixplayer.app.testing.EnglishStrings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UpNextResolverTest {
+    init {
+        EnglishStrings.install()
+    }
+
 
     private val root = "/storage/emulated/0/Movies"
     private var nextId = 1L

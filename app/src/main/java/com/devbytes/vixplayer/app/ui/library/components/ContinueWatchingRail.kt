@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.library.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +47,7 @@ fun ContinueWatchingRail(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = "Continue Watching",
+            text = stringResource(R.string.continue_watching),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -103,7 +106,7 @@ private fun ContinueWatchingCard(
                         color = ScrimStrong,
                     ) {
                         Text(
-                            text = "${formatDuration(remainingMs)} left",
+                            text = stringResource(R.string.left, formatDuration(remainingMs)),
                             style = TimecodeStyle,
                             color = OnScrim,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -148,10 +151,10 @@ private fun ContinueWatchingCard(
 private fun formatRelativeTime(timestamp: Long): String {
     val diffDays = (System.currentTimeMillis() - timestamp) / 86_400_000L
     return when {
-        diffDays == 0L -> "Today"
-        diffDays == 1L -> "Yesterday"
-        diffDays < 7L  -> "${diffDays}d ago"
-        diffDays < 30L -> "${diffDays / 7}w ago"
-        else           -> "${diffDays / 30}mo ago"
+        diffDays == 0L -> AppText.get(R.string.today)
+        diffDays == 1L -> AppText.get(R.string.yesterday)
+        diffDays < 7L  -> AppText.get(R.string.d_ago, diffDays)
+        diffDays < 30L -> AppText.get(R.string.w_ago, diffDays / 7)
+        else           -> AppText.get(R.string.mo_ago, diffDays / 30)
     }
 }

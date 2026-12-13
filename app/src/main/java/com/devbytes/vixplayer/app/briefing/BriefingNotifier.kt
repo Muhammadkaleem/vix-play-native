@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.briefing
 
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -27,8 +28,8 @@ class BriefingNotifier @Inject constructor(
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Daily briefing", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Your morning brief, at the time you choose."
+                NotificationChannel(CHANNEL_ID, AppText.get(R.string.daily_briefing_2), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = AppText.get(R.string.your_morning_brief_at_the_time_you_choose)
                 },
             )
         }
@@ -49,7 +50,7 @@ class BriefingNotifier @Inject constructor(
 
         val built = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_timer)
-            .setContentTitle("Your morning brief")
+            .setContentTitle(AppText.get(R.string.your_morning_brief))
             .setContentText(brief.daySummary)
             .setStyle(NotificationCompat.BigTextStyle().bigText(brief.daySummary))
             .setContentIntent(tapPi)

@@ -25,7 +25,7 @@ class SubtitleDefaultsViewModel @Inject constructor(
 
     /** "Turn on subtitles automatically" — the player shows a track whenever a video has one. */
     val autoSubtitles: StateFlow<Boolean> = settingsRepository.showSubtitlesByDefault
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setAutoSubtitles(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowSubtitlesByDefault(enabled) }

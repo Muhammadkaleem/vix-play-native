@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.ui.res.pluralStringResource
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -122,12 +125,12 @@ fun AudioLibraryScreen(
             if (selectionMode) {
                 // Contextual bar replaces the normal one while selecting.
                 TopAppBar(
-                    title = { Text("${selected.size} selected") },
+                    title = { Text(stringResource(R.string.selected, selected.size)) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.clearSelection() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Clear selection",
+                                contentDescription = stringResource(R.string.clear_selection),
                             )
                         }
                     },
@@ -135,7 +138,7 @@ fun AudioLibraryScreen(
                         IconButton(onClick = { viewModel.enqueueSelection(visibleTracks) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_playlist),
-                                contentDescription = "Add to queue",
+                                contentDescription = stringResource(R.string.add_to_queue),
                             )
                         }
                         IconButton(onClick = {
@@ -144,7 +147,7 @@ fun AudioLibraryScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_add),
-                                contentDescription = "Add to playlist",
+                                contentDescription = stringResource(R.string.add_to_playlist),
                             )
                         }
                         IconButton(onClick = {
@@ -153,7 +156,7 @@ fun AudioLibraryScreen(
                         }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "Share",
+                                contentDescription = stringResource(R.string.share),
                             )
                         }
                         IconButton(onClick = {
@@ -175,16 +178,16 @@ fun AudioLibraryScreen(
                                 // Says what this device will actually do: trash is
                                 // recoverable, the pre-API-30 fallback is not.
                                 contentDescription = if (viewModel.deleteIsRecoverable) {
-                                    "Move to trash"
+                                    AppText.get(R.string.move_to_trash)
                                 } else {
-                                    "Delete"
+                                    AppText.get(R.string.delete)
                                 },
                             )
                         }
                         IconButton(onClick = { viewModel.selectAll(visibleTracks) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
-                                contentDescription = "Select all",
+                                contentDescription = stringResource(R.string.select_all),
                             )
                         }
                     },
@@ -194,13 +197,13 @@ fun AudioLibraryScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text(openGroup?.name ?: "Audio") },
+                    title = { Text(openGroup?.name ?: AppText.get(R.string.audio)) },
                     navigationIcon = {
                         if (openGroup != null) {
                             IconButton(onClick = { viewModel.closeGroup() }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_back),
-                                    contentDescription = "Back",
+                                    contentDescription = stringResource(R.string.back),
                                 )
                             }
                         }
@@ -237,8 +240,8 @@ fun AudioLibraryScreen(
 
                 is AudioLibraryUiState.Empty -> LibraryEmptyState(
                     iconRes = R.drawable.ic_nav_audio,
-                    title = "No music yet",
-                    body = "Audio files on this device will show up here.",
+                    title = stringResource(R.string.no_music_yet),
+                    body = stringResource(R.string.audio_files_on_this_device_will_show_up_here),
                 )
 
                 is AudioLibraryUiState.Loaded -> {
@@ -275,8 +278,8 @@ fun AudioLibraryScreen(
                             if (playlists.isEmpty()) {
                                 LibraryEmptyState(
                                     iconRes = R.drawable.ic_playlist,
-                                    title = "No playlists yet",
-                                    body = "Use the menu on any track to start one.",
+                                    title = stringResource(R.string.no_playlists_yet),
+                                    body = stringResource(R.string.use_the_menu_on_any_track_to_start_one),
                                 )
                             } else {
                                 LazyColumn(contentPadding = listBottom) {
@@ -320,9 +323,9 @@ fun AudioLibraryScreen(
             onDismissRequest = { confirmDelete = false },
             // Only reachable below API 30, where there is no trash — so the wording is
             // unambiguous about permanence rather than softened.
-            title = { Text("Delete ${selected.size} files?") },
+            title = { Text(pluralStringResource(R.plurals.delete_n_files, selected.size, selected.size)) },
             text = {
-                Text("This permanently removes them from this device. It can't be undone.")
+                Text(stringResource(R.string.this_permanently_removes_them_from_this_device_i))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -332,10 +335,10 @@ fun AudioLibraryScreen(
                             androidx.activity.result.IntentSenderRequest.Builder(sender).build()
                         )
                     }
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -350,9 +353,9 @@ fun AudioLibraryScreen(
             title = {
                 Text(
                     if (pickerForSelection) {
-                        "Add ${selected.size} tracks to playlist"
+                        AppText.plural(R.plurals.add_n_tracks_to_playlist, selected.size)
                     } else {
-                        "Add to playlist"
+                        AppText.get(R.string.add_to_playlist)
                     }
                 )
             },
@@ -363,12 +366,12 @@ fun AudioLibraryScreen(
                             value = newName,
                             onValueChange = { newName = it },
                             singleLine = true,
-                            label = { Text("Playlist name") },
+                            label = { Text(stringResource(R.string.playlist_name)) },
                         )
                     } else {
                         if (playlists.isEmpty()) {
                             Text(
-                                text = "No playlists yet.",
+                                text = stringResource(R.string.no_playlists_yet_2),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -410,16 +413,16 @@ fun AudioLibraryScreen(
                             pickerForSelection = false
                         },
                         enabled = newName.isNotBlank(),
-                    ) { Text("Create") }
+                    ) { Text(stringResource(R.string.create)) }
                 } else {
-                    TextButton(onClick = { creating = true }) { Text("New playlist") }
+                    TextButton(onClick = { creating = true }) { Text(stringResource(R.string.new_playlist)) }
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
                     pendingTrack = null
                     pickerForSelection = false
-                }) { Text("Cancel") }
+                }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -478,7 +481,7 @@ private fun GroupRow(
             )
             if (showCount) {
                 Text(
-                    text = if (group.trackCount == 1) "1 track" else "${group.trackCount} tracks",
+                    text = pluralStringResource(R.plurals.n_tracks, group.trackCount, group.trackCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -547,7 +550,7 @@ private fun TrackRow(
             if (isSelected) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.selected_2),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(start = 8.dp)
@@ -561,13 +564,13 @@ private fun TrackRow(
                 IconButton(onClick = { menu = true }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
-                        contentDescription = "More",
+                        contentDescription = stringResource(R.string.more),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Add to playlist") },
+                        text = { Text(stringResource(R.string.add_to_playlist)) },
                         onClick = { menu = false; onAddToPlaylist() },
                     )
                 }
@@ -638,5 +641,5 @@ private fun shareTracks(context: android.content.Context, tracks: List<AudioTrac
     }
     intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     // The chooser is the confirmation step: the user picks the destination.
-    context.startActivity(android.content.Intent.createChooser(intent, "Share"))
+    context.startActivity(android.content.Intent.createChooser(intent, AppText.get(R.string.share)))
 }

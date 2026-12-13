@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,7 +37,7 @@ fun NetworkScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Network") },
+                title = { Text(stringResource(R.string.network)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -49,8 +51,8 @@ fun NetworkScreen(
             item {
                 NetworkHubRow(
                     iconRes = R.drawable.ic_nav_network,
-                    title = "Stream by URL",
-                    description = "Play an HTTP, HLS, DASH, or RTSP link",
+                    title = stringResource(R.string.stream_by_url),
+                    description = AppText.get(R.string.play_an_http_hls_dash_or_rtsp_link),
                     onClick = onStreamClick,
                 )
                 HubDivider()
@@ -58,8 +60,8 @@ fun NetworkScreen(
             item {
                 NetworkHubRow(
                     iconRes = R.drawable.ic_folder,
-                    title = "Network shares",
-                    description = "Browse SMB and FTP servers",
+                    title = stringResource(R.string.network_shares),
+                    description = AppText.get(R.string.browse_smb_and_ftp_servers),
                     onClick = onSmbClick,
                 )
                 HubDivider()
@@ -103,7 +105,7 @@ private fun NetworkHubRow(
         trailingContent = {
             if (comingSoon) {
                 Text(
-                    text = "Coming soon",
+                    text = stringResource(R.string.coming_soon),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,6 +1,11 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
 import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
@@ -14,6 +19,13 @@ import com.devbytes.vixplayer.app.data.series.SeriesItem
 import com.devbytes.vixplayer.app.data.series.UpNextResolver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,7 +78,51 @@ data class FolderEntry(
 class MediaRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    suspend fun queryAllVideos(): List<VideoFile> = withContext(Dispatchers.IO) {
+    // ── The whole library, cached ─────────────────────────────────────────────
+    // Home, Shows, Search, History, the Video tab and Up Next all read the full list; it is
+    // read once and kept until MediaStore says videos changed (a download, a delete, a
+    // rename — the app's own changes too), instead of a full scan on every screen resume.
+
+    private val libraryLock = Mutex()
+    @Volatile private var cachedVideos: List<VideoFile>? = null
+    /** Bumped on every change, so a read that a change overtakes isn't kept. */
+    private val libraryGeneration = AtomicLong()
+    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * Ticks when the device's videos change. Raw: a download or a scan sends a burst, so
+     * screens debounce it ([LIBRARY_SETTLE_MS]) before reloading.
+     */
+    val libraryChanges: Flow<Unit> = changes.asSharedFlow()
+
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            libraryGeneration.incrementAndGet()
+            cachedVideos = null
+            changes.tryEmit(Unit)
+        }
+    }
+
+    init {
+        runCatching {
+            context.contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
+        }
+    }
+
+    suspend fun queryAllVideos(): List<VideoFile> {
+        cachedVideos?.let { return it }
+        return libraryLock.withLock {
+            cachedVideos ?: run {
+                val generation = libraryGeneration.get()
+                val videos = scanAllVideos()
+                // Only keep it if no change landed while it was being read.
+                if (libraryGeneration.get() == generation) cachedVideos = videos
+                videos
+            }
+        }
+    }
+
+    private suspend fun scanAllVideos(): List<VideoFile> = withContext(Dispatchers.IO) {
         val videos = mutableListOf<VideoFile>()
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
@@ -92,7 +148,7 @@ class MediaRepository @Inject constructor(
                     VideoFile(
                         mediaStoreId = id,
                         uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                        name = cursor.getString(nameCol) ?: "Unknown",
+                        name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                         durationMs = cursor.getLong(durCol),
                         path = cursor.getString(pathCol) ?: "",
                         sizeBytes = cursor.getLong(sizeCol),
@@ -128,7 +184,7 @@ class MediaRepository @Inject constructor(
             VideoFile(
                 mediaStoreId = id,
                 uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                name = cursor.getString(nameCol) ?: "Unknown",
+                name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                 durationMs = cursor.getLong(durCol),
                 path = cursor.getString(pathCol) ?: "",
                 sizeBytes = cursor.getLong(sizeCol),
@@ -158,7 +214,7 @@ class MediaRepository @Inject constructor(
             while (cursor.moveToNext()) {
                 val id   = cursor.getLong(idCol)
                 val bid  = cursor.getLong(bidCol)
-                val name = cursor.getString(bnameCol) ?: "Unknown"
+                val name = cursor.getString(bnameCol) ?: AppText.get(R.string.unknown)
                 val date = cursor.getLong(dateCol)
                 val uri  = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                 val existing = buckets[bid]
@@ -280,7 +336,7 @@ class MediaRepository @Inject constructor(
                     VideoFile(
                         mediaStoreId = id,
                         uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-                        name = cursor.getString(nameCol) ?: "Unknown",
+                        name = cursor.getString(nameCol) ?: AppText.get(R.string.unknown),
                         durationMs = cursor.getLong(durCol),
                         path = cursor.getString(pathCol) ?: "",
                         sizeBytes = cursor.getLong(sizeCol),
@@ -307,7 +363,7 @@ class MediaRepository @Inject constructor(
         return VideoFile(
             mediaStoreId = id,
             uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id),
-            name = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)) ?: "Unknown",
+            name = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)) ?: AppText.get(R.string.unknown),
             durationMs = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)),
             path = getString(getColumnIndexOrThrow(MediaStore.Video.Media.DATA)) ?: "",
             sizeBytes = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)),
@@ -443,3 +499,6 @@ class MediaRepository @Inject constructor(
         )?.use { it.count } ?: 0
     }
 }
+
+/** How long a burst of library changes must be quiet before screens reload. */
+const val LIBRARY_SETTLE_MS = 1_000L

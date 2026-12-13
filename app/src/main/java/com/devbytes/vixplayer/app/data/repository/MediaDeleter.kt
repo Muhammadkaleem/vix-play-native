@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.data.repository
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.Context
@@ -71,9 +73,9 @@ class MediaDeleter @Inject constructor(
                         e.userAction.actionIntent.intentSender
                     )
                 }
-                return@withContext DeleteResult.Failed("Couldn't delete — permission denied")
+                return@withContext DeleteResult.Failed(AppText.get(R.string.couldn_t_delete_permission_denied))
             } catch (e: Exception) {
-                return@withContext DeleteResult.Failed("Couldn't delete")
+                return@withContext DeleteResult.Failed(AppText.get(R.string.couldn_t_delete))
             }
         }
         DeleteResult.Deleted(deleted)
@@ -87,7 +89,7 @@ class MediaDeleter @Inject constructor(
     suspend fun restore(uris: List<Uri>): DeleteResult = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext DeleteResult.Deleted(0)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return@withContext DeleteResult.Failed("Nothing to restore")
+            return@withContext DeleteResult.Failed(AppText.get(R.string.nothing_to_restore))
         }
         val pending = MediaStore.createTrashRequest(context.contentResolver, uris, /* value = */ false)
         DeleteResult.NeedsConsent(pending.intentSender)

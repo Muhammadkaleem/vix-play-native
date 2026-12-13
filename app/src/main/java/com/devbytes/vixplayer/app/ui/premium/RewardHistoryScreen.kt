@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.premium
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +52,10 @@ fun RewardHistoryScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Reward history") },
+                title = { Text(stringResource(R.string.reward_history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -65,8 +67,8 @@ fun RewardHistoryScreen(
         if (ledger.isEmpty()) {
             LibraryEmptyState(
                 iconRes = R.drawable.ic_history,
-                title = "No rewards yet",
-                body = "Watch an ad to earn Pro time — each reward will appear here.",
+                title = stringResource(R.string.no_rewards_yet),
+                body = stringResource(R.string.watch_an_ad_to_earn_pro_time_each_reward_will_ap),
                 modifier = Modifier.padding(padding),
             )
         } else {
@@ -106,7 +108,7 @@ private fun RewardRow(entry: RewardEntry) {
         }
         Column(Modifier.weight(1f)) {
             Text(
-                "+${RewardConfig.label(entry.earnedMs)} Pro",
+                AppText.get(R.string.pro, RewardConfig.label(entry.earnedMs)),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -117,14 +119,14 @@ private fun RewardRow(entry: RewardEntry) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Pro until ${formatDateTime(entry.expiryAfter)}",
+                AppText.get(R.string.pro_until, formatDateTime(entry.expiryAfter)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (entry.verified) {
             Text(
-                "Verified",
+                AppText.get(R.string.verified),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color(0xFF7CE7A6),
                 fontWeight = FontWeight.SemiBold,

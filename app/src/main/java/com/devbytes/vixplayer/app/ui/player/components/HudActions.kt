@@ -1,5 +1,9 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +57,7 @@ internal fun HudChaptersPill(onClick: () -> Unit, modifier: Modifier = Modifier)
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Chapters",
+                text = stringResource(R.string.chapters),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = OnScrim,
@@ -120,6 +124,22 @@ internal fun HudBottomControls(
     end: @Composable () -> Unit,
     onExtraRow: (Int) -> Unit,
     modifier: Modifier = Modifier,
+) {
+    // Playback controls aren't mirrored in right-to-left languages (Material's bidi rule):
+    // the seek bar runs left to right like the timeline, so rewind stays on its left.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        HudBottomLayout(seekBar, transport, start, end, onExtraRow, modifier)
+    }
+}
+
+@Composable
+private fun HudBottomLayout(
+    seekBar: @Composable () -> Unit,
+    transport: @Composable () -> Unit,
+    start: @Composable () -> Unit,
+    end: @Composable () -> Unit,
+    onExtraRow: (Int) -> Unit,
+    modifier: Modifier,
 ) {
     Layout(
         contents = listOf(seekBar, transport, start, end),

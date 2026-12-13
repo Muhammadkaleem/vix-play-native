@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,18 +50,18 @@ fun GestureRemapScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Gestures") },
+                title = { Text(stringResource(R.string.gestures)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
                 actions = {
                     TextButton(onClick = viewModel::resetToDefaults) {
-                        Text("Reset")
+                        Text(stringResource(R.string.reset))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -75,47 +77,45 @@ fun GestureRemapScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            SectionHeader("Swipe up / down")
-            Hint("Slide vertically on one half of the video.")
+            SectionHeader(AppText.get(R.string.swipe_up_down))
+            Hint(AppText.get(R.string.slide_vertically_on_one_half_of_the_video))
 
             ChipRow(
-                title = "Left side",
+                title = stringResource(R.string.left_side),
                 options = DragAction.entries,
                 selected = bindings.leftDrag,
                 label = { it.label },
                 onSelect = viewModel::setLeftDrag,
             )
             ChipRow(
-                title = "Right side",
+                title = stringResource(R.string.right_side),
                 options = DragAction.entries,
                 selected = bindings.rightDrag,
                 label = { it.label },
                 onSelect = viewModel::setRightDrag,
             )
 
-            SectionHeader("Double-tap")
-            Hint("Double-tap one half to jump. The side sets the direction.")
+            SectionHeader(AppText.get(R.string.double_tap))
+            Hint(AppText.get(R.string.double_tap_one_half_to_jump_the_side_sets_the_di))
 
             ChipRow(
-                title = "Left side",
+                title = stringResource(R.string.left_side),
                 options = TapAction.entries,
                 selected = bindings.leftTap,
                 label = { it.label },
                 onSelect = viewModel::setLeftTap,
             )
             ChipRow(
-                title = "Right side",
+                title = stringResource(R.string.right_side),
                 options = TapAction.entries,
                 selected = bindings.rightTap,
                 label = { it.label },
                 onSelect = viewModel::setRightTap,
             )
 
-            SectionHeader("Always on")
+            SectionHeader(AppText.get(R.string.always_on))
             Hint(
-                "Horizontal swipe scrubs the timeline, and pinch zooms the video. Hold the " +
-                    "video to play at 2×, slide left or right to change the speed, and let go " +
-                    "to return to normal. These can't be remapped.",
+                AppText.get(R.string.fixed_gestures_hint),
             )
         }
     }

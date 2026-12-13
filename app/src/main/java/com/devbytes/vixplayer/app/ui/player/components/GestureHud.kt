@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.annotation.StringRes
 import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -52,10 +54,12 @@ enum class GestureHudKind { BRIGHTNESS, VOLUME }
  * FIT letterboxes (no distortion), CROP fills by cropping (preserves aspect),
  * STRETCH fills by distorting. Cycles in declaration order.
  */
-enum class AspectMode(val label: String, val resizeMode: Int) {
-    FIT("Fit", AspectRatioFrameLayout.RESIZE_MODE_FIT),
-    CROP("Crop", AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
-    STRETCH("Stretch", AspectRatioFrameLayout.RESIZE_MODE_FILL);
+enum class AspectMode(@StringRes private val labelRes: Int, val resizeMode: Int) {
+    FIT(R.string.fit, AspectRatioFrameLayout.RESIZE_MODE_FIT),
+    CROP(R.string.crop, AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+    STRETCH(R.string.stretch, AspectRatioFrameLayout.RESIZE_MODE_FILL);
+
+    val label: String get() = AppText.get(labelRes)
 
     fun next(): AspectMode = entries[(ordinal + 1) % entries.size]
 }
@@ -65,10 +69,12 @@ enum class AspectMode(val label: String, val resizeMode: Int) {
  * (via the sensor, flippable within the axis); LANDSCAPE/PORTRAIT hard-pin the
  * device, overriding the sensor. Cycles in declaration order.
  */
-enum class OrientationMode(val label: String) {
-    AUTO("Auto"),
-    LANDSCAPE("Landscape"),
-    PORTRAIT("Portrait");
+enum class OrientationMode(@StringRes private val labelRes: Int) {
+    AUTO(R.string.auto),
+    LANDSCAPE(R.string.landscape),
+    PORTRAIT(R.string.portrait);
+
+    val label: String get() = AppText.get(labelRes)
 
     fun next(): OrientationMode = entries[(ordinal + 1) % entries.size]
 

@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import com.devbytes.vixplayer.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,26 +48,26 @@ fun SleepTimerSheet(
             .padding(bottom = 16.dp),
     ) {
         Text(
-            text = "Sleep timer",
+            text = stringResource(R.string.sleep_timer),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
 
         SleepTimerRow(
-            label = "Off",
+            label = stringResource(R.string.off),
             selected = activeMode is SleepTimerMode.Off,
             onClick = { onSelect(SleepTimerMode.Off) },
         )
         SLEEP_TIMER_MINUTES.forEach { minutes ->
             SleepTimerRow(
-                label = "$minutes min",
+                label = stringResource(R.string.min, minutes),
                 selected = activeMode is SleepTimerMode.Minutes && activeMode.value == minutes,
                 onClick = { onSelect(SleepTimerMode.Minutes(minutes)) },
             )
         }
         SleepTimerRow(
-            label = "End of video",
+            label = stringResource(R.string.end_of_video),
             selected = activeMode is SleepTimerMode.EndOfVideo,
             onClick = { onSelect(SleepTimerMode.EndOfVideo) },
         )

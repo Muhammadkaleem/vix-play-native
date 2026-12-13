@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.player
 
+import com.devbytes.vixplayer.app.testing.EnglishStrings
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -8,6 +10,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EndCreditsTest {
+    init {
+        EnglishStrings.install()
+    }
+
 
     private val credits = CreditsWindow(startMs = 2_700_000, endMs = 2_790_000) // 45:00–46:30
     private val duration = 2_800_000L

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -92,8 +93,8 @@ fun ShortsFeedScreen(
             list.isEmpty() ->
                 LibraryEmptyState(
                     iconRes = R.drawable.ic_nav_video,
-                    title = "No Shorts yet",
-                    body = "Portrait videos on your device will show up here.",
+                    title = stringResource(R.string.no_shorts_yet),
+                    body = stringResource(R.string.portrait_videos_on_your_device_will_show_up_here),
                     modifier = Modifier.align(Alignment.Center),
                 )
 
@@ -168,7 +169,7 @@ fun ShortsFeedScreen(
                             if (paused) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_play),
-                                    contentDescription = "Play",
+                                    contentDescription = stringResource(R.string.play),
                                     tint = OnScrim,
                                     modifier = Modifier.size(64.dp).align(Alignment.Center),
                                 )
@@ -224,7 +225,7 @@ fun ShortsFeedScreen(
                 .statusBarsPadding()
                 .padding(start = 4.dp, top = 8.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_back), contentDescription = "Back", tint = OnScrim)
+            Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back), tint = OnScrim)
         }
     }
 }

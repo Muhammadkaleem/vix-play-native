@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import android.widget.Toast
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -69,6 +73,13 @@ fun PrivateFolderScreen(
     viewModel: PrivateFolderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.consumeMessage()
+        }
+    }
 
     // Leaving the screen re-locks it, so returning always needs the PIN.
     BackHandler { viewModel.lock(); onBack() }
@@ -77,12 +88,12 @@ fun PrivateFolderScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Private Folder") },
+                title = { Text(stringResource(R.string.private_folder)) },
                 navigationIcon = {
                     IconButton(onClick = { viewModel.lock(); onBack() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -104,7 +115,7 @@ fun PrivateFolderScreen(
                     onDone = viewModel::acknowledgeRecovery,
                 )
                 VaultMode.LOCKED -> PinEntry(
-                    title = "Enter PIN",
+                    title = stringResource(R.string.enter_pin),
                     error = state.error,
                     onSubmit = viewModel::unlock,
                     onForgot = viewModel::startRecovery,
@@ -133,21 +144,21 @@ private fun PinSetup(error: String?, onSubmit: (String, String) -> Unit, onEdit:
     var confirm by remember { mutableStateOf("") }
     GateColumn {
         Text(
-            "Set a PIN",
+            AppText.get(R.string.set_a_pin),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            "Videos you move here are hidden from the library and gallery until you unlock.",
+            AppText.get(R.string.videos_you_move_here_are_hidden_from_the_library),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        PinField(pin, "New PIN") { pin = it; onEdit() }
-        PinField(confirm, "Confirm PIN") { confirm = it; onEdit() }
+        PinField(pin, AppText.get(R.string.new_pin)) { pin = it; onEdit() }
+        PinField(confirm, AppText.get(R.string.confirm_pin)) { confirm = it; onEdit() }
         error?.let { ErrorText(it) }
         Button(onClick = { onSubmit(pin, confirm) }, enabled = pin.isNotEmpty()) {
-            Text("Set PIN")
+            Text(stringResource(R.string.set_pin))
         }
     }
 }
@@ -162,12 +173,12 @@ private fun RecoveryCode(code: String, onDone: () -> Unit) {
             modifier = Modifier.size(48.dp),
         )
         Text(
-            "Save your recovery code",
+            AppText.get(R.string.save_your_recovery_code),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            "This is the only way back in if you forget your PIN. It won't be shown again.",
+            AppText.get(R.string.this_is_the_only_way_back_in_if_you_forget_your),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -184,7 +195,7 @@ private fun RecoveryCode(code: String, onDone: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 24.dp, vertical = 16.dp),
         )
-        Button(onClick = onDone) { Text("I've saved it") }
+        Button(onClick = onDone) { Text(stringResource(R.string.i_ve_saved_it)) }
     }
 }
 
@@ -207,8 +218,8 @@ private fun PinEntry(
         Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         PinField(pin, "PIN") { pin = it; onEdit() }
         error?.let { ErrorText(it) }
-        Button(onClick = { onSubmit(pin) }, enabled = pin.isNotEmpty()) { Text("Unlock") }
-        TextButton(onClick = onForgot) { Text("Forgot PIN?") }
+        Button(onClick = { onSubmit(pin) }, enabled = pin.isNotEmpty()) { Text(stringResource(R.string.unlock)) }
+        TextButton(onClick = onForgot) { Text(stringResource(R.string.forgot_pin)) }
     }
 }
 
@@ -221,9 +232,9 @@ private fun RecoveryEntry(
 ) {
     var code by remember { mutableStateOf("") }
     GateColumn {
-        Text("Enter recovery code", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.enter_recovery_code), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "The code shown when you set your PIN. You'll then choose a new PIN.",
+            AppText.get(R.string.the_code_shown_when_you_set_your_pin_you_ll_then),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -232,11 +243,11 @@ private fun RecoveryEntry(
             value = code,
             onValueChange = { code = it; onEdit() },
             singleLine = true,
-            label = { Text("Recovery code") },
+            label = { Text(stringResource(R.string.recovery_code)) },
         )
         error?.let { ErrorText(it) }
-        Button(onClick = { onSubmit(code) }, enabled = code.isNotBlank()) { Text("Continue") }
-        TextButton(onClick = onCancel) { Text("Cancel") }
+        Button(onClick = { onSubmit(code) }, enabled = code.isNotBlank()) { Text(stringResource(R.string.continue_text)) }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
     }
 }
 
@@ -250,8 +261,8 @@ private fun VaultGrid(
     if (items.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_lock,
-            title = "Nothing hidden yet",
-            body = "Select videos in the library and choose \"Move to private\".",
+            title = stringResource(R.string.nothing_hidden_yet),
+            body = stringResource(R.string.select_videos_in_the_library_and_choose_move_to),
         )
         return
     }
@@ -296,13 +307,13 @@ private fun VaultCard(
             IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.TopEnd)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = "More",
+                    contentDescription = stringResource(R.string.more),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Unhide") }, onClick = { menu = false; onUnhide() })
-                DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.unhide)) }, onClick = { menu = false; onUnhide() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { menu = false; onDelete() })
             }
         }
         Text(

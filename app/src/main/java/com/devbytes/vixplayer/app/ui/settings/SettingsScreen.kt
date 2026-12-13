@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -72,19 +74,19 @@ private data class SettingsItem(
 
 private fun settingsItems(adsSupported: Boolean, isTv: Boolean) = listOfNotNull(
     // Pro only removes ads, so where there are none (the Amazon build, TVs) it isn't offered.
-    SettingsItem("Vix Pro Rewards", "Watch ads to earn Pro time, status, and history", R.drawable.ic_crown, PRO_REWARDS_ROUTE)
+    SettingsItem(AppText.get(R.string.vix_pro_rewards), AppText.get(R.string.watch_ads_to_earn_pro_time_status_and_history), R.drawable.ic_crown, PRO_REWARDS_ROUTE)
         .takeIf { adsSupported },
     // Touch gestures; a TV is driven by its remote.
-    SettingsItem("Gestures", "Remap taps and swipes, sensitivity, and haptics", R.drawable.ic_settings, GESTURE_REMAP_ROUTE)
+    SettingsItem(AppText.get(R.string.gestures), AppText.get(R.string.remap_taps_and_swipes_sensitivity_and_haptics), R.drawable.ic_settings, GESTURE_REMAP_ROUTE)
         .takeIf { !isTv },
-    SettingsItem("Theme & Skins", "Base theme, accent color, and player skins", R.drawable.ic_eye, THEME_SKINS_ROUTE),
-    SettingsItem("Subtitles", "Default language, styling, and encoding", R.drawable.ic_subtitles, SUBTITLE_DEFAULTS_ROUTE),
-    SettingsItem("Playback", "Speed, decoder, resume, and autoplay", R.drawable.ic_speed, PLAYBACK_DEFAULTS_ROUTE),
-    SettingsItem("Lyrics", "Synced lyrics in the music player, text size, lyrics folder", R.drawable.ic_lyrics, LYRICS_SETTINGS_ROUTE),
-    SettingsItem("Private Folder", "Lock videos behind a PIN", R.drawable.ic_lock, PRIVATE_FOLDER_ROUTE),
-    SettingsItem("Notifications", "Resume reminders, new videos, weekly recap", R.drawable.ic_timer, NOTIFICATIONS_ROUTE),
-    SettingsItem("Daily Briefing", "A short brief of your day each morning", R.drawable.ic_timer, BRIEFING_SETTINGS_ROUTE),
-    SettingsItem(if (adsSupported) "About / Pro" else "About", "Version, licenses, and app info", R.drawable.ic_info, ABOUT_PRO_ROUTE),
+    SettingsItem(AppText.get(R.string.theme_skins), AppText.get(R.string.base_theme_accent_color_and_player_skins), R.drawable.ic_eye, THEME_SKINS_ROUTE),
+    SettingsItem(AppText.get(R.string.subtitles), AppText.get(R.string.default_language_styling_and_encoding), R.drawable.ic_subtitles, SUBTITLE_DEFAULTS_ROUTE),
+    SettingsItem(AppText.get(R.string.playback), AppText.get(R.string.speed_decoder_resume_and_autoplay), R.drawable.ic_speed, PLAYBACK_DEFAULTS_ROUTE),
+    SettingsItem(AppText.get(R.string.lyrics), AppText.get(R.string.synced_lyrics_in_the_music_player_text_size_lyri), R.drawable.ic_lyrics, LYRICS_SETTINGS_ROUTE),
+    SettingsItem(AppText.get(R.string.private_folder), AppText.get(R.string.lock_videos_behind_a_pin), R.drawable.ic_lock, PRIVATE_FOLDER_ROUTE),
+    SettingsItem(AppText.get(R.string.notifications), AppText.get(R.string.resume_reminders_new_videos_weekly_recap), R.drawable.ic_timer, NOTIFICATIONS_ROUTE),
+    SettingsItem(AppText.get(R.string.daily_briefing), AppText.get(R.string.a_short_brief_of_your_day_each_morning), R.drawable.ic_timer, BRIEFING_SETTINGS_ROUTE),
+    SettingsItem(if (adsSupported) AppText.get(R.string.about_pro) else AppText.get(R.string.about), AppText.get(R.string.version_licenses_and_app_info), R.drawable.ic_info, ABOUT_PRO_ROUTE),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,7 +104,7 @@ fun SettingsScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -125,10 +127,10 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     },
-                    headlineContent = { Text("Set as default player") },
+                    headlineContent = { Text(stringResource(R.string.set_as_default_player)) },
                     supportingContent = {
                         Text(
-                            text = "Choose which video and audio files open in VixPlay",
+                            text = stringResource(R.string.choose_which_video_and_audio_files_open_in_vixpl),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -162,10 +164,10 @@ fun SettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         },
-                        headlineContent = { Text("Privacy & ad choices") },
+                        headlineContent = { Text(stringResource(R.string.privacy_ad_choices)) },
                         supportingContent = {
                             Text(
-                                text = "Change your consent for personalised ads",
+                                text = stringResource(R.string.change_your_consent_for_personalised_ads),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

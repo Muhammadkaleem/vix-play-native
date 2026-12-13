@@ -91,4 +91,21 @@ class SubtitleLiftTest {
         assertEquals(0.50f, coveredFraction(limitY = 800f, areaTop = -200f, areaHeight = 2000f), eps)
         assertEquals(0f, coveredFraction(limitY = 800f, areaTop = 0f, areaHeight = 0f), eps)
     }
+
+    @Test fun aCroppedPictureStillKeepsTextOffTheScreenEdge() {
+        // Crop: a 1400 px picture in a 1080 px tall screen, its top 160 px above the screen.
+        // Default text ends 8% above the picture's bottom (1288 px down), below the screen.
+        // A resting margin of 76 px puts the limit at 1004 px.
+        val covered = coveredFraction(limitY = 1080f - 76f, areaTop = -160f, areaHeight = 1400f)
+        val spots = listOf(CueSpot.Default(height = 0.06f))
+        val shift = liftShift(spots, covered, bottomPadding = padding)
+        // The text's bottom lands exactly on the limit.
+        assertEquals(1004f, -160f + (1f - padding - shift) * 1400f, 0.5f)
+    }
+
+    @Test fun aFittedPictureWithRoomToSpareDoesntMove() {
+        // 16:9 filling a 1080 px screen: default text already ends 86 px above the edge.
+        val covered = coveredFraction(limitY = 1080f - 76f, areaTop = 0f, areaHeight = 1080f)
+        assertEquals(0f, liftShift(listOf(CueSpot.Default(height = 0.06f)), covered, bottomPadding = padding), eps)
+    }
 }

@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
+import androidx.annotation.StringRes
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +22,8 @@ import com.devbytes.vixplayer.app.ui.common.SelectionHolder
 import com.devbytes.vixplayer.app.data.repository.VideoFile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import com.devbytes.vixplayer.app.data.repository.LIBRARY_SETTLE_MS
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -28,10 +33,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class FolderSort(val label: String) {
-    NAME("Name"),
-    RECENT("Recent"),
-    COUNT("Item count"),
+enum class FolderSort(@StringRes private val labelRes: Int) {
+    NAME(R.string.name),
+    RECENT(R.string.recent),
+    COUNT(R.string.item_count),
+    ;
+
+    val label: String get() = AppText.get(labelRes)
 }
 
 sealed interface FolderBrowserUiState {
@@ -156,7 +164,21 @@ class FolderBrowserViewModel @Inject constructor(
 
     private var transferJob: Job? = null
 
-    init { loadFolders() }
+    init {
+        loadFolders()
+        // New downloads and deletions show up without leaving the screen — but never while
+        // files are being selected or moved, which a reload would pull out from under the user.
+        viewModelScope.launch {
+            mediaRepository.libraryChanges.debounce(LIBRARY_SETTLE_MS).collect {
+                if (selected.value.isNotEmpty() || _transfer.value != null) return@collect
+                when (_state.value) {
+                    is FolderBrowserUiState.VideoList -> reloadCurrentFolder()
+                    is FolderBrowserUiState.FolderList -> loadFolders(quiet = true)
+                    else -> Unit
+                }
+            }
+        }
+    }
 
     // ── Selection ────────────────────────────────────────────────────────────
 
@@ -212,7 +234,7 @@ class FolderBrowserViewModel @Inject constructor(
         movePending = false
         if (!granted) {
             // The copies are already made; only the originals survive the refusal.
-            _message.value = if (wasMove) "Copied, originals kept" else "Cancelled"
+            _message.value = if (wasMove) AppText.get(R.string.copied_originals_kept) else AppText.get(R.string.cancelled)
             clearSelection()
             viewModelScope.launch { reloadCurrentFolder() }
             return
@@ -221,7 +243,7 @@ class FolderBrowserViewModel @Inject constructor(
             viewModelScope.launch {
                 reloadCurrentFolder()
                 clearSelection()
-                _message.value = "Moved"
+                _message.value = AppText.get(R.string.moved)
             }
             return
         }
@@ -237,11 +259,11 @@ class FolderBrowserViewModel @Inject constructor(
             val after = visibleVideos().size
             val gone = (before - after).coerceAtLeast(0)
             clearSelection()
-            val verb = if (mediaDeleter.isRecoverable()) "moved to trash" else "deleted"
             _message.value = when {
-                gone == 0 -> "Nothing was removed"
-                gone == 1 -> "1 video $verb"
-                else -> "$gone videos $verb"
+                gone == 0 -> AppText.get(R.string.nothing_was_removed)
+                else -> AppText.plural(
+                    if (mediaDeleter.isRecoverable()) R.plurals.n_videos_moved_to_trash else R.plurals.n_videos_deleted, gone,
+                )
             }
         }
     }
@@ -304,7 +326,7 @@ class FolderBrowserViewModel @Inject constructor(
             val dir = dirResolver()
 
             if (dir.isNullOrBlank()) {
-                _message.value = "Couldn't resolve that folder"
+                _message.value = AppText.get(R.string.couldn_t_resolve_that_folder)
                 clearSelection()
                 return@launch
             }
@@ -373,16 +395,16 @@ class FolderBrowserViewModel @Inject constructor(
     }
 
     private fun describe(result: TransferResult, moved: Boolean): String {
-        val verb = if (moved) "moved" else "copied"
         return when (result) {
             is TransferResult.Completed -> when {
-                result.succeeded == 0 -> "Nothing was $verb"
-                result.failed > 0 -> "${result.succeeded} $verb, ${result.failed} failed"
-                result.succeeded == 1 -> "1 video $verb"
-                else -> "${result.succeeded} videos $verb"
+                result.succeeded == 0 -> AppText.get(if (moved) R.string.nothing_was_moved else R.string.nothing_was_copied)
+                result.failed > 0 -> AppText.get(
+                    if (moved) R.string.n_moved_n_failed else R.string.n_copied_n_failed, result.succeeded, result.failed,
+                )
+                else -> AppText.plural(if (moved) R.plurals.n_videos_moved else R.plurals.n_videos_copied, result.succeeded)
             }
             is TransferResult.Cancelled ->
-                if (result.succeeded == 0) "Cancelled" else "Cancelled after ${result.succeeded}"
+                if (result.succeeded == 0) AppText.get(R.string.cancelled) else AppText.get(R.string.cancelled_after, result.succeeded)
             is TransferResult.Failed -> result.message
         }
     }
@@ -408,7 +430,7 @@ class FolderBrowserViewModel @Inject constructor(
     fun onRenameConsentResult(granted: Boolean) {
         val pending = pendingRename
         if (!granted || pending == null) {
-            _message.value = "Cancelled"
+            _message.value = AppText.get(R.string.cancelled)
             pendingRename = null
             clearSelection()
             return
@@ -424,7 +446,7 @@ class FolderBrowserViewModel @Inject constructor(
         viewModelScope.launch {
             reloadCurrentFolder()
             clearSelection()
-            _message.value = if (success) "Renamed" else "Couldn't rename"
+            _message.value = if (success) AppText.get(R.string.renamed) else AppText.get(R.string.couldn_t_rename)
         }
     }
 
@@ -454,7 +476,7 @@ class FolderBrowserViewModel @Inject constructor(
                     computeResumeTarget()
                 }
                 .onFailure { e ->
-                    _state.value = FolderBrowserUiState.Error(e.message ?: "Unknown error")
+                    _state.value = FolderBrowserUiState.Error(e.message ?: AppText.get(R.string.unknown_error))
                 }
         }
     }
@@ -472,9 +494,10 @@ class FolderBrowserViewModel @Inject constructor(
         loadFolders()
     }
 
-    private fun loadFolders() {
+    /** [quiet]: a background refresh after the library changed — no loading skeleton. */
+    private fun loadFolders(quiet: Boolean = false) {
         viewModelScope.launch {
-            _state.value = FolderBrowserUiState.Loading
+            if (!quiet) _state.value = FolderBrowserUiState.Loading
             runCatching { mediaRepository.queryFolders() }
                 .onSuccess { folders ->
                     rawFolders = folders
@@ -482,7 +505,7 @@ class FolderBrowserViewModel @Inject constructor(
                     computeResumeTarget()
                 }
                 .onFailure { e ->
-                    _state.value = FolderBrowserUiState.Error(e.message ?: "Unknown error")
+                    _state.value = FolderBrowserUiState.Error(e.message ?: AppText.get(R.string.unknown_error))
                 }
         }
     }
@@ -540,7 +563,7 @@ class FolderBrowserViewModel @Inject constructor(
                 _openPlayerUri.value = video.uri.toString()
             } else {
                 suppressedIds += target.mediaStoreId
-                _message.value = "This video is no longer available"
+                _message.value = AppText.get(R.string.this_video_is_no_longer_available)
                 computeResumeTarget()
             }
         }

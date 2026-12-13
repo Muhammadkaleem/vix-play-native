@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,12 +72,12 @@ fun PlaylistDetailScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text(name.ifBlank { "Playlist" }) },
+                title = { Text(name.ifBlank { AppText.get(R.string.playlist) }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -88,8 +90,8 @@ fun PlaylistDetailScreen(
         if (rows.isEmpty()) {
             LibraryEmptyState(
                 iconRes = R.drawable.ic_playlist,
-                title = "Nothing here yet",
-                body = "Add tracks from the library using the menu on any track.",
+                title = stringResource(R.string.nothing_here_yet),
+                body = stringResource(R.string.add_tracks_from_the_library_using_the_menu_on_an),
                 modifier = Modifier.padding(padding),
             )
             return@Scaffold
@@ -105,11 +107,11 @@ fun PlaylistDetailScreen(
                 Button(
                     onClick = { viewModel.play(0); onOpenPlayer() },
                     modifier = Modifier.weight(1f),
-                ) { Text("Play all") }
+                ) { Text(stringResource(R.string.play_all)) }
                 OutlinedButton(
                     onClick = { viewModel.play(0, shuffle = true); onOpenPlayer() },
                     modifier = Modifier.weight(1f),
-                ) { Text("Shuffle") }
+                ) { Text(stringResource(R.string.shuffle)) }
             }
 
             LazyColumn(state = listState) {
@@ -173,7 +175,7 @@ private fun ItemRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (row.available) row.item.artist else "Unavailable — file missing",
+                text = if (row.available) row.item.artist else AppText.get(R.string.unavailable_file_missing),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (row.available) {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -187,7 +189,7 @@ private fun ItemRow(
         IconButton(onClick = onRemove) {
             Icon(
                 painter = painterResource(R.drawable.ic_delete),
-                contentDescription = "Remove",
+                contentDescription = stringResource(R.string.remove),
             )
         }
     }

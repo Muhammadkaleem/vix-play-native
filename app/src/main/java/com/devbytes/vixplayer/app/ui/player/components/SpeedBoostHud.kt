@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -182,6 +183,7 @@ fun SpeedBoostHud(state: SpeedBoostState, modifier: Modifier = Modifier) {
 @Composable
 private fun BoostIndicator(state: SpeedBoostState, trackWidth: Dp) {
     val speed = state.speed
+    val playingAt = stringResource(R.string.playing_at, formatSpeed(speed))
     val markColor by animateColorAsState(SpeedScale.colorFor(speed), tween(180), label = "boostMark")
     Column(
         modifier = Modifier
@@ -190,7 +192,7 @@ private fun BoostIndicator(state: SpeedBoostState, trackWidth: Dp) {
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = "Playing at ${formatSpeed(speed)}"
+                contentDescription = playingAt
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -241,7 +243,7 @@ private fun BoostIndicator(state: SpeedBoostState, trackWidth: Dp) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Slide to change speed",
+                    text = stringResource(R.string.slide_to_change_speed),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnScrim.copy(alpha = 0.6f),
                 )

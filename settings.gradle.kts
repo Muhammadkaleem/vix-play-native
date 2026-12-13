@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Vix Play Native"
 include(":app")
+include(":baselineprofile")

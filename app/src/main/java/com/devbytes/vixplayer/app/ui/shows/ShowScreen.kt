@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.shows
 
+import com.devbytes.vixplayer.app.ui.common.joinMeta
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +110,7 @@ fun ShowScreen(
                 title = { Text(loaded?.show?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -118,8 +121,8 @@ fun ShowScreen(
             ShowUiState.Loading -> FolderListSkeleton(modifier = Modifier.padding(padding))
             ShowUiState.Missing -> LibraryEmptyState(
                 iconRes = R.drawable.ic_nav_video,
-                title = "Show not found",
-                body = "Its episodes may have been moved, renamed or deleted.",
+                title = stringResource(R.string.show_not_found),
+                body = stringResource(R.string.its_episodes_may_have_been_moved_renamed_or_dele),
                 modifier = Modifier.padding(padding),
             )
             is ShowUiState.Loaded -> ShowContent(
@@ -174,9 +177,9 @@ private fun ShowContent(data: ShowWithVideos, padding: PaddingValues, onPlay: (S
                         FilterChip(
                             selected = number == season,
                             onClick = { season = number },
-                            label = { Text("${seasonLabel(number)} · ${seasonEpisodes.size}") },
+                            label = { Text(stringResource(R.string.text, seasonLabel(number), seasonEpisodes.size)) },
                             leadingIcon = if (seasonEpisodes.all { it.watched }) {
-                                { Icon(painterResource(R.drawable.ic_check), contentDescription = "Watched", modifier = Modifier.size(16.dp)) }
+                                { Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.watched), modifier = Modifier.size(16.dp)) }
                             } else null,
                         )
                     }
@@ -335,7 +338,7 @@ private fun EpisodeRow(episode: ShowEpisode, video: VideoFile?, upNext: Boolean,
                     Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(ScrimStrong),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = "Watched", tint = OnScrim, modifier = Modifier.size(16.dp))
+                    Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.watched), tint = OnScrim, modifier = Modifier.size(16.dp))
                 }
             } else if (episode.inProgress) {
                 ProgressLine(episode.progress, Modifier.align(Alignment.BottomStart).fillMaxWidth())
@@ -366,14 +369,14 @@ private fun EpisodeRow(episode: ShowEpisode, video: VideoFile?, upNext: Boolean,
             )
             // An unstarted episode's running time is already on its thumbnail.
             val status = when {
-                episode.watched -> "Watched"
-                episode.inProgress -> "${timeLeft(episode)} left · ${(episode.progress * 100).toInt()}%"
+                episode.watched -> AppText.get(R.string.watched)
+                episode.inProgress -> AppText.get(R.string.left_2, timeLeft(episode), (episode.progress * 100).toInt())
                 else -> null
             }
             if (upNext || status != null) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (upNext) {
                     Text(
-                        "Up next",
+                        AppText.get(R.string.up_next),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimary,
@@ -388,7 +391,7 @@ private fun EpisodeRow(episode: ShowEpisode, video: VideoFile?, upNext: Boolean,
                     Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val details = listOfNotNull(fileDetails(video).ifBlank { null }, lastPlayedLabel(episode)).joinToString(" · ")
+            val details = listOfNotNull(fileDetails(video).ifBlank { null }, lastPlayedLabel(episode)).joinMeta()
             if (details.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(

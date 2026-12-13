@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.network
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -70,9 +72,9 @@ fun SmbBrowserScreen(
 
     val title = when (val s = ui) {
         is SharesUi.Browsing -> s.path.substringAfterLast('/').ifEmpty { s.server.displayName }
-        is SharesUi.Connecting -> "Connecting…"
+        is SharesUi.Connecting -> AppText.get(R.string.connecting)
         is SharesUi.Error -> s.server.displayName
-        SharesUi.ServerList -> "Network shares"
+        SharesUi.ServerList -> AppText.get(R.string.network_shares)
     }
 
     Scaffold(
@@ -82,12 +84,12 @@ fun SmbBrowserScreen(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = { if (inBrowse) viewModel.goUp() else onBack() }) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     if (ui is SharesUi.ServerList) {
-                        TextButton(onClick = { showAdd = true }) { Text("Add") }
+                        TextButton(onClick = { showAdd = true }) { Text(stringResource(R.string.add)) }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -111,11 +113,11 @@ fun SmbBrowserScreen(
 
             is SharesUi.Error -> LibraryEmptyState(
                 iconRes = R.drawable.ic_info,
-                title = "Can't open share",
+                title = stringResource(R.string.can_t_open_share),
                 body = s.message,
-                primaryLabel = "Retry",
+                primaryLabel = AppText.get(R.string.retry),
                 onPrimary = viewModel::retry,
-                secondaryLabel = "Back",
+                secondaryLabel = AppText.get(R.string.back),
                 onSecondary = viewModel::backToServers,
                 modifier = mod,
             )
@@ -145,9 +147,9 @@ private fun ServerList(
     if (servers.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_folder,
-            title = "No servers yet",
-            body = "Add an SMB or FTP server to browse and play videos over your network.",
-            primaryLabel = "Add server",
+            title = stringResource(R.string.no_servers_yet),
+            body = stringResource(R.string.add_an_smb_or_ftp_server_to_browse_and_play_vide),
+            primaryLabel = AppText.get(R.string.add_server),
             onPrimary = onAdd,
             modifier = modifier,
         )
@@ -166,7 +168,7 @@ private fun ServerList(
                 headlineContent = { Text(server.displayName) },
                 supportingContent = {
                     Text(
-                        "${server.protocol} · ${if (server.isGuest) "Guest" else server.username}",
+                        "${server.protocol} · ${if (server.isGuest) stringResource(R.string.guest) else server.username}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -175,7 +177,7 @@ private fun ServerList(
                     IconButton(onClick = { onRemove(server) }) {
                         Icon(
                             painterResource(R.drawable.ic_close),
-                            contentDescription = "Remove",
+                            contentDescription = stringResource(R.string.remove),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -193,8 +195,8 @@ private fun EntryList(entries: List<ShareEntry>, modifier: Modifier, onClick: (S
     if (entries.isEmpty()) {
         LibraryEmptyState(
             iconRes = R.drawable.ic_folder,
-            title = "Empty folder",
-            body = "No folders or playable videos here.",
+            title = stringResource(R.string.empty_folder),
+            body = stringResource(R.string.no_folders_or_playable_videos_here),
             modifier = modifier,
         )
         return
@@ -239,30 +241,30 @@ private fun AddServerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add server") },
+        title = { Text(stringResource(R.string.add_server)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = isSmb, onClick = { protocol = ShareProtocol.SMB }, label = { Text("SMB") })
-                    FilterChip(selected = !isSmb, onClick = { protocol = ShareProtocol.FTP }, label = { Text("FTP") })
+                    FilterChip(selected = isSmb, onClick = { protocol = ShareProtocol.SMB }, label = { Text(stringResource(R.string.smb)) })
+                    FilterChip(selected = !isSmb, onClick = { protocol = ShareProtocol.FTP }, label = { Text(stringResource(R.string.ftp)) })
                 }
-                Field("Host / IP", host) { host = it }
-                Field("Port (optional)", port) { port = it.filter(Char::isDigit) }
-                if (isSmb) Field("Share name", share) { share = it }
-                Field("Path (optional)", path) { path = it }
+                Field(AppText.get(R.string.host_ip), host) { host = it }
+                Field(AppText.get(R.string.port_optional), port) { port = it.filter(Char::isDigit) }
+                if (isSmb) Field(AppText.get(R.string.share_name), share) { share = it }
+                Field(AppText.get(R.string.path_optional), path) { path = it }
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isSmb) "Guest access" else "Anonymous", Modifier.weight(1f))
+                    Text(if (isSmb) AppText.get(R.string.guest_access) else AppText.get(R.string.anonymous), Modifier.weight(1f))
                     Switch(checked = guest, onCheckedChange = { guest = it })
                 }
                 if (!guest) {
-                    Field("Username", username) { username = it }
-                    Field("Password", password, isPassword = true) { password = it }
-                    if (isSmb) Field("Domain (optional)", domain) { domain = it }
+                    Field(AppText.get(R.string.username), username) { username = it }
+                    Field(AppText.get(R.string.password), password, isPassword = true) { password = it }
+                    if (isSmb) Field(AppText.get(R.string.domain_optional), domain) { domain = it }
                 }
                 if (!isSmb) {
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        "FTP sends credentials unencrypted.",
+                        AppText.get(R.string.ftp_sends_credentials_unencrypted),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -275,9 +277,9 @@ private fun AddServerDialog(
                 onClick = {
                     onAdd(protocol, host, port.toIntOrNull() ?: 0, share, path, guest, username, password, domain)
                 },
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.library
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,12 +46,12 @@ fun HistoryScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("History") },
+                title = { Text(stringResource(R.string.history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -59,7 +60,7 @@ fun HistoryScreen(
                         IconButton(onClick = { confirmClear = true }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete),
-                                contentDescription = "Clear history",
+                                contentDescription = stringResource(R.string.clear_history),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -77,8 +78,8 @@ fun HistoryScreen(
 
             is HistoryUiState.Empty -> LibraryEmptyState(
                 iconRes = R.drawable.ic_history,
-                title = "Nothing watched yet",
-                body = "Videos you play show up here so you can pick up where you left off.",
+                title = stringResource(R.string.nothing_watched_yet),
+                body = stringResource(R.string.videos_you_play_show_up_here_so_you_can_pick_up),
                 modifier = Modifier.padding(padding),
             )
 
@@ -101,16 +102,16 @@ fun HistoryScreen(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear history?") },
-            text = { Text("This removes all recently-played entries and resume positions. This can't be undone.") },
+            title = { Text(stringResource(R.string.clear_history_2)) },
+            text = { Text(stringResource(R.string.this_removes_all_recently_played_entries_and_res)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
                     viewModel.clearHistory()
-                }) { Text("Clear") }
+                }) { Text(stringResource(R.string.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

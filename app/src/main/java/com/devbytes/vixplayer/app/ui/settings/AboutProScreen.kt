@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,11 +36,11 @@ private data class OssLicense(val name: String, val license: String)
 // Third-party libraries actually declared in the build (see gradle/libs.versions.toml).
 // FFmpeg: the Media3 audio-decoder extension in app/libs, built LGPL-only
 // (scripts/build-ffmpeg-aar.sh records the exact configuration, source and linking).
-private val OSS_LICENSES = listOf(
-    OssLicense("Jetpack Compose", "Apache License 2.0"),
-    OssLicense("FFmpeg (audio decoders)", "LGPL 2.1 or later — source at ffmpeg.org"),
+private val OSS_LICENSES get() = listOf(
+    OssLicense(AppText.get(R.string.jetpack_compose), "Apache License 2.0"),
+    OssLicense("FFmpeg (audio decoders)", AppText.get(R.string.lgpl_2_1_or_later_source_at_ffmpeg_org)),
     OssLicense("AndroidX Media3 (ExoPlayer)", "Apache License 2.0"),
-    OssLicense("libass (styled subtitles)", "ISC License — source at github.com/libass/libass"),
+    OssLicense("libass (styled subtitles)", AppText.get(R.string.isc_license_source_at_github_com_libass_libass)),
     OssLicense(
         "FriBidi, HarfBuzz, FreeType, Fontconfig, Expat, libunibreak (inside libass)",
         "LGPL 2.1 (FriBidi) · MIT (HarfBuzz, Expat) · MIT-style (Fontconfig) · FreeType License · zlib (libunibreak)",
@@ -47,11 +49,11 @@ private val OSS_LICENSES = listOf(
     OssLicense("AndroidX Navigation Compose", "Apache License 2.0"),
     OssLicense("AndroidX Room", "Apache License 2.0"),
     OssLicense("AndroidX DataStore", "Apache License 2.0"),
-    OssLicense("Dagger Hilt", "Apache License 2.0"),
-    OssLicense("Coil", "Apache License 2.0"),
+    OssLicense(AppText.get(R.string.dagger_hilt), "Apache License 2.0"),
+    OssLicense(AppText.get(R.string.coil), "Apache License 2.0"),
     OssLicense("Tencent MMKV", "BSD 3-Clause License"),
     OssLicense("Kotlin & Coroutines", "Apache License 2.0"),
-    OssLicense("Rubik, Kaushan Script, Quicksand and JetBrains Mono (fonts)", "SIL Open Font License 1.1"),
+    OssLicense(AppText.get(R.string.rubik_kaushan_script_quicksand_and_jetbrains_mon), "SIL Open Font License 1.1"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,12 +72,12 @@ fun AboutProScreen(
         contentWindowInsets = screenInsets(),
         topBar = {
             TopAppBar(
-                title = { Text("About") },
+                title = { Text(stringResource(R.string.about)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -98,13 +100,13 @@ fun AboutProScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "VixPlay",
+                        text = stringResource(R.string.vixplay),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     if (versionName.isNotEmpty()) {
                         Text(
-                            text = "Version $versionName",
+                            text = stringResource(R.string.version, versionName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -114,7 +116,7 @@ fun AboutProScreen(
 
             item {
                 Text(
-                    text = "Open-source licenses",
+                    text = stringResource(R.string.open_source_licenses),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Start,

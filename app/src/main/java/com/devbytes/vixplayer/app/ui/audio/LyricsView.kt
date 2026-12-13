@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AppText
+import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,11 +82,11 @@ fun LyricsPane(
             LyricsState.Off, LyricsState.Loading -> Unit
             is LyricsState.None -> LibraryEmptyState(
                 iconRes = R.drawable.ic_lyrics,
-                title = "No lyrics for this song",
-                body = "Put a .lrc file named like the song in the same folder, or choose a lyrics folder in Settings.",
-                primaryLabel = onChooseFile?.let { "Choose a file" },
+                title = stringResource(R.string.no_lyrics_for_this_song),
+                body = stringResource(R.string.put_a_lrc_file_named_like_the_song_in_the_same_f),
+                primaryLabel = onChooseFile?.let { AppText.get(R.string.choose_a_file) },
                 onPrimary = onChooseFile,
-                secondaryLabel = "Lyrics settings",
+                secondaryLabel = AppText.get(R.string.lyrics_settings),
                 onSecondary = onOpenSettings,
             )
             is LyricsState.Ready -> when (val lyrics = state.found.lyrics) {
@@ -211,7 +213,7 @@ private fun LyricLineText(
             .clip(RoundedCornerShape(12.dp))
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClickLabel = "Play from this line", onClick = onClick)
+                    Modifier.clickable(onClickLabel = AppText.get(R.string.play_from_this_line), onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -230,7 +232,7 @@ private fun PlainLyrics(text: String, textSize: LyricsTextSize) {
             .padding(horizontal = 12.dp, vertical = 16.dp),
     ) {
         Text(
-            text = "These lyrics have no timings, so they don't follow the song.",
+            text = stringResource(R.string.these_lyrics_have_no_timings_so_they_don_t_follo),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -266,13 +268,13 @@ fun LyricsTimingBar(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Lyrics timing: ${formatLyricsOffset(offsetMs)}",
+                    text = stringResource(R.string.lyrics_timing, formatLyricsOffset(offsetMs)),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onReset, enabled = offsetMs != 0L) { Text("Reset") }
-                TextButton(onClick = onDone) { Text("Done") }
+                TextButton(onClick = onReset, enabled = offsetMs != 0L) { Text(stringResource(R.string.reset)) }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.done)) }
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -284,7 +286,7 @@ fun LyricsTimingBar(
                 StepButton("+1 s", Modifier.weight(1f)) { onStep(LYRICS_OFFSET_STEP_COARSE_MS) }
             }
             Text(
-                text = "Minus shows each line sooner, plus later.",
+                text = stringResource(R.string.minus_shows_each_line_sooner_plus_later),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

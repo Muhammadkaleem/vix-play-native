@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.notifications
 
+import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.ui.common.AppText
 import com.devbytes.vixplayer.app.data.repository.MediaRepository
 import com.devbytes.vixplayer.app.data.repository.PlaybackRepository
 import com.devbytes.vixplayer.app.data.repository.SettingsRepository
@@ -48,12 +50,12 @@ class PulseEvaluator @Inject constructor(
             if (candidate != null && candidate.id != state.lastResumeNudgeId) {
                 val minsLeft = ((candidate.durationMs - candidate.positionMs) / 60_000L).toInt()
                 val text = if (minsLeft in 1..600) {
-                    "You're $minsLeft min from the end of ${candidate.name}"
+                    AppText.get(R.string.you_re_min_from_the_end_of, minsLeft, candidate.name)
                 } else {
-                    "Pick up ${candidate.name} where you left off"
+                    AppText.get(R.string.pick_up_where_you_left_off, candidate.name)
                 }
                 commit(now, resumeId = candidate.id)
-                return PulseNotification(PulseTrigger.RESUME, "Continue watching", text, candidate.uri)
+                return PulseNotification(PulseTrigger.RESUME, AppText.get(R.string.continue_watching_2), text, candidate.uri)
             }
         }
 
@@ -63,9 +65,9 @@ class PulseEvaluator @Inject constructor(
             if (newest > state.lastSeenNewestVideoDate) {
                 val count = media.countVideosAddedAfter(state.lastSeenNewestVideoDate)
                 if (count > 0) {
-                    val text = if (count == 1) "1 new video in your library" else "$count new videos in your library"
+                    val text = if (count == 1) AppText.get(R.string.n_1_new_video_in_your_library) else AppText.get(R.string.new_videos_in_your_library, count)
                     commit(now, seenNewest = newest)
-                    return PulseNotification(PulseTrigger.NEW_VIDEOS, "New in your library", text)
+                    return PulseNotification(PulseTrigger.NEW_VIDEOS, AppText.get(R.string.new_in_your_library), text)
                 }
             }
         }
@@ -75,8 +77,8 @@ class PulseEvaluator @Inject constructor(
             commit(now, digestAt = now)
             return PulseNotification(
                 PulseTrigger.DIGEST,
-                "Your week in VixPlay",
-                "See what you watched and what's still waiting.",
+                AppText.get(R.string.your_week_in_vixplay),
+                AppText.get(R.string.see_what_you_watched_and_what_s_still_waiting),
             )
         }
 
