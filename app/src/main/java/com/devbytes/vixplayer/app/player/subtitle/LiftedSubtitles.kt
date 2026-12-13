@@ -20,8 +20,8 @@ import com.devbytes.vixplayer.app.ui.player.components.applySubtitleStyle
  * size and position — it follows the aspect mode and the picture), fed from the player here.
  * Each cue reaches it either unchanged or, while the controls show, moved up by [liftShift].
  *
- * The user's style is applied as before ([setStyle]); with the controls hidden every cue is
- * passed on untouched, so subtitles sit exactly where they always did.
+ * The user's style is applied as before ([setStyle]). With the controls hidden a cue is passed
+ * on untouched unless it would come closer than [restingMargin] to the screen's bottom edge.
  */
 @OptIn(UnstableApi::class)
 class LiftedSubtitles(
@@ -99,11 +99,17 @@ class LiftedSubtitles(
         val target = view ?: return
         val padding = style.bottomPaddingFraction
         val areaHeight = target.height.toFloat()
+        val areaTop = topInPlayerView(target)
         val limit = limitY
         val lift = if (limit == null || progress <= 0f || areaHeight <= 0f) 0f
-        else coveredFraction(limit, topInPlayerView(target), areaHeight)
+        else coveredFraction(limit, areaTop, areaHeight)
+        // With the controls hidden too, nothing sits closer to the screen's bottom edge than
+        // restingMargin: the style's padding is measured from the picture's bottom, which runs
+        // off screen when cropping or zooming, and files place their own lines (ASS MarginV).
+        val resting = if (areaHeight <= 0f || playerView.height <= 0) 0f
+        else coveredFraction(playerView.height - restingMargin(), areaTop, areaHeight)
 
-        val spots = if (lift > 0f && cues.isNotEmpty()) {
+        val spots = if ((lift > 0f || resting > 0f) && cues.isNotEmpty()) {
             val aspect = target.width / areaHeight
             cues.map { it.spot(style.textSizeFraction, aspect) }
         } else {
@@ -111,7 +117,7 @@ class LiftedSubtitles(
         }
         // The move itself follows the fade, so it eases in and out over the whole of it (easing
         // the covered part instead would hold the text still until the cover reached it).
-        val shift = progress * liftShift(spots, lift, padding)
+        val shift = maxOf(liftShift(spots, resting, padding), progress * liftShift(spots, lift, padding))
         if (shift <= 0f) {
             target.setBottomPaddingFraction(padding)
             target.setCues(cues)
@@ -128,6 +134,12 @@ class LiftedSubtitles(
         )
     }
 
+    /** Smallest gap between a subtitle and the bottom of the screen, in PlayerView pixels. */
+    private fun restingMargin(): Float {
+        val density = playerView.resources.displayMetrics.density
+        return maxOf(MIN_MARGIN_DP * density, MIN_MARGIN_FRACTION * playerView.height)
+    }
+
     /** The view's top within PlayerView (the frame is centred, and runs past the edges when cropping). */
     private fun topInPlayerView(target: View): Float {
         var y = 0f
@@ -140,6 +152,10 @@ class LiftedSubtitles(
     }
 
     private companion object {
+        /** Resting margin: this much of the player's height, and never less than [MIN_MARGIN_DP]. */
+        const val MIN_MARGIN_FRACTION = 0.11f
+        const val MIN_MARGIN_DP = 48f
+
         /** A line of subtitle text, in text sizes (font line height with a little to spare). */
         const val LINE_HEIGHT_EM = 1.2f
 

@@ -63,7 +63,6 @@ data class PlayerOptionsValues(
     val speedLabel: String,
     val audioLabel: String?,   // null hides the Audio tile (mono source)
     val subtitlesLabel: String,
-    val aspectLabel: String,
     val repeatLabel: String,
     val sleepLabel: String,
     val orientationLabel: String,
@@ -106,7 +105,6 @@ fun PlayerOptionsPanel(
     onSpeed: () -> Unit,
     onAudio: () -> Unit,
     onSubtitles: () -> Unit,
-    onAspect: () -> Unit,
     onRepeat: () -> Unit,
     onAbRepeat: () -> Unit = {},
     onSleepTimer: () -> Unit,
@@ -211,7 +209,6 @@ fun PlayerOptionsPanel(
                                 Tile(R.drawable.ic_audio_track, AppText.get(R.string.audio), values.audioLabel, tileWidth) { close(onDismiss, onAudio) }
                             }
                             Tile(R.drawable.ic_subtitles, AppText.get(R.string.subtitles), values.subtitlesLabel, tileWidth) { close(onDismiss, onSubtitles) }
-                            Tile(R.drawable.ic_aspect, AppText.get(R.string.aspect_ratio), values.aspectLabel, tileWidth, onClick = onAspect)
                             if (values.chaptersLabel != null) {
                                 Tile(R.drawable.ic_chapters, AppText.get(R.string.chapters), values.chaptersLabel, tileWidth) { close(onDismiss, onChapters) }
                             }

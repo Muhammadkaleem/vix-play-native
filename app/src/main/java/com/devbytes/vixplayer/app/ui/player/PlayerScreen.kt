@@ -1184,7 +1184,6 @@ fun PlayerScreen(
         audioLabel = if (audioTracks.size >= 2)
             audioTracks.firstOrNull { it.selected }?.label ?: AppText.get(R.string.audio) else null,
         subtitlesLabel = if (ui.tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) AppText.get(R.string.on) else AppText.get(R.string.off),
-        aspectLabel = ui.aspectMode.label,
         repeatLabel = repeatLabel,
         sleepLabel = when (val m = ui.sleepMode) {
             SleepTimerMode.Off -> AppText.get(R.string.off)
@@ -1994,7 +1993,6 @@ fun PlayerScreen(
             onSpeed = { ui.optionsPanelOpen = false; ui.speedPillOpen = true },
             onAudio = { ui.currentSheet = PlayerSheet.Audio },
             onSubtitles = { ui.currentSheet = PlayerSheet.Subtitles },
-            onAspect = { ui.aspectMode = ui.aspectMode.next(); ui.aspectHudKey++ },
             onRepeat = { cycleRepeat() },
             onAbRepeat = { ui.abRepeat = ui.abRepeat.next(player.currentPosition) },
             onSleepTimer = { ui.currentSheet = PlayerSheet.SleepTimer },

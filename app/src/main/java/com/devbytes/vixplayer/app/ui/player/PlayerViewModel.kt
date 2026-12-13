@@ -299,7 +299,7 @@ class PlayerViewModel @Inject constructor(
 
     /** "Turn on subtitles automatically" (Settings › Subtitles). */
     val autoSubtitles: StateFlow<Boolean> = settingsRepository.showSubtitlesByDefault
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** When autoplay is off, whether to show the end-of-video "Play next?" confirmation. */
     val askBeforePlayingNext: StateFlow<Boolean> = settingsRepository.askBeforePlayingNext

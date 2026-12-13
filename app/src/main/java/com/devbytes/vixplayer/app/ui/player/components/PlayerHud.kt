@@ -310,12 +310,20 @@ fun PlayerHud(
                     }
                 },
                 end = {
-                    if (hasChapters || showPip) {
+                    // Chapters · Aspect ratio · Picture in Picture, at the bottom right.
+                    run {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (hasChapters && onChaptersClick != null) HudChaptersPill(onClick = onChaptersClick)
+                            HudButton(onClick = onCycleAspect) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_aspect),
+                                    contentDescription = stringResource(R.string.aspect_ratio) + ": " + aspectMode.label,
+                                    tint = OnScrim,
+                                )
+                            }
                             if (showPip) {
                                 HudButton(onClick = onEnterPip) {
                                     Icon(
