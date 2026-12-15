@@ -179,6 +179,13 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
 
+### 2026-12-15 — Library updates (compileSdk 37); share passwords without security-crypto — DONE, **PR #3 (`chore/dependency-updates`), not in a release yet. Checked on the Pixel 10 Pro emulator (API 36.1): 239 unit tests per flavour; device tests: migrations 1→8, `CredentialStoreTest` (5), private folder, restore remap, player gestures (12); Home, Settings, Video tab, player, options panel and subtitle sheet in Light; the R8 release APK (debug-signed) launches in 1.3 s, plays and opens the subtitle sheet as 3.5.0 does. Both release bundles pass `checkDex`. Not checked: Dark theme on screen, a real phone.**
+- **User request:** "do the dependency updates" (from the 2026-12 review: libraries 1–2 years old, one deprecated).
+- **compileSdk 37**, targetSdk 36. Versions are in the Tech stack table and the PR. Limits found: Compose 1.13 needs compileSdk 37.1 (not installed), Firebase BOM 35 needs a Kotlin 2.4-capable compiler (AGP 9.2 brings 2.2), Room 2.8's `room-testing` needs kotlinx-serialization 1.8 (pinned in the app, since the test classpath follows the app's versions). Media3, Coil 2 and MMKV 1.3 stay on purpose.
+- **Size:** +1.4 MB per bundle (Play 34.1 → 35.5 MB, Amazon 30.3 → 31.7 MB, universal Play APK 40.5 → 41.9 MB): newer Compose/Material3/AndroidX code.
+- **Share passwords:** `CredentialStore` encrypts with AES-256-GCM under its own Keystore key (`vixplay_share_passwords`) into `share_passwords`; the old `network_credentials` file is migrated once and deleted. `LegacyCredentials` is the only user of `security-crypto` (1.1.0 stable): remove both a release or two later (anyone who skipped re-enters share passwords).
+- **API 37 stubs:** `ActivityManager.AppTask.taskInfo` is nullable (PlayerScreen's `taskBaseIntent`).
+
 ### 2026-12-15 — v3.5.0 (88): seven fixes from the review — DONE, **merged into `main` (PR #2, `389715c`), tagged `v3.5.0` (`a43d870`, the commit the bundles were built from). Uploaded to Google Play internal testing (first upload through `play-upload.py`) and submitted to Amazon (by hand). Each fix checked on the Pixel 10 Pro emulator (API 36.1, Play debug) as noted; the R8 release APK launched and played an episode there. Not yet run on a real phone: test it on the A55 from the internal track before a staged production rollout.**
 - **User request:** these items from the 2026-12 review in 3.5.0, one commit each:
   - **Screen-off playback:** `setWakeMode(WAKE_MODE_NETWORK)` + `WAKE_LOCK` permission; music uses music audio attributes. Seen: `PARTIAL_WAKE_LOCK ExoPlayer:WakeLockManager` and the Wi-Fi lock while playing.
