@@ -508,6 +508,8 @@
     <string name="no_audio_this_device_can_t_play">Sem áudio: este dispositivo não reproduz %1$s</string>
     <string name="sleep_timer_min">Timer: %1$s min</string>
     <string name="sleep_timer_end_of_video">Timer: no fim do vídeo</string>
+    <string name="end_of_track">No fim da faixa</string>
+    <string name="sleep_timer_end_of_track">Timer: no fim da faixa</string>
     <string name="sleep_timer_off">Timer desligado</string>
     <string name="paused_by_sleep_timer">Pausado pelo timer</string>
     <string name="sleep_timer_2">Timer: %1$s</string>
@@ -681,6 +683,8 @@
     <string name="new_pin">Novo PIN</string>
     <string name="confirm_pin">Confirmar PIN</string>
     <string name="wrong_pin">PIN incorreto</string>
+    <string name="private_video">Vídeo privado</string>
+    <string name="too_many_wrong_tries_try_again_in">Muitas tentativas erradas. Tente de novo em %1$s.</string>
     <string name="couldn_t_restore">Não foi possível restaurar %1$s</string>
     <string name="speed_decoder_resume_and_autoplay">Velocidade, decodificador, retomada e reprodução automática</string>
     <string name="about_pro">Sobre / Pro</string>

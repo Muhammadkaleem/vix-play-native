@@ -11,6 +11,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +40,7 @@ data class PrivateItem(
 data class HideResult(val copied: List<Uri>, val noSpace: Int)
 
 /** Outcome of an unlock attempt. */
-enum class UnlockResult { OK, WRONG, NO_PIN }
+enum class UnlockResult { OK, WRONG, NO_PIN, LOCKED_OUT }
 
 private val Context.vaultStore: DataStore<Preferences> by preferencesDataStore("private_vault")
 
@@ -88,6 +90,20 @@ class PrivateVault @Inject constructor(
 
     suspend fun verifyPin(pin: String): UnlockResult = check(pin, PIN_SALT, PIN_HASH)
 
+    /**
+     * How long wrong PINs keep the vault shut, 0 when they don't. PIN and recovery-code tries
+     * share the count; the first wrong ones cost nothing, then the wait grows ([pinLockoutMs]).
+     */
+    suspend fun lockoutRemainingMs(now: Long = System.currentTimeMillis()): Long {
+        val prefs = context.vaultStore.data.first()
+        return lockoutRemaining(
+            now = now,
+            lockedUntil = prefs[LOCKED_UNTIL] ?: 0L,
+            lastFailAt = prefs[LAST_FAIL_AT] ?: 0L,
+            failures = prefs[FAILED_TRIES] ?: 0,
+        )
+    }
+
     /** Verifies a recovery code; on success the caller lets the user set a new PIN. */
     suspend fun verifyRecovery(code: String): UnlockResult =
         check(code.trim().uppercase(), REC_SALT, REC_HASH)
@@ -97,8 +113,25 @@ class PrivateVault @Inject constructor(
             val prefs = context.vaultStore.data.first()
             val salt = prefs[saltKey] ?: return@withContext UnlockResult.NO_PIN
             val stored = prefs[hashKey] ?: return@withContext UnlockResult.NO_PIN
+            val now = System.currentTimeMillis()
+            if (lockoutRemainingMs(now) > 0) return@withContext UnlockResult.LOCKED_OUT
             val computed = hashWith(value, Base64.getDecoder().decode(salt))
-            if (computed == stored) UnlockResult.OK else UnlockResult.WRONG
+            if (computed == stored) {
+                context.vaultStore.edit {
+                    it.remove(FAILED_TRIES)
+                    it.remove(LOCKED_UNTIL)
+                    it.remove(LAST_FAIL_AT)
+                }
+                UnlockResult.OK
+            } else {
+                context.vaultStore.edit {
+                    val failures = (it[FAILED_TRIES] ?: 0) + 1
+                    it[FAILED_TRIES] = failures
+                    it[LAST_FAIL_AT] = now
+                    it[LOCKED_UNTIL] = now + pinLockoutMs(failures)
+                }
+                UnlockResult.WRONG
+            }
         }
 
     // ── File vault ────────────────────────────────────────────────────────────
@@ -240,12 +273,51 @@ class PrivateVault @Inject constructor(
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val REC_SALT = stringPreferencesKey("recovery_salt")
         val REC_HASH = stringPreferencesKey("recovery_hash")
+        val FAILED_TRIES = intPreferencesKey("failed_tries")
+        val LOCKED_UNTIL = longPreferencesKey("locked_until")
+        val LAST_FAIL_AT = longPreferencesKey("last_fail_at")
         const val ITERATIONS = 120_000
         const val KEY_LENGTH = 256
     }
 }
 
 /** Free space to leave on internal storage after a copy into the vault. */
+/** Wrong tries allowed before the vault makes the user wait. */
+internal const val FREE_PIN_TRIES = 5
+
+/** The wait after [failures] wrong tries in a row: none for the first four, then 30 s, 1, 5, 15 and 60 min. */
+internal fun pinLockoutMs(failures: Int): Long = when {
+    failures < FREE_PIN_TRIES -> 0L
+    failures == FREE_PIN_TRIES -> 30_000L
+    failures == FREE_PIN_TRIES + 1 -> 60_000L
+    failures == FREE_PIN_TRIES + 2 -> 5 * 60_000L
+    failures == FREE_PIN_TRIES + 3 -> 15 * 60_000L
+    else -> 60 * 60_000L
+}
+
+/**
+ * What's left of a lockout. A clock set back past the last wrong try restarts the full wait,
+ * so moving the date doesn't open the vault early.
+ */
+internal fun lockoutRemaining(now: Long, lockedUntil: Long, lastFailAt: Long, failures: Int): Long = when {
+    failures < FREE_PIN_TRIES -> 0L
+    now < lastFailAt -> pinLockoutMs(failures)
+    else -> (lockedUntil - now).coerceAtLeast(0L)
+}
+
+/** True for a file:// URI inside the vault (`files/private`). Such files never show their name outside the app. */
+fun isPrivateUri(context: Context, uri: String?): Boolean =
+    isInsideDir(uri, File(context.filesDir, "private").absolutePath)
+
+internal fun isInsideDir(uri: String?, dir: String): Boolean {
+    if (uri == null || !uri.startsWith("file:")) return false
+    // file:///a/b → /a/b (the vault's own URIs come from Uri.fromFile, so no host part).
+    val path = uri.removePrefix("file:").trimStart('/').let { "/$it" }
+        .substringBefore('?').substringBefore('#')
+    if (path.split('/').any { it == ".." || it.equals("%2e%2e", ignoreCase = true) }) return false
+    return path.startsWith(dir.trimEnd('/') + "/")
+}
+
 internal const val VAULT_SPARE_BYTES = 500L * 1024 * 1024
 
 /** Whether [usable] bytes hold a file of [size] bytes and still leave [VAULT_SPARE_BYTES]. */

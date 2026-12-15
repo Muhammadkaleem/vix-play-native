@@ -51,6 +51,8 @@ class AudioPlayerViewModel @Inject constructor(
     private val playerController: PlayerController,
     private val lyricsRepository: LyricsRepository,
     private val settingsRepository: SettingsRepository,
+    /** The app-wide sleep timer, shared with the video player. */
+    val sleepTimer: com.devbytes.vixplayer.app.player.SleepTimer,
 ) : ViewModel() {
 
     /** The shared app-scoped player — the same instance the library queued into. */

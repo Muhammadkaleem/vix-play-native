@@ -49,6 +49,13 @@ interface PlaylistDao {
     @Query("UPDATE playlist_item SET position = :position WHERE id = :itemId")
     suspend fun updatePosition(itemId: Long, position: Int)
 
+    @Query("SELECT * FROM playlist_item")
+    suspend fun allItems(): List<PlaylistItem>
+
+    /** Points an item at another MediaStore id (after a restore); -1 marks the file missing. */
+    @Query("UPDATE playlist_item SET mediaStoreId = :mediaStoreId, uri = :uri WHERE id = :itemId")
+    suspend fun relink(itemId: Long, mediaStoreId: Long, uri: String)
+
     /** Rewrites the whole ordering in one transaction, called once on drag-drop. */
     @Transaction
     suspend fun reorder(items: List<PlaylistItem>) {

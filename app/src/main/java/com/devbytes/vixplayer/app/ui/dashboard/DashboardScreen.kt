@@ -1,6 +1,7 @@
 package com.devbytes.vixplayer.app.ui.dashboard
 
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import com.devbytes.vixplayer.app.ui.common.joinMeta
 import com.devbytes.vixplayer.app.ui.common.DurationText
 import androidx.compose.ui.res.pluralStringResource
@@ -130,10 +131,10 @@ fun DashboardScreen(
     val rewardedLoading by premiumViewModel.rewardedLoading.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
-    // null = no modal; "details" = Pro perks + watch-ad; "success" = Pro unlocked.
+    // null = no modal; "launch" = the Pro sheet that opens by itself; "success" = Pro unlocked.
     var premiumModal by remember { mutableStateOf<String?>(null) }
 
-    // Shared rewarded-ad launch — used by the card's gold button and the details modal.
+    // Shared rewarded-ad launch — used by the Pro card and the launch Pro sheet.
     val startWatchAd: (String) -> Unit = { entryPoint ->
         val activity = context.findActivity()
         if (activity == null) {
@@ -156,15 +157,30 @@ fun DashboardScreen(
     // the player), so favourites / pins / new videos / resume positions reflect back — a plain
     // LaunchedEffect(Unit) only fires on first composition and would show stale data.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    // Counts Home coming on screen; the launch Pro sheet below is checked each time.
+    var homeResumes by remember { mutableIntStateOf(0) }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refresh()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+                homeResumes++
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val adsSupported = rememberAdsSupported()
+    // The "VixPlay Pro" sheet opens by itself as Home appears at the start of a session — at most
+    // once a session, and only as often as ProLaunchOffer allows. A short wait lets Home settle.
+    LaunchedEffect(homeResumes, adsSupported) {
+        if (!adsSupported || homeResumes == 0 || premiumModal != null) return@LaunchedEffect
+        delay(LAUNCH_SHEET_DELAY_MS)
+        if (premiumModal == null && premiumViewModel.shouldOfferAtLaunch()) {
+            premiumModal = "launch"
+            Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "shown")
+        }
+    }
     // On TV, coming back from the Shorts feed puts the remote back on the Shorts card. (Compose
     // brings focus back for most cards on its own, but lands on the folder card above this one.)
     val isTvHome = LocalIsTv.current
@@ -234,10 +250,6 @@ fun DashboardScreen(
                     proUntil = proUntil,
                     loading = rewardedLoading,
                     onWatchAd = { startWatchAd("home_card") },
-                    onOpenDetails = {
-                        Analytics.log(context, Analytics.PRO_DETAILS_OPENED)
-                        premiumModal = "details"
-                    },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
@@ -258,7 +270,7 @@ fun DashboardScreen(
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            items(state.shows.size) { i ->
+                            items(state.shows.size, key = { state.shows[it].show.key }) { i ->
                                 val entry = state.shows[i]
                                 ShowPosterCard(entry, Modifier.width(cardWidth)) { onOpenShow(entry.show.key) }
                             }
@@ -326,7 +338,7 @@ fun DashboardScreen(
             // 5. Favorites
             if (state.favorites.isNotEmpty()) {
                 item { SectionHeader(AppText.get(R.string.favorites), onViewAll = { onViewAll(DashboardSource.FAVORITES) }, iconRes = R.drawable.ic_favorite) }
-                items(state.favorites.size) { i ->
+                items(state.favorites.size, key = { state.favorites[it].mediaStoreId }) { i ->
                     val video = state.favorites[i]
                     FavoriteRow(
                         video = video,
@@ -350,15 +362,27 @@ fun DashboardScreen(
         }
 
         when (premiumModal) {
-            "details" -> ProDetailsSheet(
-                onDismiss = { premiumModal = null },
+            "launch" -> ProDetailsSheet(
+                onDismiss = {
+                    premiumModal = null
+                    premiumViewModel.onLaunchSheetClosed(watched = false)
+                    Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "dismissed")
+                },
                 loading = rewardedLoading,
-                onWatchAd = { premiumModal = null; startWatchAd("home_modal") },
+                onWatchAd = {
+                    premiumModal = null
+                    premiumViewModel.onLaunchSheetClosed(watched = true)
+                    Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "watch")
+                    startWatchAd("launch_sheet")
+                },
             )
             "success" -> ProSuccessSheet(onDismiss = { premiumModal = null })
         }
     }
 }
+
+/** How long Home is on screen before the launch Pro sheet may open. */
+private const val LAUNCH_SHEET_DELAY_MS = 1_200L
 
 /** Gold "PRO" pill shown in the dashboard top bar while a Pro entitlement is active. */
 @Composable
@@ -644,7 +668,7 @@ private fun FolderPillRow(videos: List<VideoWithPosition>, onClick: (VideoFile) 
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(videos.size) { i -> FolderPillCard(videos[i]) { onClick(videos[i].video) } }
+        items(videos.size, key = { videos[it].video.mediaStoreId }) { i -> FolderPillCard(videos[i]) { onClick(videos[i].video) } }
     }
 }
 
@@ -713,7 +737,7 @@ private fun VideoRail(videos: List<VideoFile>, onClick: (VideoFile) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(videos.size) { i ->
+        items(videos.size, key = { videos[it].mediaStoreId }) { i ->
             CinematicVideoCard(videos[i], modifier = Modifier.width(156.dp), onClick = { onClick(videos[i]) })
         }
     }

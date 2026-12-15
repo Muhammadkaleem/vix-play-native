@@ -39,6 +39,16 @@ data class AdConfig(
     val adFreePromptEnabled: Boolean = true,
     /** At most one such offer this often. */
     val adFreePromptGapMs: Long = 3 * 24 * HOUR,
+    /** Open the "VixPlay Pro" sheet by itself when Home appears at the start of a session. */
+    val proSheetEnabled: Boolean = true,
+    /** Not in the first N sessions (1 = never on the very first launch). */
+    val proSheetGraceSessions: Int = 1,
+    /** At most once this often. */
+    val proSheetGapMs: Long = 24 * HOUR,
+    /** After this many dismissals in a row (no ad watched)… */
+    val proSheetBackoffAfter: Int = 3,
+    /** …only this often, until the next time an ad is watched from it. */
+    val proSheetBackoffGapMs: Long = 7 * 24 * HOUR,
 ) {
     companion object {
         /**
@@ -54,6 +64,9 @@ data class AdConfig(
                 minWatchMs = 10 * SEC,
                 rewardedCooldownMs = 60 * SEC,
                 adFreePromptGapMs = 2 * MIN,
+                proSheetGraceSessions = 0,
+                proSheetGapMs = 2 * MIN,
+                proSheetBackoffGapMs = 5 * MIN,
             )
         } else {
             AdConfig()
@@ -85,6 +98,11 @@ class AdConfigProvider @Inject constructor() {
                     "ads_native_video_interval" to d.nativeVideoListInterval.toLong(),
                     "ads_ad_free_prompt_enabled" to d.adFreePromptEnabled,
                     "ads_ad_free_prompt_gap_ms" to d.adFreePromptGapMs,
+                    "ads_pro_sheet_enabled" to d.proSheetEnabled,
+                    "ads_pro_sheet_grace_sessions" to d.proSheetGraceSessions.toLong(),
+                    "ads_pro_sheet_gap_ms" to d.proSheetGapMs,
+                    "ads_pro_sheet_backoff_after" to d.proSheetBackoffAfter.toLong(),
+                    "ads_pro_sheet_backoff_gap_ms" to d.proSheetBackoffGapMs,
                 ),
             )
         }
@@ -114,6 +132,12 @@ class AdConfigProvider @Inject constructor() {
                     .toInt().coerceAtLeast(2),
                 adFreePromptEnabled = r.getBoolean("ads_ad_free_prompt_enabled"),
                 adFreePromptGapMs = long("ads_ad_free_prompt_gap_ms", d.adFreePromptGapMs),
+                proSheetEnabled = r.getBoolean("ads_pro_sheet_enabled"),
+                proSheetGraceSessions = long("ads_pro_sheet_grace_sessions", d.proSheetGraceSessions.toLong()).toInt(),
+                proSheetGapMs = long("ads_pro_sheet_gap_ms", d.proSheetGapMs),
+                proSheetBackoffAfter = long("ads_pro_sheet_backoff_after", d.proSheetBackoffAfter.toLong())
+                    .toInt().coerceAtLeast(1),
+                proSheetBackoffGapMs = long("ads_pro_sheet_backoff_gap_ms", d.proSheetBackoffGapMs),
             )
         }.getOrDefault(AdConfig.DEFAULT)
     }

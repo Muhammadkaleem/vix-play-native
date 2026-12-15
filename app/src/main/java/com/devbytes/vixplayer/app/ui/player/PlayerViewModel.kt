@@ -50,6 +50,8 @@ class PlayerViewModel @Inject constructor(
     private val playerController: PlayerController,
     private val showRepository: ShowRepository,
     private val introDetection: IntroDetection,
+    /** The app-wide sleep timer, shared with the music player. */
+    val sleepTimer: com.devbytes.vixplayer.app.player.SleepTimer,
 ) : ViewModel() {
 
     private var currentMediaStoreId: Long? = null

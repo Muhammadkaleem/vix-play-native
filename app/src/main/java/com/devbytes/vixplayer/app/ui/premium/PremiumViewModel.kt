@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.devbytes.vixplayer.app.ads.ProLaunchOffer
 import com.devbytes.vixplayer.app.ads.RewardedAdManager
 import com.devbytes.vixplayer.app.data.repository.CreditResult
 import com.devbytes.vixplayer.app.data.repository.ProRepository
@@ -28,6 +29,7 @@ class PremiumViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pro: ProRepository,
     private val rewardedAds: RewardedAdManager,
+    private val launchOffer: ProLaunchOffer,
 ) : ViewModel() {
 
     private val analytics by lazy { FirebaseAnalytics.getInstance(context) }
@@ -61,6 +63,14 @@ class PremiumViewModel @Inject constructor(
     fun preloadRewarded() = rewardedAds.preload()
 
     fun logScreenViewed() = log("pro_rewards_viewed")
+
+    /** Whether the "VixPlay Pro" sheet should open by itself now (Home has just appeared). */
+    suspend fun shouldOfferAtLaunch(): Boolean = launchOffer.shouldOffer(System.currentTimeMillis())
+
+    /** The launch sheet closed — [watched]: the viewer tapped Watch ad rather than dismissing it. */
+    fun onLaunchSheetClosed(watched: Boolean) {
+        viewModelScope.launch { launchOffer.onClosed(watched) }
+    }
 
     /**
      * Shows the rewarded ad; on a completed+verified watch credits [RewardConfig.REWARD_PER_AD_MS]

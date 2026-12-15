@@ -21,6 +21,9 @@ interface PlaybackPositionDao {
     @Query("SELECT * FROM playback_positions")
     suspend fun getAll(): List<PlaybackPosition>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(positions: List<PlaybackPosition>)
+
     @Query("DELETE FROM playback_positions WHERE mediaStoreId = :id")
     suspend fun delete(id: Long): Int
 

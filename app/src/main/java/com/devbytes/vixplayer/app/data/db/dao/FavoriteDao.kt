@@ -23,4 +23,13 @@ interface FavoriteDao {
 
     @Query("DELETE FROM favorite WHERE mediaStoreId = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM favorite")
+    suspend fun getAll(): List<Favorite>
+
+    @Query("DELETE FROM favorite")
+    suspend fun clearAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(favorites: List<Favorite>)
 }

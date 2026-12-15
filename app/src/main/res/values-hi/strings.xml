@@ -508,6 +508,8 @@
     <string name="no_audio_this_device_can_t_play">आवाज़ नहीं — यह डिवाइस %1$s नहीं चला सकता</string>
     <string name="sleep_timer_min">स्लीप टाइमर: %1$s मिनट</string>
     <string name="sleep_timer_end_of_video">स्लीप टाइमर: वीडियो के अंत में</string>
+    <string name="end_of_track">ट्रैक के अंत में</string>
+    <string name="sleep_timer_end_of_track">स्लीप टाइमर: ट्रैक के अंत में</string>
     <string name="sleep_timer_off">स्लीप टाइमर बंद</string>
     <string name="paused_by_sleep_timer">स्लीप टाइमर ने रोका</string>
     <string name="sleep_timer_2">स्लीप टाइमर: %1$s</string>
@@ -681,6 +683,8 @@
     <string name="new_pin">नया PIN</string>
     <string name="confirm_pin">PIN की पुष्टि करें</string>
     <string name="wrong_pin">गलत PIN</string>
+    <string name="private_video">प्राइवेट वीडियो</string>
+    <string name="too_many_wrong_tries_try_again_in">बहुत ज़्यादा गलत कोशिशें। %1$s बाद फिर से कोशिश करें।</string>
     <string name="couldn_t_restore">%1$s वापस नहीं लाया जा सका</string>
     <string name="speed_decoder_resume_and_autoplay">गति, डिकोडर, जारी रखना और ऑटोप्ले</string>
     <string name="about_pro">परिचय / Pro</string>

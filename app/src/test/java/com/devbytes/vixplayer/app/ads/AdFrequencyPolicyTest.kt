@@ -105,4 +105,32 @@ class AdFrequencyPolicyTest {
         assertFalse(AdFrequencyPolicy.offersAdFree(now, 0, cfg.copy(adFreePromptEnabled = false), isPro = false))
         assertFalse(AdFrequencyPolicy.offersAdFree(now, 0, cfg.copy(adsEnabled = false), isPro = false))
     }
+
+    // ── Launch "VixPlay Pro" sheet ──
+    private val returning = ProSheetState(sessionCount = 2, lastShownAt = 0L, dismissStreak = 0)
+    private val day = 24 * hour
+
+    @Test fun proSheetOpensForAReturningUser() =
+        assertTrue(AdFrequencyPolicy.offersProSheet(now, returning, cfg))
+
+    @Test fun proSheetNeverOnTheFirstLaunch() =
+        assertFalse(AdFrequencyPolicy.offersProSheet(now, returning.copy(sessionCount = 1), cfg))
+
+    @Test fun proSheetAtMostOnceADay() {
+        assertFalse(AdFrequencyPolicy.offersProSheet(now, returning.copy(lastShownAt = now - 23 * hour), cfg))
+        assertTrue(AdFrequencyPolicy.offersProSheet(now, returning.copy(lastShownAt = now - day), cfg))
+    }
+
+    @Test fun proSheetBacksOffToWeeklyAfterThreeDismissals() {
+        val dismissed = returning.copy(dismissStreak = 3, lastShownAt = now - 2 * day)
+        assertFalse(AdFrequencyPolicy.offersProSheet(now, dismissed, cfg))
+        assertTrue(AdFrequencyPolicy.offersProSheet(now, dismissed.copy(lastShownAt = now - 7 * day), cfg))
+        // Two dismissals in a row still get the daily offer.
+        assertTrue(AdFrequencyPolicy.offersProSheet(now, dismissed.copy(dismissStreak = 2), cfg))
+    }
+
+    @Test fun proSheetKillSwitches() {
+        assertFalse(AdFrequencyPolicy.offersProSheet(now, returning, cfg.copy(proSheetEnabled = false)))
+        assertFalse(AdFrequencyPolicy.offersProSheet(now, returning, cfg.copy(adsEnabled = false)))
+    }
 }

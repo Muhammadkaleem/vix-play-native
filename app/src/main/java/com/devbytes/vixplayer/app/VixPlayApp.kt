@@ -11,6 +11,7 @@ import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
+import com.devbytes.vixplayer.app.player.thumbnail.VideoThumbnailFetcher
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.perf.FirebasePerformance
@@ -65,7 +66,8 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
      */
     private fun initFirebase() {
         runCatching {
-            val collect = !BuildConfig.DEBUG
+            // Store builds only — off in debug, test-signed and Baseline Profile builds.
+            val collect = BuildConfig.REPORTING_ENABLED
             // Crashlytics (crash + ANR + native). Independent of UMP ad-consent (diagnostic).
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = collect
             // Analytics — enables Firebase Analytics + powers In-App Messaging.
@@ -87,7 +89,11 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .components { add(VideoFrameDecoder.Factory()) }
+        .components {
+            // Frames for MediaStore videos, kept on disk so a cold start doesn't decode them all again.
+            add(VideoThumbnailFetcher.Factory())
+            add(VideoFrameDecoder.Factory())
+        }
         .crossfade(true)
         .build()
 }

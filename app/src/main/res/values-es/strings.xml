@@ -508,6 +508,8 @@
     <string name="no_audio_this_device_can_t_play">Sin audio: este dispositivo no puede reproducir %1$s</string>
     <string name="sleep_timer_min">Temporizador: %1$s min</string>
     <string name="sleep_timer_end_of_video">Temporizador: al terminar el video</string>
+    <string name="end_of_track">Al terminar la pista</string>
+    <string name="sleep_timer_end_of_track">Temporizador: al terminar la pista</string>
     <string name="sleep_timer_off">Temporizador desactivado</string>
     <string name="paused_by_sleep_timer">Pausado por el temporizador</string>
     <string name="sleep_timer_2">Temporizador: %1$s</string>
@@ -681,6 +683,8 @@
     <string name="new_pin">PIN nuevo</string>
     <string name="confirm_pin">Confirmar PIN</string>
     <string name="wrong_pin">PIN incorrecto</string>
+    <string name="private_video">Video privado</string>
+    <string name="too_many_wrong_tries_try_again_in">Demasiados intentos fallidos. Vuelve a intentarlo en %1$s.</string>
     <string name="couldn_t_restore">No se pudo restaurar %1$s</string>
     <string name="speed_decoder_resume_and_autoplay">Velocidad, decodificador, reanudación y reproducción automática</string>
     <string name="about_pro">Acerca de / Pro</string>

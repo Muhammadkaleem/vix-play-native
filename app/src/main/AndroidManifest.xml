@@ -27,6 +27,8 @@
 
     <!-- Background playback: foreground service + its notification (Android 13+). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Keeps the CPU (and Wi-Fi for streams) awake while media plays with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -187,6 +189,18 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="push" />
+
+        <!-- Firebase reporting only from store builds (REPORTING_ENABLED in app/build.gradle.kts).
+             Set here too, so a test build sends nothing even before VixPlayApp.onCreate runs. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="${firebaseReporting}" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="${firebaseReporting}" />
+        <meta-data
+            android:name="firebase_performance_collection_enabled"
+            android:value="${firebaseReporting}" />
 
         <!-- Library Pulse re-engagement notifications: one-tap "turn off" action. -->
         <receiver

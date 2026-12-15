@@ -49,6 +49,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.devbytes.vixplayer.app.ads.AdBanner
 import com.devbytes.vixplayer.app.ads.AdsViewModel
+import com.devbytes.vixplayer.app.analytics.PlaybackAnalytics
+import com.devbytes.vixplayer.app.player.PlaybackKind
 import com.devbytes.vixplayer.app.navigation.ABOUT_PRO_ROUTE
 import com.devbytes.vixplayer.app.navigation.PRO_REWARDS_ROUTE
 import com.devbytes.vixplayer.app.navigation.REWARD_HISTORY_ROUTE
@@ -110,6 +112,7 @@ import com.devbytes.vixplayer.app.ui.dashboard.DashboardScreen
 import com.devbytes.vixplayer.app.ui.dashboard.DashboardSource
 import com.devbytes.vixplayer.app.ui.dashboard.VideoListScreen
 import com.devbytes.vixplayer.app.ui.audio.MiniPlayer
+import com.devbytes.vixplayer.app.ui.audio.MiniPlayerViewModel
 import com.devbytes.vixplayer.app.ui.audio.AudioPlayerScreen
 import com.devbytes.vixplayer.app.ui.audio.EqualizerScreen
 import com.devbytes.vixplayer.app.ui.audio.PlaylistDetailScreen
@@ -251,6 +254,9 @@ fun VixPlayNavGraph(
     onExternalMediaConsumed: () -> Unit = {},
     pulsePlayUri: String? = null,
     onPulsePlayConsumed: () -> Unit = {},
+    /** The playback notification was tapped — show what's playing. */
+    openNowPlaying: Boolean = false,
+    onNowPlayingConsumed: () -> Unit = {},
     openBriefing: Boolean = false,
     onBriefingConsumed: () -> Unit = {},
     /** True once a Flexible Play update has downloaded — shows the restart Snackbar. */
@@ -309,6 +315,7 @@ fun VixPlayNavGraph(
         if (externalUri != null) {
             // Leaving a player another app opened must never show an interstitial.
             adsViewModel.markExternalPlayerVisit()
+            PlaybackAnalytics.markOpenedFromAnotherApp(externalUri)
             // Consumed only once the player is pushed: until then the splash must keep
             // waiting (its autoRequest reads externalUri), or it routes to Home over the player.
             showPlayer(externalUri) {
@@ -331,6 +338,37 @@ fun VixPlayNavGraph(
             showPlayer(pulsePlayUri)
             onPulsePlayConsumed()
         }
+    }
+
+    // Playback notification / lock-screen tap: show what's playing. Audio opens the now-playing
+    // screen; a video brings its player back (usually already on top, so nothing to do). From a
+    // cold start, Home goes beneath first so Back lands in the library.
+    val nowPlaying: MiniPlayerViewModel = hiltViewModel()
+    LaunchedEffect(openNowPlaying) {
+        if (!openNowPlaying) return@LaunchedEffect
+        val route = navController.currentDestination?.route
+        fun homeBeneath() {
+            if (route == null || route == SPLASH_ROUTE) {
+                navController.navigate(TAB_HOME_ROUTE) {
+                    popUpTo(SPLASH_ROUTE) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+        when (nowPlaying.kind.value) {
+            PlaybackKind.AUDIO -> if (route != AUDIO_PLAYER_ROUTE) {
+                homeBeneath()
+                navController.navigate(audioPlayerRoute(NOW_PLAYING_ID)) { launchSingleTop = true }
+            }
+            PlaybackKind.VIDEO -> if (route != PLAYER_ROUTE) {
+                nowPlaying.player.currentMediaItem?.localConfiguration?.uri?.toString()?.let { uri ->
+                    homeBeneath()
+                    showPlayer(uri)
+                }
+            }
+            PlaybackKind.NONE -> Unit
+        }
+        onNowPlayingConsumed()
     }
 
     // Briefing notification tap: land on the brief with the library home beneath (Back → home).
@@ -526,7 +564,7 @@ fun VixPlayNavGraph(
                         // Suppress the permission request + auto-navigate while an external open
                         // or a resume-nudge deep-link is in flight — the graph is about to route
                         // past splash to the player.
-                        autoRequest = externalUri == null && pulsePlayUri == null && !openBriefing,
+                        autoRequest = externalUri == null && pulsePlayUri == null && !openBriefing && !openNowPlaying,
                         onNavigateToLibrary = {
                             navController.navigate(TAB_HOME_ROUTE) {
                                 popUpTo(SPLASH_ROUTE) { inclusive = true }

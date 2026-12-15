@@ -34,6 +34,8 @@ class AdFrequencyStore @Inject constructor(
         val TODAY_COUNT = intPreferencesKey("today_count")
         val BACKGROUND_AT = longPreferencesKey("background_at")
         val AD_FREE_PROMPT_AT = longPreferencesKey("ad_free_prompt_at")
+        val PRO_SHEET_AT = longPreferencesKey("pro_sheet_at")
+        val PRO_SHEET_DISMISSALS = intPreferencesKey("pro_sheet_dismissals")
     }
 
     private val sessionShown = AtomicInteger(0)
@@ -89,6 +91,27 @@ class AdFrequencyStore @Inject constructor(
 
     suspend fun recordAdFreePrompt(now: Long) {
         context.adsDataStore.edit { it[K.AD_FREE_PROMPT_AT] = now }
+    }
+
+    suspend fun proSheetState(): ProSheetState {
+        val p = context.adsDataStore.data.first()
+        return ProSheetState(
+            sessionCount = p[K.SESSION_COUNT] ?: 0,
+            lastShownAt = p[K.PRO_SHEET_AT] ?: 0L,
+            dismissStreak = p[K.PRO_SHEET_DISMISSALS] ?: 0,
+        )
+    }
+
+    /** The launch Pro sheet opened by itself. */
+    suspend fun recordProSheetShown(now: Long) {
+        context.adsDataStore.edit { it[K.PRO_SHEET_AT] = now }
+    }
+
+    /** It was closed: [watched] (tapped Watch ad) resets the dismissal streak, a dismissal adds to it. */
+    suspend fun recordProSheetResult(watched: Boolean) {
+        context.adsDataStore.edit { p ->
+            p[K.PRO_SHEET_DISMISSALS] = if (watched) 0 else (p[K.PRO_SHEET_DISMISSALS] ?: 0) + 1
+        }
     }
 
     /** A rewarded ad was shown (the user chose it) — starts the rewarded cooldown. */

@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import com.devbytes.vixplayer.app.ui.common.SecureWindow
 import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -81,6 +82,9 @@ fun PrivateFolderScreen(
         }
     }
 
+    // No screenshots, recordings or recent-apps preview of the vault.
+    SecureWindow()
+
     // Leaving the screen re-locks it, so returning always needs the PIN.
     BackHandler { viewModel.lock(); onBack() }
 
@@ -117,12 +121,14 @@ fun PrivateFolderScreen(
                 VaultMode.LOCKED -> PinEntry(
                     title = stringResource(R.string.enter_pin),
                     error = state.error,
+                    lockedOut = state.lockedOut,
                     onSubmit = viewModel::unlock,
                     onForgot = viewModel::startRecovery,
                     onEdit = viewModel::clearError,
                 )
                 VaultMode.RECOVERY -> RecoveryEntry(
                     error = state.error,
+                    lockedOut = state.lockedOut,
                     onSubmit = viewModel::submitRecovery,
                     onCancel = viewModel::cancelRecovery,
                     onEdit = viewModel::clearError,
@@ -203,6 +209,7 @@ private fun RecoveryCode(code: String, onDone: () -> Unit) {
 private fun PinEntry(
     title: String,
     error: String?,
+    lockedOut: Boolean,
     onSubmit: (String) -> Unit,
     onForgot: () -> Unit,
     onEdit: () -> Unit,
@@ -218,7 +225,7 @@ private fun PinEntry(
         Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         PinField(pin, "PIN") { pin = it; onEdit() }
         error?.let { ErrorText(it) }
-        Button(onClick = { onSubmit(pin) }, enabled = pin.isNotEmpty()) { Text(stringResource(R.string.unlock)) }
+        Button(onClick = { onSubmit(pin) }, enabled = pin.isNotEmpty() && !lockedOut) { Text(stringResource(R.string.unlock)) }
         TextButton(onClick = onForgot) { Text(stringResource(R.string.forgot_pin)) }
     }
 }
@@ -226,6 +233,7 @@ private fun PinEntry(
 @Composable
 private fun RecoveryEntry(
     error: String?,
+    lockedOut: Boolean,
     onSubmit: (String) -> Unit,
     onCancel: () -> Unit,
     onEdit: () -> Unit,
@@ -246,7 +254,7 @@ private fun RecoveryEntry(
             label = { Text(stringResource(R.string.recovery_code)) },
         )
         error?.let { ErrorText(it) }
-        Button(onClick = { onSubmit(code) }, enabled = code.isNotBlank()) { Text(stringResource(R.string.continue_text)) }
+        Button(onClick = { onSubmit(code) }, enabled = code.isNotBlank() && !lockedOut) { Text(stringResource(R.string.continue_text)) }
         TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
     }
 }
