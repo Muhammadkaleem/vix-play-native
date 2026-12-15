@@ -26,6 +26,7 @@ import com.devbytes.vixplayer.app.notifications.PulseEvaluator
 import com.devbytes.vixplayer.app.notifications.PulseNotifier
 import com.devbytes.vixplayer.app.notifications.PulseScheduler
 import com.devbytes.vixplayer.app.player.PipController
+import com.devbytes.vixplayer.app.player.PlaybackService
 import com.devbytes.vixplayer.app.update.AppUpdater
 import com.devbytes.vixplayer.app.ui.VixPlayNavGraph
 import com.devbytes.vixplayer.app.ui.splash.SplashViewModel
@@ -63,6 +64,8 @@ class MainActivity : ComponentActivity() {
      * library), whereas an external open makes the player the root (Back → caller).
      */
     val pendingPulsePlayUri = mutableStateOf<String?>(null)
+    /** A tap on the playback notification: show what's playing. One-shot, like the others. */
+    val pendingOpenNowPlaying = mutableStateOf(false)
 
     /** A Daily Briefing notification tap asks to open today's brief with the library beneath. */
     val pendingOpenBriefing = mutableStateOf(false)
@@ -87,6 +90,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         pendingExternalMedia.value = extractMedia(intent)
         pendingPulsePlayUri.value = intent?.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)
+        pendingOpenNowPlaying.value = intent?.action == PlaybackService.ACTION_OPEN_NOW_PLAYING
         pendingOpenBriefing.value = intent?.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false) == true
         // Crash breadcrumb: external-open sessions exercise a different (intent-granted URI)
         // code path than in-app browsing.
@@ -119,6 +123,8 @@ class MainActivity : ComponentActivity() {
                         onExternalMediaConsumed = { pendingExternalMedia.value = emptyList() },
                         pulsePlayUri = pendingPulsePlayUri.value,
                         onPulsePlayConsumed = { pendingPulsePlayUri.value = null },
+                        openNowPlaying = pendingOpenNowPlaying.value,
+                        onNowPlayingConsumed = { pendingOpenNowPlaying.value = false },
                         openBriefing = pendingOpenBriefing.value,
                         onBriefingConsumed = { pendingOpenBriefing.value = false },
                         updateReady = updateReady.value,
@@ -159,6 +165,7 @@ class MainActivity : ComponentActivity() {
         if (media.isNotEmpty()) pendingExternalMedia.value = media
         intent.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)?.let { pendingPulsePlayUri.value = it }
         if (intent.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false)) pendingOpenBriefing.value = true
+        if (intent.action == PlaybackService.ACTION_OPEN_NOW_PLAYING) pendingOpenNowPlaying.value = true
     }
 
     /** Pulls playable URIs out of a VIEW / SEND / SEND_MULTIPLE intent (empty otherwise). */
