@@ -388,11 +388,14 @@ fun PlayerScreen(
     //  - otherwise → seek to saved position and offer a transient Restart chip.
     LaunchedEffect(resumePos) {
         if (resumePos <= 5_000L) return@LaunchedEffect
-        var duration = player.duration
-        while (duration <= 0L) {
-            delay(50)
-            duration = player.duration
-        }
+        // Wait for the length, but not forever: a live stream never reports one and a file that
+        // fails to load never will (slow network streams get a generous wait).
+        val duration = withTimeoutOrNull(RESUME_WAIT_MS) {
+            while (player.duration <= 0L) delay(50)
+            player.duration
+        } ?: return@LaunchedEffect
+        // A live stream has no fixed place to go back to.
+        if (player.isCurrentMediaItemLive) return@LaunchedEffect
         if (resumePos >= (duration * 0.95f).toLong()) {
             player.seekTo(0L)
         } else {
@@ -2328,6 +2331,9 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
 }
 
 /** "14m left" for a minute-scale remainder, "45s left" under a minute. */
+/** How long the resume decision waits for a file's length before giving up. */
+private const val RESUME_WAIT_MS = 15_000L
+
 private fun formatSleepRemaining(ms: Long): String {
     val totalSec = (ms / 1000).coerceAtLeast(0)
     return if (totalSec >= 60) AppText.get(R.string.m_left, (totalSec + 59) / 60) else AppText.get(R.string.s_left, totalSec)
