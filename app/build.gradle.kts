@@ -22,9 +22,7 @@ val keystoreProps = Properties().apply {
 android {
     namespace = "com.devbytes.vixplayer.app"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(37)
     }
 
     defaultConfig {
@@ -235,6 +233,7 @@ dependencies {
     implementation(libs.commons.net)
     runtimeOnly(libs.slf4j.nop)
     implementation(libs.security.crypto)
+    implementation(libs.kotlinx.serialization.core)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)

@@ -24,3 +24,6 @@ Vix Play - Certificate*.zip
 
 # Claude Code local machine state (permission grants); agents/ is tracked
 .claude/settings.local.json
+
+# Kotlin 2.x build caches
+.kotlin/

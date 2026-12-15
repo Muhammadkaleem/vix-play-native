@@ -137,15 +137,15 @@ In the build (`gradle/libs.versions.toml` — add every new dependency there fir
 
 | Concern | Library |
 |---|---|
-| UI | Kotlin + Jetpack Compose (Material 3) |
+| UI | Kotlin 2.2 (the compiler AGP 9.2 brings) + Jetpack Compose (BOM 2026.09: UI 1.12, Material 3 1.4). Compose 1.13 needs compileSdk 37.1, not installed on the dev Mac |
 | Player | Media3 1.6.1 (ExoPlayer, HLS/DASH/RTSP, session, cast) + `media3-decoder-ffmpeg` (.aar, pinned to the media3 version) |
 | DI | Hilt (+ `hilt-work`) |
 | Async | Coroutines + Flow |
-| DB | Room |
+| DB | Room 2.8 (KSP2) |
 | Prefs | DataStore (settings / config) · MMKV **1.3.x LTS** (hot paths: resume positions) — not 2.x, which ships no 32-bit library |
 | Images | Coil + `VideoFrameDecoder` |
 | Background | WorkManager |
-| Firebase | Crashlytics (+NDK), Analytics, Messaging, Remote Config, In-App Messaging, Performance |
+| Firebase | Crashlytics (+NDK), Analytics, Messaging, Remote Config, In-App Messaging, Performance. BOM **34.19**: 35.x ships Kotlin 2.4 metadata, which the Kotlin 2.2 compiler can't read |
 | Ads | AdMob + UMP consent |
 | Play | In-App Review, In-App Updates |
 | Casting | Media3 Cast (Chromecast) + NanoHTTPD local file server — **plumbing only**: no `CastPlayer` wired, the Cast screen is still a "coming soon" placeholder |
@@ -166,18 +166,25 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 - **No ads on the player surface.** Banners/native only in library chrome; the single interstitial fires *after* leaving the player (see Ads).
 - **AC3/DTS omitted** — do not add software decoders without legal review of the Dolby/DTS license situation.
 - **FFmpeg must be LGPL build** — audit build flags before adding any GPL-only components; GPL taints the whole app.
-- `minSdk = 24`, `targetSdk = 36`. Material You requires the runtime API 31+ check `VixPlayTheme` already does.
+- `minSdk = 24`, `targetSdk = 36`, `compileSdk = 37` (compile only: newer AndroidX needs it; it doesn't change runtime behaviour). Material You requires the runtime API 31+ check `VixPlayTheme` already does.
 - Resume positions use MMKV (not DataStore) — DataStore's coroutine overhead is too slow for per-seek writes. MediaStore files are keyed by their id (`pos_<id>`); anything else (streams, shares, other apps' files) by a hash of the URI (`posurl_<hash>`, `player/MediaKey`) — never read a number off a URI's last path segment as an id.
 - **Every native library must exist for all four ABIs** (armeabi-v7a, arm64-v8a, x86, x86_64) — a library missing from one ABI crashes the app at launch on those devices (MMKV 2.x did this to 32-bit devices). And **64-bit libraries must be 16 KB-aligned**: Play blocks updates without it from 2027-02-01. Check a bundle with `llvm-readelf -lW` (LOAD align ≥ 0x4000).
 - Release signing reads `keystore.properties` (git-ignored); never commit keystores or passwords. Each Play upload needs a higher `versionCode`.
 - **`main` is protected (2026-12-15, user request):** a pull request into `main` can merge only when CI's `build` and `device` checks pass; "Allow auto-merge" is on, so a PR set to auto-merge lands by itself once they do. Admins (the owner account) can bypass it. The repo is **public**: nothing private goes in it.
 - **Release builds use R8 (shrink + optimise, no renaming).** Keep rules in `app/proguard-rules.pro`. Anything created by reflection needs a rule there — R8 full mode strips unused constructors even of kept classes (Firebase's component registrars crashed the first R8 build at launch). Enum and class names are kept on purpose: settings and saved state use them. Release-only bugs show up only in release builds: run `release-smoke.sh` (CI does) before uploading.
-- **Backups:** `res/xml/data_extraction_rules.xml` (API 31+) and `backup_rules.xml` (older). The private folder (`files/private`) and its PIN never go to the cloud; share passwords (`network_credentials`, Keystore-encrypted) never leave the device. A new file under `filesDir` or a new DataStore is backed up unless excluded there.
+- **Backups:** `res/xml/data_extraction_rules.xml` (API 31+) and `backup_rules.xml` (older). The private folder (`files/private`) and its PIN never go to the cloud; share passwords (`share_passwords`, AES-GCM under an Android Keystore key; the `network_credentials` file of 3.5.0 and earlier is still excluded) never leave the device. A new file under `filesDir` or a new DataStore is backed up unless excluded there.
 - **No method over 256 registers.** D8's release mode miscompiled `PlayerScreen` at 257 (3.4.7 (85): VerifyError, the player crashed on open); debug builds are compiled differently and never show it. Keep big composables' state in holders (`PlayerScreenState`) rather than dozens of locals; `check_dex.py` fails the release build when a method with arguments crosses 256 or one of ours comes within 32 of it. A release build is not the debug build: run it on a device before uploading.
 
 ## Design implementation progress
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
+
+### 2026-12-15 — Library updates (compileSdk 37); share passwords without security-crypto — DONE, **PR #3 (`chore/dependency-updates`), not in a release yet. Checked on the Pixel 10 Pro emulator (API 36.1): 239 unit tests per flavour; device tests: migrations 1→8, `CredentialStoreTest` (5), private folder, restore remap, player gestures (12); Home, Settings, Video tab, player, options panel and subtitle sheet in Light; the R8 release APK (debug-signed) launches in 1.3 s, plays and opens the subtitle sheet as 3.5.0 does. Both release bundles pass `checkDex`. Not checked: Dark theme on screen, a real phone.**
+- **User request:** "do the dependency updates" (from the 2026-12 review: libraries 1–2 years old, one deprecated).
+- **compileSdk 37**, targetSdk 36. Versions are in the Tech stack table and the PR. Limits found: Compose 1.13 needs compileSdk 37.1 (not installed), Firebase BOM 35 needs a Kotlin 2.4-capable compiler (AGP 9.2 brings 2.2), Room 2.8's `room-testing` needs kotlinx-serialization 1.8 (pinned in the app, since the test classpath follows the app's versions). Media3, Coil 2 and MMKV 1.3 stay on purpose.
+- **Size:** +1.4 MB per bundle (Play 34.1 → 35.5 MB, Amazon 30.3 → 31.7 MB, universal Play APK 40.5 → 41.9 MB): newer Compose/Material3/AndroidX code.
+- **Share passwords:** `CredentialStore` encrypts with AES-256-GCM under its own Keystore key (`vixplay_share_passwords`) into `share_passwords`; the old `network_credentials` file is migrated once and deleted. `LegacyCredentials` is the only user of `security-crypto` (1.1.0 stable): remove both a release or two later (anyone who skipped re-enters share passwords).
+- **API 37 stubs:** `ActivityManager.AppTask.taskInfo` is nullable (PlayerScreen's `taskBaseIntent`).
 
 ### 2026-12-15 — v3.5.0 (88): seven fixes from the review — DONE, **merged into `main` (PR #2, `389715c`), tagged `v3.5.0` (`a43d870`, the commit the bundles were built from). Uploaded to Google Play internal testing (first upload through `play-upload.py`) and submitted to Amazon (by hand). Each fix checked on the Pixel 10 Pro emulator (API 36.1, Play debug) as noted; the R8 release APK launched and played an episode there. Not yet run on a real phone: test it on the A55 from the internal track before a staged production rollout.**
 - **User request:** these items from the 2026-12 review in 3.5.0, one commit each:
