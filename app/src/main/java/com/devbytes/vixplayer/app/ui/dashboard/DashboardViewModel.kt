@@ -34,6 +34,7 @@ class DashboardViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
     private val settingsRepository: SettingsRepository,
     private val showRepository: ShowRepository,
+    private val mediaIdGuard: com.devbytes.vixplayer.app.data.repository.MediaIdGuard,
 ) : ViewModel() {
 
     data class PinnableFolder(val folder: FolderEntry, val isPinned: Boolean)
@@ -81,6 +82,9 @@ class DashboardViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            // Once per process: after a restore onto another phone, move history and favourites
+            // to the new MediaStore ids before anything reads them.
+            mediaIdGuard.ensureChecked()
             // One pass over recent positions: drives Continue Watching + the "From this folder"
             // resume labels (so a folder video shows "Xm left" if it's been partly watched).
             val recentPositions = runCatching { playbackRepository.getRecentPositions(200) }.getOrDefault(emptyList())
