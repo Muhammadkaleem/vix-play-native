@@ -1,6 +1,13 @@
 package com.devbytes.vixplayer.app.player
 
 import android.app.PendingIntent
+import android.graphics.Bitmap
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.BitmapLoader
+import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.session.CacheBitmapLoader
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import android.content.Intent
 import androidx.media3.session.MediaSession
 import com.devbytes.vixplayer.app.MainActivity
@@ -28,6 +35,8 @@ class PlaybackService : MediaSessionService() {
         val built = MediaSession.Builder(this, controller.player)
             // What a tap on the playback notification or lock-screen controls opens.
             .setSessionActivity(openNowPlayingIntent())
+            // No artwork for a private file in the notification or on the lock screen.
+            .setBitmapLoader(PrivateAwareBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader(this)), controller))
             .build()
         session = built
         // Register explicitly. The service's notification manager only observes sessions
@@ -60,6 +69,19 @@ class PlaybackService : MediaSessionService() {
             controller.stop()
             stopSelf()
         }
+    }
+
+    /** Loads artwork as usual, except while a private file plays: then there's none to show. */
+    private class PrivateAwareBitmapLoader(
+        private val delegate: BitmapLoader,
+        private val controller: PlayerController,
+    ) : BitmapLoader by delegate {
+        override fun loadBitmapFromMetadata(metadata: MediaMetadata): ListenableFuture<Bitmap>? =
+            if (controller.isPlayingPrivate()) {
+                Futures.immediateFailedFuture(IllegalStateException("No artwork for private files"))
+            } else {
+                delegate.loadBitmapFromMetadata(metadata)
+            }
     }
 
     companion object {

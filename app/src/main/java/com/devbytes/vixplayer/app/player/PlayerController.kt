@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.player
 
+import com.devbytes.vixplayer.app.data.repository.isPrivateUri
+import com.devbytes.vixplayer.app.ui.common.AppText
+import com.devbytes.vixplayer.app.R
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -93,6 +96,32 @@ class PlayerController @Inject constructor(
 
     /** Drives mini-player visibility: audio should surface a bar, video should not. */
     val kind: StateFlow<PlaybackKind> = _kind.asStateFlow()
+
+    /** True while the loaded item is a file from the private folder. */
+    fun isPlayingPrivate(): Boolean =
+        isPrivateUri(context, player.currentMediaItem?.localConfiguration?.uri?.toString())
+
+    /**
+     * What the notification and lock screen show for a private file: "Private video" and nothing
+     * else. Empty strings (not nulls) so the file's own tags can't fill the fields back in —
+     * Media3 lets item metadata override the file's, field by field, only where it's set.
+     * Artwork is held back by the session's bitmap loader (PlaybackService).
+     */
+    private fun privateMetadata(): MediaMetadata {
+        val title = AppText.get(R.string.private_video)
+        return MediaMetadata.Builder()
+            .setTitle(title)
+            .setDisplayTitle(title)
+            .setArtist("")
+            .setAlbumTitle("")
+            .setAlbumArtist("")
+            .setSubtitle("")
+            .setDescription("")
+            .setComposer("")
+            .setWriter("")
+            .setGenre("")
+            .build()
+    }
 
     /** Single mutation point for [_kind] — also mirrors it to Crashlytics as a crash breadcrumb
      *  (a background-audio crash reads very differently from a video-player one). */
@@ -215,7 +244,10 @@ class PlayerController @Inject constructor(
         player.setMediaItem(
             MediaItem.Builder()
                 .setUri(uri)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                .setMediaMetadata(
+                    if (isPrivateUri(context, uri)) privateMetadata()
+                    else MediaMetadata.Builder().setTitle(title).build()
+                )
                 .setSubtitleConfigurations(subtitles)
                 .build()
         )
@@ -233,6 +265,8 @@ class PlayerController @Inject constructor(
     fun setCurrentTitle(title: String) {
         val index = player.currentMediaItemIndex
         val current = player.currentMediaItem ?: return
+        // A private file keeps its neutral title (see privateMetadata).
+        if (isPlayingPrivate()) return
         val updated = current.buildUpon()
             .setMediaMetadata(
                 current.mediaMetadata.buildUpon().setTitle(title).build()

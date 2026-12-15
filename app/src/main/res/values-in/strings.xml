@@ -681,6 +681,8 @@
     <string name="new_pin">PIN baru</string>
     <string name="confirm_pin">Konfirmasi PIN</string>
     <string name="wrong_pin">PIN salah</string>
+    <string name="private_video">Video pribadi</string>
+    <string name="too_many_wrong_tries_try_again_in">Terlalu banyak percobaan yang salah. Coba lagi dalam %1$s.</string>
     <string name="couldn_t_restore">Tidak dapat memulihkan %1$s</string>
     <string name="speed_decoder_resume_and_autoplay">Kecepatan, dekoder, lanjutan, dan putar otomatis</string>
     <string name="about_pro">Tentang / Pro</string>

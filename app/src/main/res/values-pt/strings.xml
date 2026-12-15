@@ -681,6 +681,8 @@
     <string name="new_pin">Novo PIN</string>
     <string name="confirm_pin">Confirmar PIN</string>
     <string name="wrong_pin">PIN incorreto</string>
+    <string name="private_video">Vídeo privado</string>
+    <string name="too_many_wrong_tries_try_again_in">Muitas tentativas erradas. Tente de novo em %1$s.</string>
     <string name="couldn_t_restore">Não foi possível restaurar %1$s</string>
     <string name="speed_decoder_resume_and_autoplay">Velocidade, decodificador, retomada e reprodução automática</string>
     <string name="about_pro">Sobre / Pro</string>

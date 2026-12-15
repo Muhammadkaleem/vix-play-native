@@ -795,6 +795,8 @@
     <string name="new_pin">New PIN</string>
     <string name="confirm_pin">Confirm PIN</string>
     <string name="wrong_pin">Wrong PIN</string>
+    <string name="private_video">Private video</string>
+    <string name="too_many_wrong_tries_try_again_in">Too many wrong tries. Try again in %1$s.</string>
     <string name="couldn_t_restore">Couldn\'t restore %1$s</string>
     <string name="speed_decoder_resume_and_autoplay">Speed, decoder, resume, and autoplay</string>
     <string name="about_pro">About / Pro</string>

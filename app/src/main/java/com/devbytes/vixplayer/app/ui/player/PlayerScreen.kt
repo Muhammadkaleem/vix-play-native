@@ -1,5 +1,7 @@
 package com.devbytes.vixplayer.app.ui.player
 
+import com.devbytes.vixplayer.app.data.repository.isPrivateUri
+import com.devbytes.vixplayer.app.ui.common.SecureWindow
 import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ComponentName
 import androidx.compose.ui.res.stringResource
@@ -279,6 +281,8 @@ fun PlayerScreen(
     // pause it or stop it — otherwise a screen left behind writes another file's position under
     // its own episode, or pauses the video that just opened.
     fun ownsPlayer() = player.currentMediaItem?.localConfiguration?.uri?.toString() == ui.currentUri
+    // A private file keeps the window out of screenshots and the recent-apps preview.
+    SecureWindow(enabled = isPrivateUri(context, ui.currentUri))
     val playerOwner = remember { PlayerOwner(activity?.taskId ?: -1) }
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsState()
     val subtitleStyle by viewModel.subtitleStyle.collectAsState()

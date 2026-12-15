@@ -681,6 +681,8 @@
     <string name="new_pin">नया PIN</string>
     <string name="confirm_pin">PIN की पुष्टि करें</string>
     <string name="wrong_pin">गलत PIN</string>
+    <string name="private_video">प्राइवेट वीडियो</string>
+    <string name="too_many_wrong_tries_try_again_in">बहुत ज़्यादा गलत कोशिशें। %1$s बाद फिर से कोशिश करें।</string>
     <string name="couldn_t_restore">%1$s वापस नहीं लाया जा सका</string>
     <string name="speed_decoder_resume_and_autoplay">गति, डिकोडर, जारी रखना और ऑटोप्ले</string>
     <string name="about_pro">परिचय / Pro</string>

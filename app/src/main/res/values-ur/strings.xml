@@ -681,6 +681,8 @@
     <string name="new_pin">نیا PIN</string>
     <string name="confirm_pin">PIN کی تصدیق کریں</string>
     <string name="wrong_pin">غلط PIN</string>
+    <string name="private_video">نجی ویڈیو</string>
+    <string name="too_many_wrong_tries_try_again_in">بہت زیادہ غلط کوششیں۔ %1$s بعد دوبارہ کوشش کریں۔</string>
     <string name="couldn_t_restore">%1$s بحال نہیں ہو سکی</string>
     <string name="speed_decoder_resume_and_autoplay">رفتار، ڈی کوڈر، جاری رکھنا اور آٹو پلے</string>
     <string name="about_pro">تعارف / Pro</string>
