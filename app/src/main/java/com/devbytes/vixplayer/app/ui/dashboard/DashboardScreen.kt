@@ -270,7 +270,7 @@ fun DashboardScreen(
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            items(state.shows.size) { i ->
+                            items(state.shows.size, key = { state.shows[it].show.key }) { i ->
                                 val entry = state.shows[i]
                                 ShowPosterCard(entry, Modifier.width(cardWidth)) { onOpenShow(entry.show.key) }
                             }
@@ -338,7 +338,7 @@ fun DashboardScreen(
             // 5. Favorites
             if (state.favorites.isNotEmpty()) {
                 item { SectionHeader(AppText.get(R.string.favorites), onViewAll = { onViewAll(DashboardSource.FAVORITES) }, iconRes = R.drawable.ic_favorite) }
-                items(state.favorites.size) { i ->
+                items(state.favorites.size, key = { state.favorites[it].mediaStoreId }) { i ->
                     val video = state.favorites[i]
                     FavoriteRow(
                         video = video,
@@ -668,7 +668,7 @@ private fun FolderPillRow(videos: List<VideoWithPosition>, onClick: (VideoFile) 
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(videos.size) { i -> FolderPillCard(videos[i]) { onClick(videos[i].video) } }
+        items(videos.size, key = { videos[it].video.mediaStoreId }) { i -> FolderPillCard(videos[i]) { onClick(videos[i].video) } }
     }
 }
 
@@ -737,7 +737,7 @@ private fun VideoRail(videos: List<VideoFile>, onClick: (VideoFile) -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(videos.size) { i ->
+        items(videos.size, key = { videos[it].mediaStoreId }) { i ->
             CinematicVideoCard(videos[i], modifier = Modifier.width(156.dp), onClick = { onClick(videos[i]) })
         }
     }
