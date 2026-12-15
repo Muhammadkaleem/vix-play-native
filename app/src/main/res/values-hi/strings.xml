@@ -508,6 +508,8 @@
     <string name="no_audio_this_device_can_t_play">आवाज़ नहीं — यह डिवाइस %1$s नहीं चला सकता</string>
     <string name="sleep_timer_min">स्लीप टाइमर: %1$s मिनट</string>
     <string name="sleep_timer_end_of_video">स्लीप टाइमर: वीडियो के अंत में</string>
+    <string name="end_of_track">ट्रैक के अंत में</string>
+    <string name="sleep_timer_end_of_track">स्लीप टाइमर: ट्रैक के अंत में</string>
     <string name="sleep_timer_off">स्लीप टाइमर बंद</string>
     <string name="paused_by_sleep_timer">स्लीप टाइमर ने रोका</string>
     <string name="sleep_timer_2">स्लीप टाइमर: %1$s</string>

@@ -1,5 +1,13 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import androidx.compose.foundation.layout.offset
+import com.devbytes.vixplayer.app.ui.player.components.SleepTimerSheet
+import com.devbytes.vixplayer.app.player.formatSleepRemaining
+import com.devbytes.vixplayer.app.player.SleepTimerState
+import com.devbytes.vixplayer.app.player.SleepTimerMode
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import com.devbytes.vixplayer.app.ui.common.joinMeta
 import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
@@ -184,6 +192,25 @@ fun AudioPlayerScreen(
         viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
 
+    // Sleep timer: the app-wide one, also set from the video player; it keeps running when
+    // this screen closes.
+    val sleep by viewModel.sleepTimer.state.collectAsState()
+    var sleepSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.sleepTimer.fired.collect {
+            Toast.makeText(context, AppText.get(R.string.paused_by_sleep_timer), Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun setSleepTimer(mode: SleepTimerMode) {
+        viewModel.sleepTimer.set(mode)
+        val label = when (mode) {
+            is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_min, mode.value)
+            SleepTimerMode.EndOfItem -> AppText.get(R.string.sleep_timer_end_of_track)
+            SleepTimerMode.Off -> AppText.get(R.string.sleep_timer_off)
+        }
+        Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+    }
+
     val pickLyrics = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             viewModel.chooseLyricsFile(uri) {
@@ -203,6 +230,16 @@ fun AudioPlayerScreen(
         }
     } else {
         null
+    }
+
+    if (sleepSheet) {
+        ModalBottomSheet(onDismissRequest = { sleepSheet = false }) {
+            SleepTimerSheet(
+                activeMode = sleep.mode,
+                onSelect = { setSleepTimer(it); sleepSheet = false },
+                endLabel = stringResource(R.string.end_of_track),
+            )
+        }
     }
 
     Scaffold(
@@ -232,6 +269,7 @@ fun AudioPlayerScreen(
                             )
                         }
                     }
+                    SleepTimerButton(sleep, onClick = { sleepSheet = true })
                     IconButton(onClick = onEqualizerClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_equalizer),
@@ -505,5 +543,39 @@ private fun TransportButton(
             },
             modifier = Modifier.size((size * 0.6f).dp),
         )
+    }
+}
+
+/**
+ * The timer button: the clock icon, with the minutes left (or a dot for "end of track") while
+ * set. The badge sits outside the button so its round clip doesn't cut the number off.
+ */
+@Composable
+private fun SleepTimerButton(sleep: SleepTimerState, onClick: () -> Unit) {
+    val active = sleep.mode != SleepTimerMode.Off
+    val description = when (sleep.mode) {
+        SleepTimerMode.Off -> stringResource(R.string.sleep_timer)
+        is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_2, formatSleepRemaining(sleep.remainingMs))
+        SleepTimerMode.EndOfItem -> stringResource(R.string.sleep_timer_end_of_track)
+    }
+    BadgedBox(
+        badge = {
+            when (sleep.mode) {
+                // Whole minutes left, rounded up (the button's description says it in full).
+                is SleepTimerMode.Minutes -> Badge(
+                    modifier = Modifier.offset(x = (-10).dp, y = 10.dp),
+                ) { Text(((sleep.remainingMs + 59_999) / 60_000).coerceAtLeast(1).toString()) }
+                SleepTimerMode.EndOfItem -> Badge(modifier = Modifier.offset(x = (-12).dp, y = 12.dp))
+                SleepTimerMode.Off -> Unit
+            }
+        },
+    ) {
+        IconButton(onClick = onClick) {
+            Icon(
+                painter = painterResource(R.drawable.ic_timer),
+                contentDescription = description,
+                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }

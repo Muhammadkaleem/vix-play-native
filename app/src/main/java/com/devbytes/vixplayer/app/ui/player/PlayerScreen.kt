@@ -179,7 +179,8 @@ import com.devbytes.vixplayer.app.ui.player.components.UnsupportedCodecHud
 import com.devbytes.vixplayer.app.ui.player.components.prettyCodec
 import com.devbytes.vixplayer.app.player.UnsupportedCodecException
 import com.devbytes.vixplayer.app.player.unsupportedMime
-import com.devbytes.vixplayer.app.ui.player.components.SleepTimerMode
+import com.devbytes.vixplayer.app.player.SleepTimerMode
+import com.devbytes.vixplayer.app.player.formatSleepRemaining
 import com.devbytes.vixplayer.app.ui.player.components.SleepTimerSheet
 import com.devbytes.vixplayer.app.ui.player.components.rememberSpeedBoostState
 import com.devbytes.vixplayer.app.ui.player.components.SpeedBoostHud
@@ -1047,8 +1048,9 @@ fun PlayerScreen(
         }
     }
 
-    // Sleep timer: minute modes run a deadline countdown that pauses on elapse; End-of-video
-    // pauses when the file finishes (suppressing the Ended overlay).
+    // Sleep timer: the app-wide SleepTimer counts down and pauses (it outlives this screen and
+    // is shared with the music player); this screen shows it and flashes a pill on changes.
+    val sleep by viewModel.sleepTimer.state.collectAsState()
     LaunchedEffect(ui.sleepHudKey) {
         if (ui.sleepHudKey > 0) {
             ui.showSleepHud = true
@@ -1058,53 +1060,22 @@ fun PlayerScreen(
     }
 
     fun setSleepTimer(mode: SleepTimerMode) {
-        ui.sleepMode = mode
         ui.sleepPausedByTimer = false
-        when (mode) {
-            is SleepTimerMode.Minutes -> {
-                ui.sleepDeadline = SystemClock.elapsedRealtime() + mode.value * 60_000L
-                ui.sleepRemainingMs = mode.value * 60_000L
-                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_min, mode.value)
-            }
-            SleepTimerMode.EndOfVideo -> {
-                ui.sleepRemainingMs = 0L
-                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_end_of_video)
-            }
-            SleepTimerMode.Off -> {
-                ui.sleepRemainingMs = 0L
-                ui.sleepHudLabel = AppText.get(R.string.sleep_timer_off)
-            }
+        viewModel.sleepTimer.set(mode)
+        ui.sleepHudLabel = when (mode) {
+            is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_min, mode.value)
+            SleepTimerMode.EndOfItem -> AppText.get(R.string.sleep_timer_end_of_video)
+            SleepTimerMode.Off -> AppText.get(R.string.sleep_timer_off)
         }
         ui.sleepHudKey++
     }
 
-    // Minute-mode countdown: tick the remaining time (for the overflow label) and pause
-    // when the deadline passes. Reads sleepDeadline live, so re-arming extends it.
-    LaunchedEffect(ui.sleepMode) {
-        if (ui.sleepMode is SleepTimerMode.Minutes) {
-            while (true) {
-                val remaining = ui.sleepDeadline - SystemClock.elapsedRealtime()
-                ui.sleepRemainingMs = remaining.coerceAtLeast(0L)
-                if (remaining <= 0L) {
-                    player.pause()
-                    ui.sleepHudLabel = AppText.get(R.string.paused_by_sleep_timer)
-                    ui.sleepHudKey++
-                    ui.sleepMode = SleepTimerMode.Off
-                    break
-                }
-                delay(1_000)
-            }
-        }
-    }
-
-    // End-of-video mode: when the file finishes, pause stays (STATE_ENDED) and we flash
-    // the pill + suppress the replay overlay, then disarm.
-    LaunchedEffect(ui.ended) {
-        if (ui.ended && ui.sleepMode is SleepTimerMode.EndOfVideo) {
+    // The timer paused playback: say so, and don't offer Replay / Up Next over it.
+    LaunchedEffect(Unit) {
+        viewModel.sleepTimer.fired.collect {
             ui.sleepPausedByTimer = true
             ui.sleepHudLabel = AppText.get(R.string.paused_by_sleep_timer)
             ui.sleepHudKey++
-            ui.sleepMode = SleepTimerMode.Off
         }
     }
 
@@ -1130,8 +1101,8 @@ fun PlayerScreen(
             playNext(next)
         }
     }
-    LaunchedEffect(offerNextEpisode, autoplayNext, ui.sleepMode) {
-        if (!offerNextEpisode || !autoplayNext || ui.sleepMode is SleepTimerMode.EndOfVideo) {
+    LaunchedEffect(offerNextEpisode, autoplayNext, sleep.mode) {
+        if (!offerNextEpisode || !autoplayNext || sleep.mode is SleepTimerMode.EndOfItem) {
             ui.creditsCountdown = null
             return@LaunchedEffect
         }
@@ -1146,10 +1117,10 @@ fun PlayerScreen(
     }
 
     // Self-describing overflow label: idle name, or the live remaining / mode when armed.
-    val sleepTimerLabel = when (ui.sleepMode) {
+    val sleepTimerLabel = when (sleep.mode) {
         SleepTimerMode.Off -> AppText.get(R.string.sleep_timer)
-        is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_2, formatSleepRemaining(ui.sleepRemainingMs))
-        SleepTimerMode.EndOfVideo -> AppText.get(R.string.sleep_timer_end_of_video)
+        is SleepTimerMode.Minutes -> AppText.get(R.string.sleep_timer_2, formatSleepRemaining(sleep.remainingMs))
+        SleepTimerMode.EndOfItem -> AppText.get(R.string.sleep_timer_end_of_video)
     }
 
     // ── Options panel: repeat mode, share, and the tiles' live value labels ──
@@ -1198,10 +1169,10 @@ fun PlayerScreen(
             audioTracks.firstOrNull { it.selected }?.label ?: AppText.get(R.string.audio) else null,
         subtitlesLabel = if (ui.tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }) AppText.get(R.string.on) else AppText.get(R.string.off),
         repeatLabel = repeatLabel,
-        sleepLabel = when (val m = ui.sleepMode) {
+        sleepLabel = when (sleep.mode) {
             SleepTimerMode.Off -> AppText.get(R.string.off)
-            is SleepTimerMode.Minutes -> formatSleepRemaining(ui.sleepRemainingMs)
-            SleepTimerMode.EndOfVideo -> AppText.get(R.string.end)
+            is SleepTimerMode.Minutes -> formatSleepRemaining(sleep.remainingMs)
+            SleepTimerMode.EndOfItem -> AppText.get(R.string.end)
         },
         orientationLabel = ui.orientationMode.label,
         touchControls = !isTv,
@@ -2106,7 +2077,7 @@ fun PlayerScreen(
                     },
                 )
                 is PlayerSheet.SleepTimer -> SleepTimerSheet(
-                    activeMode = ui.sleepMode,
+                    activeMode = sleep.mode,
                     onSelect = { setSleepTimer(it) },
                 )
                 is PlayerSheet.Cast      -> Text(stringResource(R.string.cast_step_6))
@@ -2299,11 +2270,7 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
     var codecHudKey by mutableIntStateOf(0)
     var notifiedUnsupportedFor by mutableStateOf<String?>(null)
 
-    // Sleep timer — session-local, wall-clock (independent of isPlaying). No persistence:
-    // a per-sitting choice.
-    var sleepMode by mutableStateOf<SleepTimerMode>(SleepTimerMode.Off)
-    var sleepDeadline by mutableLongStateOf(0L)
-    var sleepRemainingMs by mutableLongStateOf(0L)
+    // Sleep timer state lives in the app-wide SleepTimer (shared with the music player).
 
     // Suppresses the Ended/replay overlay after an End-of-video timer fires.
     var sleepPausedByTimer by mutableStateOf(false)
@@ -2338,10 +2305,6 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
 /** How long the resume decision waits for a file's length before giving up. */
 private const val RESUME_WAIT_MS = 15_000L
 
-private fun formatSleepRemaining(ms: Long): String {
-    val totalSec = (ms / 1000).coerceAtLeast(0)
-    return if (totalSec >= 60) AppText.get(R.string.m_left, (totalSec + 59) / 60) else AppText.get(R.string.s_left, totalSec)
-}
 
 /**
  * Clamps a pan [offset] so the content scaled by [scale] about the centre always covers the

@@ -1,6 +1,8 @@
 package com.devbytes.vixplayer.app.ui.player.components
 
 import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.player.SLEEP_TIMER_MINUTES
+import com.devbytes.vixplayer.app.player.SleepTimerMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -20,25 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/**
- * Session-local sleep-timer selection. [Off] cancels; [Minutes] arms a wall-clock
- * countdown that pauses the player when it elapses; [EndOfVideo] pauses when the
- * current file finishes (suppressing the normal Ended/replay overlay).
- */
-sealed interface SleepTimerMode {
-    object Off : SleepTimerMode
-    data class Minutes(val value: Int) : SleepTimerMode
-    object EndOfVideo : SleepTimerMode
-}
-
-/** The offered minute presets — the conventional pod-player set. */
-val SLEEP_TIMER_MINUTES: List<Int> = listOf(15, 30, 45, 60)
-
 @Composable
 fun SleepTimerSheet(
     activeMode: SleepTimerMode,
     onSelect: (SleepTimerMode) -> Unit,
     modifier: Modifier = Modifier,
+    /** The last option's name: "End of video" or, in the music player, "End of track". */
+    endLabel: String = stringResource(R.string.end_of_video),
 ) {
     Column(
         modifier = modifier
@@ -67,9 +57,9 @@ fun SleepTimerSheet(
             )
         }
         SleepTimerRow(
-            label = stringResource(R.string.end_of_video),
-            selected = activeMode is SleepTimerMode.EndOfVideo,
-            onClick = { onSelect(SleepTimerMode.EndOfVideo) },
+            label = endLabel,
+            selected = activeMode is SleepTimerMode.EndOfItem,
+            onClick = { onSelect(SleepTimerMode.EndOfItem) },
         )
     }
 }

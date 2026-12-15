@@ -531,6 +531,8 @@
     <string name="no_audio_this_device_can_t_play">No audio — this device can\'t play %1$s</string>
     <string name="sleep_timer_min">Sleep timer: %1$s min</string>
     <string name="sleep_timer_end_of_video">Sleep timer: end of video</string>
+    <string name="end_of_track">End of track</string>
+    <string name="sleep_timer_end_of_track">Sleep timer: end of track</string>
     <string name="sleep_timer_off">Sleep timer off</string>
     <string name="paused_by_sleep_timer">Paused by sleep timer</string>
     <string name="sleep_timer_2">Sleep timer: %1$s</string>

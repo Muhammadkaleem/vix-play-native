@@ -508,6 +508,8 @@
     <string name="no_audio_this_device_can_t_play">Tanpa audio — perangkat ini tidak dapat memutar %1$s</string>
     <string name="sleep_timer_min">Timer tidur: %1$s mnt</string>
     <string name="sleep_timer_end_of_video">Timer tidur: akhir video</string>
+    <string name="end_of_track">Akhir trek</string>
+    <string name="sleep_timer_end_of_track">Timer tidur: akhir trek</string>
     <string name="sleep_timer_off">Timer tidur nonaktif</string>
     <string name="paused_by_sleep_timer">Dijeda oleh timer tidur</string>
     <string name="sleep_timer_2">Timer tidur: %1$s</string>
