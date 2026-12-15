@@ -11,46 +11,49 @@ profileinstaller = "1.4.1"
 # libraries (Play requires them from 2027-02-01) and keeps every call ass-media 0.2.0 makes.
 assMedia = "0.2.0"
 assKt = "0.3.0"
-json = "20240303"
+json = "20261213"
 # Chromecast support (see androidx-mediarouter / nanohttpd below).
 mediarouter = "1.7.0"
 nanohttpd = "2.3.1"
 agp = "9.2.1"
-kotlin = "2.1.0"
-ksp = "2.1.0-1.0.29"
+kotlin = "2.2.10"
+ksp = "2.2.10-2.0.2"
 hilt = "2.60"
-hiltNavigationCompose = "1.2.0"
-room = "2.7.0"
-datastore = "1.1.1"
+hiltNavigationCompose = "1.3.0"
+room = "2.8.5"
+datastore = "1.2.1"
 # 1.3.x LTS on purpose: MMKV 2.x ships no 32-bit (armeabi-v7a) library, so the app crashed at
 # launch on 32-bit devices (many Fire tablets / Fire TV sticks, older phones). Don't bump to 2.x.
 mmkv = "1.3.17"
-lifecycle = "2.8.7"
-splashscreen = "1.0.1"
+lifecycle = "2.11.1"
+splashscreen = "1.2.0"
 coil = "2.7.0"
-coreKtx = "1.10.1"
+coreKtx = "1.19.1"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
-appcompat = "1.6.1"
-material = "1.10.0"
-composeBom = "2024.12.01"
+appcompat = "1.7.1"
+material = "1.13.0"
+composeBom = "2026.09.00"
 media3 = "1.6.1"
-navigationCompose = "2.8.4"
+navigationCompose = "2.10.2"
 playServicesAds = "25.5.0"
 userMessaging = "3.1.0"
 playReview = "2.0.2"
 appUpdate = "2.1.0"
-work = "2.9.1"
-hiltWork = "1.2.0"
-firebaseBom = "33.7.0"
-googleServices = "4.4.2"
-firebaseCrashlyticsPlugin = "3.0.2"
+work = "2.11.2"
+hiltWork = "1.3.0"
+firebaseBom = "34.19.0"
+googleServices = "4.4.4"
+firebaseCrashlyticsPlugin = "3.0.8"
 smbj = "0.14.0"
-commonsNet = "3.11.1"
+commonsNet = "3.12.0"
 slf4j = "2.0.16"
-securityCrypto = "1.1.0-alpha06"
-desugar = "2.1.3"
+securityCrypto = "1.1.0"
+# Room 2.8's room-testing (MigrationTest) needs 1.8.x; Navigation alone would resolve 1.7.3, and the
+# test classpath is pinned to the app's versions, so the app asks for 1.8.1 itself.
+kotlinxSerialization = "1.8.1"
+desugar = "2.1.5"
 
 [libraries]
 json = { group = "org.json", name = "json", version.ref = "json" }
@@ -138,6 +141,7 @@ smbj = { group = "com.hierynomus", name = "smbj", version.ref = "smbj" }
 commons-net = { group = "commons-net", name = "commons-net", version.ref = "commonsNet" }
 slf4j-nop = { group = "org.slf4j", name = "slf4j-nop", version.ref = "slf4j" }
 security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar" }
 
 [plugins]

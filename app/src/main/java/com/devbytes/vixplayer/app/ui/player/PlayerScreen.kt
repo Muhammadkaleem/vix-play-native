@@ -2379,7 +2379,7 @@ private const val ACTION_PIP_TOGGLE = "com.devbytes.vixplayer.app.action.PIP_TOG
 /** The intent that started this activity's task (its root), or null if the task isn't found. */
 private fun Activity.taskBaseIntent(): Intent? =
     getSystemService(ActivityManager::class.java)?.appTasks?.firstOrNull { task ->
-        val info = task.taskInfo
+        val info = task.taskInfo ?: return@firstOrNull false
         val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else @Suppress("DEPRECATION") info.persistentId
         id == taskId
     }?.taskInfo?.baseIntent
