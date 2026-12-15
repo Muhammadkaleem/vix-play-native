@@ -64,8 +64,13 @@ Two product flavours (`store` dimension): **`play`** (Google Play — AdMob, con
 # Then install the release build on a device and open a video before uploading: debug builds don't show D8 release bugs.
 
 # Upload to Google Play internal testing (service-account key, setup in scripts/release/README.md)
+# The key (play-service-account.json, git-ignored) is on the dev Mac since 2026-12-15:
+# service account play-upload@devbytes-d260c, testing tracks only (no production rights).
 python3 scripts/release/play-upload.py --check   # key + access only
 scripts/release/upload-internal.sh               # bundlePlayRelease + roll out to internal testers
+python3 scripts/release/play-upload.py --aab <bundle> --notes "…"   # an already-built bundle
+# Amazon: upload by hand in the Developer Console (it blocks automated agents); use "Replace"
+# on the carried-over file so a version holds one AAB, and keep Fire TV ticked.
 # Release notes per version: docs/release-notes/ (Play "What's new" ≤ 500 characters, Amazon notes)
 
 # Release build signed with the debug key, to install over a debug build (keeps app data)
@@ -74,6 +79,8 @@ scripts/release/upload-internal.sh               # bundlePlayRelease + roll out 
 ./gradlew assemblePlayRelease -PciDebugSigning -PnoR8
 # Smoke-test a release APK on a connected emulator (launch + player; fails on a crash)
 scripts/ci/release-smoke.sh app/build/outputs/apk/play/release/app-play-release.apk
+# (made for CI's Linux emulator: on the dev Mac it needs ffmpeg — or SMOKE_VIDEO=clip.mp4 —
+# and its `monkey` launch didn't open the app there on 2026-12-15; `am start -W` does.)
 
 # Device tests for data safety: migrations 1→8, credential store, private folder
 ./gradlew connectedPlayDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.devbytes.vixplayer.app.data
@@ -163,6 +170,7 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 - Resume positions use MMKV (not DataStore) — DataStore's coroutine overhead is too slow for per-seek writes. MediaStore files are keyed by their id (`pos_<id>`); anything else (streams, shares, other apps' files) by a hash of the URI (`posurl_<hash>`, `player/MediaKey`) — never read a number off a URI's last path segment as an id.
 - **Every native library must exist for all four ABIs** (armeabi-v7a, arm64-v8a, x86, x86_64) — a library missing from one ABI crashes the app at launch on those devices (MMKV 2.x did this to 32-bit devices). And **64-bit libraries must be 16 KB-aligned**: Play blocks updates without it from 2027-02-01. Check a bundle with `llvm-readelf -lW` (LOAD align ≥ 0x4000).
 - Release signing reads `keystore.properties` (git-ignored); never commit keystores or passwords. Each Play upload needs a higher `versionCode`.
+- **`main` is protected (2026-12-15, user request):** a pull request into `main` can merge only when CI's `build` and `device` checks pass; "Allow auto-merge" is on, so a PR set to auto-merge lands by itself once they do. Admins (the owner account) can bypass it. The repo is **public**: nothing private goes in it.
 - **Release builds use R8 (shrink + optimise, no renaming).** Keep rules in `app/proguard-rules.pro`. Anything created by reflection needs a rule there — R8 full mode strips unused constructors even of kept classes (Firebase's component registrars crashed the first R8 build at launch). Enum and class names are kept on purpose: settings and saved state use them. Release-only bugs show up only in release builds: run `release-smoke.sh` (CI does) before uploading.
 - **Backups:** `res/xml/data_extraction_rules.xml` (API 31+) and `backup_rules.xml` (older). The private folder (`files/private`) and its PIN never go to the cloud; share passwords (`network_credentials`, Keystore-encrypted) never leave the device. A new file under `filesDir` or a new DataStore is backed up unless excluded there.
 - **No method over 256 registers.** D8's release mode miscompiled `PlayerScreen` at 257 (3.4.7 (85): VerifyError, the player crashed on open); debug builds are compiled differently and never show it. Keep big composables' state in holders (`PlayerScreenState`) rather than dozens of locals; `check_dex.py` fails the release build when a method with arguments crosses 256 or one of ours comes within 32 of it. A release build is not the debug build: run it on a device before uploading.
@@ -171,7 +179,7 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
 
-### 2026-12-15 — v3.5.0 (88): seven fixes from the review — DONE, **signed Play and Amazon bundles built from `release/3.5.0`; each fix checked on the Pixel 10 Pro emulator (API 36.1, Play debug) as noted. Not run on a real phone.**
+### 2026-12-15 — v3.5.0 (88): seven fixes from the review — DONE, **merged into `main` (PR #2, `389715c`), tagged `v3.5.0` (`a43d870`, the commit the bundles were built from). Uploaded to Google Play internal testing (first upload through `play-upload.py`) and submitted to Amazon (by hand). Each fix checked on the Pixel 10 Pro emulator (API 36.1, Play debug) as noted; the R8 release APK launched and played an episode there. Not yet run on a real phone: test it on the A55 from the internal track before a staged production rollout.**
 - **User request:** these items from the 2026-12 review in 3.5.0, one commit each:
   - **Screen-off playback:** `setWakeMode(WAKE_MODE_NETWORK)` + `WAKE_LOCK` permission; music uses music audio attributes. Seen: `PARTIAL_WAKE_LOCK ExoPlayer:WakeLockManager` and the Wi-Fi lock while playing.
   - **Notification tap:** `MediaSession.setSessionActivity` → `MainActivity` with `ACTION_OPEN_NOW_PLAYING` → the music player or the video player (Home beneath when the task was gone). Seen from Settings and after removing the task.
@@ -182,6 +190,7 @@ Running log of screen design-implementation decisions (grill-me sessions). Newes
   - **Restore remap:** `MediaIdGuard` / `MediaIdRemapper` (see the table). `MediaIdRemapTest` (8, JVM) and `MediaIdRemapperTest` (2, device: positions, favourites, playlists, MMKV, scan markers and lyrics with ids swapping places). A real restore onto another phone not tried.
 - **Not in 3.5.0:** dependency updates (the current Compose, core, lifecycle and navigation releases need compileSdk 37; the choice is compileSdk 37 or older versions) and replacing the deprecated `security-crypto` (passwords must migrate). Media3 stays at 1.6.1 (FFmpeg `.aar` rebuild).
 - **Release notes:** `docs/release-notes/v3.5.0-88.md`.
+- **Same day:** Play upload key set up (see Build commands); `main` protected by CI (see Key constraints); CI passed on GitHub for the PR (build + device). The saved `.aab` copies were moved to the Trash after both uploads (rebuild from the tag if needed). Google Ads campaign notes and ad images committed (`docs/marketing/`, `assets/marketing/`).
 
 ### 2026-12-15 — "VixPlay Pro" sheet on launch; the whole Pro card starts the ad — DONE, **checked on the Pixel 10 Pro emulator (API 36.1, Play debug, Google test ads): after a cold start the sheet opened ~2 s after Home (`pro_launch_sheet shown`), Back closed it (`dismissed`), reopening the app in the same session didn't show it again, and a tap on the card's text (not its button) opened the rewarded test ad. 222 unit tests per flavour (+5 in `AdFrequencyPolicyTest`); both debug builds. Not seen: Dark theme for the sheet (unchanged component), the weekly back-off and the 24 h gap on a device (unit-tested), a real phone.**
 - **User request:** the "VixPlay Pro" bottom sheet should open on landing, with a frequency; the Home Pro card should act like its "Watch ad · Go ad-free" button.
