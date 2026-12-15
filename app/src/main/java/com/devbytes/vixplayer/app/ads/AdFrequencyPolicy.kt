@@ -13,6 +13,15 @@ data class AdFrequencyState(
     val sessionShownCount: Int,
 )
 
+/** The launch "VixPlay Pro" sheet's counters. */
+data class ProSheetState(
+    val sessionCount: Int,
+    /** When the sheet last opened by itself; 0 if never. */
+    val lastShownAt: Long,
+    /** Times in a row it was closed without watching an ad. */
+    val dismissStreak: Int,
+)
+
 /** What is happening at this natural break. */
 data class BreakContext(
     val isPro: Boolean,
@@ -54,6 +63,20 @@ object AdFrequencyPolicy {
      */
     fun offersAdFree(now: Long, lastPromptAt: Long, c: AdConfig, isPro: Boolean): Boolean =
         c.adsEnabled && c.adFreePromptEnabled && !isPro && now - lastPromptAt >= c.adFreePromptGapMs
+
+    /**
+     * Whether the "VixPlay Pro" sheet opens by itself as Home appears at the start of a session.
+     * Not on the first launch, at most once per [AdConfig.proSheetGapMs], and after
+     * [AdConfig.proSheetBackoffAfter] dismissals in a row only once per
+     * [AdConfig.proSheetBackoffGapMs]. Pro and ad consent are checked by the caller
+     * ([ProLaunchOffer]), which also limits it to once per session.
+     */
+    fun offersProSheet(now: Long, s: ProSheetState, c: AdConfig): Boolean {
+        if (!c.adsEnabled || !c.proSheetEnabled) return false
+        if (s.sessionCount <= c.proSheetGraceSessions) return false
+        val gap = if (s.dismissStreak >= c.proSheetBackoffAfter) c.proSheetBackoffGapMs else c.proSheetGapMs
+        return now - s.lastShownAt >= gap
+    }
 
     private fun skip(reason: String) = AdDecision.Skip(reason)
 }

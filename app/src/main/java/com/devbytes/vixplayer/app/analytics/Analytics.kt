@@ -76,6 +76,7 @@ object Analytics {
 
     // ── Pro (rewarded ad-free) offer ────────────────────────────────────────
     const val PRO_CARD_VIEWED = "pro_card_viewed"
-    const val PRO_DETAILS_OPENED = "pro_details_opened"
+    /** The "VixPlay Pro" sheet that opens by itself on Home. action: shown / watch / dismissed. */
+    const val PRO_LAUNCH_SHEET = "pro_launch_sheet"
     const val PRO_SUCCESS_SHOWN = "pro_success_shown"
 }

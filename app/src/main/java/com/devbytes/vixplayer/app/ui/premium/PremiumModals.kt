@@ -96,7 +96,7 @@ private val benefitChips get() = listOf(
  * Dashboard entry point for Pro — a dark "premium" card with a warm gold glow (shining left→right)
  * and a slow shine sweep. Offer state: "Watch 1 ad, get 8 hours of Pro" + the Unlock button.
  * Active state: a crown with a fill ring, a live "Hh MMm" balance + "bank up to 48h", and Extend.
- * The gold button runs the rewarded-ad flow directly; tapping the card body opens the details modal.
+ * Tapping anywhere on the card runs the rewarded-ad flow, the same as its gold button.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -105,7 +105,6 @@ fun PremiumCard(
     proUntil: Long,
     loading: Boolean,
     onWatchAd: () -> Unit,
-    onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -132,7 +131,11 @@ fun PremiumCard(
             .clip(RoundedCornerShape(20.dp))
             .background(CardDark)
             .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-            .clickable { onOpenDetails() },
+            .clickable(
+                onClickLabel = if (isProActive) AppText.get(R.string.extend, RewardConfig.perAdShort)
+                else AppText.get(R.string.watch_ad_go_ad_free),
+                onClick = onWatchAd,
+            ),
     ) {
         // Warm gold glow shining from the top-left corner.
         Box(
