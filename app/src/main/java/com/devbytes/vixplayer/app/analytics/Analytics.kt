@@ -2,16 +2,21 @@ package com.devbytes.vixplayer.app.analytics
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
+import com.devbytes.vixplayer.app.BuildConfig
 import com.google.firebase.analytics.FirebaseAnalytics
 
 /**
- * Product-funnel events (update prompt, review prompt, Pro offer). Ad-network events live in
- * [com.devbytes.vixplayer.app.ads.AdEvents]. Collection follows the app-wide switch in
- * `VixPlayApp` (release only), and a missing Play Services can never crash a caller.
+ * Product-funnel events (playback, update prompt, review prompt, Pro offer). Ad-network events
+ * live in [com.devbytes.vixplayer.app.ads.AdEvents]. Only store builds send them
+ * (`BuildConfig.REPORTING_ENABLED`); every other build writes them to logcat instead (tag
+ * `VixAnalytics`), so they can be checked on an emulator. A missing Play Services can never
+ * crash a caller.
  */
 object Analytics {
 
     fun log(context: Context, event: String, vararg params: Pair<String, Any?>) {
+        if (!BuildConfig.REPORTING_ENABLED) Log.d(TAG, "$event ${params.joinToString { "${it.first}=${it.second}" }}")
         runCatching {
             FirebaseAnalytics.getInstance(context.applicationContext).logEvent(
                 event,
@@ -30,6 +35,14 @@ object Analytics {
             )
         }
     }
+
+    private const val TAG = "VixAnalytics"
+
+    // ── Playback (PlaybackAnalytics) ────────────────────────────────────────
+    /** A video file starts playing (once per file). source: library / other_app / stream / network_share; up_next: true/false. */
+    const val VIDEO_START = "video_start"
+    /** A video is watched to the end. source as above; via: end (the file ended) / credits (Next episode at the credits). */
+    const val VIDEO_COMPLETE = "video_complete"
 
     // ── In-app update prompt ────────────────────────────────────────────────
     const val UPDATE_PROMPT_SHOWN = "update_prompt_shown"

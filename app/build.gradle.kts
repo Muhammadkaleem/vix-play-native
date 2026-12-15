@@ -284,4 +284,17 @@ androidComponents {
         }
         tasks.matching { it.name == "bundle$suffix" }.configureEach { finalizedBy(check) }
     }
+    // Firebase reporting (Analytics, Crashlytics, Performance) only from the builds people install
+    // from the stores. Debug builds, test-signed release builds (-PciDebugSigning: the release
+    // smoke test, CI's emulator, checking a release build over a debug install) and the Baseline
+    // Profile builds send nothing, so test runs don't show up as users, ad loads or crashes.
+    // Read by VixPlayApp (BuildConfig) and by the manifest, so it's off from the very first start.
+    onVariants { variant ->
+        val reporting = variant.buildType == "release" && !project.hasProperty("ciDebugSigning")
+        variant.buildConfigFields?.put(
+            "REPORTING_ENABLED",
+            com.android.build.api.variant.BuildConfigField("boolean", reporting.toString(), "Firebase reporting"),
+        )
+        variant.manifestPlaceholders.put("firebaseReporting", reporting.toString())
+    }
 }

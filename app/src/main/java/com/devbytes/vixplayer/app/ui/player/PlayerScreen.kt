@@ -85,6 +85,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.analytics.PlaybackAnalytics
 import com.google.android.play.core.ktx.launchReview
 import com.google.android.play.core.ktx.requestReview
 import com.google.android.play.core.review.ReviewManagerFactory
@@ -502,6 +503,9 @@ fun PlayerScreen(
     // failed flow from touching playback.
     val reviewManager = remember { ReviewManagerFactory.create(context) }
     LaunchedEffect(ui.ended) {
+        if (ui.ended && !ui.hadPlaybackError && ownsPlayer()) {
+            PlaybackAnalytics.videoCompleted(context, ui.currentUri, via = "end")
+        }
         // Count the completion either way, but don't prompt while autoplay is about to start
         // the next video under the sheet — a later ending without autoplay will ask instead.
         if (ui.ended && !ui.hadPlaybackError && !ui.reviewRequested &&
@@ -550,6 +554,7 @@ fun PlayerScreen(
                 if (playing && !ui.playedStamped && ownsPlayer()) {
                     ui.playedStamped = true
                     viewModel.markPlayed()
+                    PlaybackAnalytics.videoStarted(context, ui.currentUri, upNext = ui.currentUri != uri)
                 }
                 // Pausing flushes the resume point immediately (steady-state 5s tick
                 // is too coarse for a pause-then-exit).
@@ -1111,6 +1116,7 @@ fun PlayerScreen(
         val next = nextVideo ?: return
         // Hide the pill and stop the countdown now, so a second tap during the save can't start it twice.
         ui.credits = null
+        PlaybackAnalytics.videoCompleted(context, ui.currentUri, via = "credits")
         scope.launch {
             viewModel.finishEpisode(player.duration)
             logUpNext(result)

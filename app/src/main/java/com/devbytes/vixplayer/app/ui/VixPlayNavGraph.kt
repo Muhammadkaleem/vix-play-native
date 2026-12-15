@@ -49,6 +49,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.devbytes.vixplayer.app.ads.AdBanner
 import com.devbytes.vixplayer.app.ads.AdsViewModel
+import com.devbytes.vixplayer.app.analytics.PlaybackAnalytics
 import com.devbytes.vixplayer.app.navigation.ABOUT_PRO_ROUTE
 import com.devbytes.vixplayer.app.navigation.PRO_REWARDS_ROUTE
 import com.devbytes.vixplayer.app.navigation.REWARD_HISTORY_ROUTE
@@ -309,6 +310,7 @@ fun VixPlayNavGraph(
         if (externalUri != null) {
             // Leaving a player another app opened must never show an interstitial.
             adsViewModel.markExternalPlayerVisit()
+            PlaybackAnalytics.markOpenedFromAnotherApp(externalUri)
             // Consumed only once the player is pushed: until then the splash must keep
             // waiting (its autoRequest reads externalUri), or it routes to Home over the player.
             showPlayer(externalUri) {
