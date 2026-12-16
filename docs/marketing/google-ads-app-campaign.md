@@ -55,21 +55,25 @@ from the real screenshots in `assets/store/raw/` (the ones in use are also kept 
 
 ### Videos
 
-Google Ads takes videos only as YouTube links. Three 21.6 s promos, made by
+Google Ads takes videos only as YouTube links. Three 21.6 s promos with music, made by
 `python3 scripts/aso/make-promo-videos.py` (Pillow frames encoded by `encode-video.swift`, no
 ffmpeg; `--stills 5,9` saves single frames to check a layout) into `~/Desktop/Others/VixPlay Campaign/`
 from the real screenshots in `assets/store/raw/`: logo → "Your shows, in order" → "Skip the intro"
 → "Next episode at the credits" → "Subtitles, speed & more" → "Free on Google Play".
 
-**In the campaign since 2026-12-16** (Unlisted on the Code Sprint YouTube channel; ad strength went
-from Poor to Average):
+**In the campaign since 2026-12-16**, with music (Unlisted on the Code Sprint YouTube channel; ad
+strength went from Poor to Average):
 
-- `VixPlay-promo-16x9.mp4` (landscape) — https://youtu.be/y4E5QieijJA
-- `VixPlay-promo-1x1.mp4` (square) — https://youtube.com/shorts/vjLbiimEAvo
-- `VixPlay-promo-9x16.mp4` (vertical, for YouTube Shorts placements) — https://youtube.com/shorts/lml1j6VCuk0
+- `VixPlay-promo-16x9.mp4` (landscape) — https://youtu.be/jWM7GBc4Q98
+- `VixPlay-promo-1x1.mp4` (square) — https://youtube.com/shorts/tK1G9wuqxz4
+- `VixPlay-promo-9x16.mp4` (vertical, for YouTube Shorts placements) — https://youtube.com/shorts/CTVcaUYLyqo
 
-They're silent. Add a track in YouTube Studio → Editor → Audio (the Audio Library's music is free
-to use): silent video ads do worse. Google suggests one more landscape video for "Good" ad strength.
+The music is original: `make-promo-music.py` synthesises it (standard-library Python, no samples):
+120 BPM, A minor → F → C → G, pad alone under the logo, beat in with the first screenshot, full
+groove from "Skip the intro", resolving on C major for the end card. Every scene cut lands on a
+bar line. `mux-audio.swift` adds it to the video without re-encoding; `--no-music` skips it.
+The first, silent uploads (y4E5QieijJA, vjLbiimEAvo, lml1j6VCuk0) are out of the ad group but still
+Unlisted on YouTube. Google suggests one more landscape video for "Good" ad strength.
 
 ### First results (Dec 14–15, before the videos)
 

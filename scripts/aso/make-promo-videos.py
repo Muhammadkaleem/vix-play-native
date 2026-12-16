@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VixPlay — short promo videos for the Google Ads App campaign (YouTube placements).
 
-Three ~21 s silent videos, landscape 16:9 (1920x1080), square 1:1 (1080x1080) and vertical 9:16
+Three ~21 s videos, landscape 16:9 (1920x1080), square 1:1 (1080x1080) and vertical 9:16
 (1080x1920, for YouTube Shorts), built from the same authentic raw screenshots and brand pieces as
 the store art and ad images (generate-assets.py, make-ad-images.py, brand.py): the app's real UI,
 the dark brand background, Rubik and the VixPlay logo. Frames are drawn with Pillow and encoded
@@ -11,7 +11,8 @@ Scenes: icon + logo -> "Your shows, in order" (Home) -> "Skip the intro" (player
 at the credits" -> "Subtitles, speed & more" (options) -> end card "Free on Google Play".
 Claims stay to what every recent version does (see docs/marketing/google-ads-app-campaign.md).
 
-The videos are silent: add a track in YouTube Studio (Editor -> Audio) after uploading.
+Music: an original track from make-promo-music.py (synthesised, no third-party audio), encoded to
+AAC with macOS's afconvert and muxed in by mux-audio.swift without re-encoding. --no-music skips it.
 
 Usage:  python3 scripts/aso/make-promo-videos.py [--out DIR] [--only v|h|s] [--fps 30]
 """
@@ -36,8 +37,8 @@ SCENES = [
     (4.0, "01_home", "Your shows, in order", "Pick up the next episode in one tap."),
     (4.0, "03_skip_intro", "Skip the intro", "One tap, or let VixPlay do it."),
     (4.0, "04_next_episode", "Next episode at the credits", "Keep watching without a pause."),
-    (3.6, "05_options", "Subtitles, speed & more", "Plays MKV, MP4 and WebM."),
-    (3.4, "END", None, None),
+    (4.0, "05_options", "Subtitles, speed & more", "Plays MKV, MP4 and WebM."),
+    (3.0, "END", None, None),
 ]
 XFADE = 0.35   # seconds of cross-fade between scenes
 
@@ -363,20 +364,35 @@ def main():
     ap.add_argument("--only", choices=sorted(FORMATS), help="one format: h (16:9), s (1:1), v (9:16)")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--stills", help="comma-separated seconds: save those frames as PNGs instead of a video")
+    ap.add_argument("--no-music", action="store_true", help="leave the videos silent")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     names = {s[1] for s in SCENES if s[1] not in (None, "END")}
     raw = {n: Image.open(os.path.join(a.raw, n + ".png")).convert("RGB") for n in names}
     stills = [float(s) for s in a.stills.split(",")] if a.stills else []
-    exe = None
+    exe = mux = music = None
+    work = tempfile.mkdtemp(prefix="vixplay-promo-")
     if not stills:
-        # compile the encoder once (swiftc), so each video doesn't pay the interpreter's start-up
-        exe = os.path.join(tempfile.mkdtemp(prefix="vixplay-encoder-"), "encode-video")
+        # compile the Swift helpers once (swiftc), so each video doesn't pay the interpreter's start-up
+        exe = os.path.join(work, "encode-video")
         subprocess.run(["swiftc", "-O", "-o", exe, os.path.join(HERE, "encode-video.swift")], check=True)
+        if not a.no_music:
+            mux = os.path.join(work, "mux-audio")
+            subprocess.run(["swiftc", "-O", "-o", mux, os.path.join(HERE, "mux-audio.swift")], check=True)
+            total = sum(s[0] for s in SCENES)
+            wav, music = os.path.join(work, "music.wav"), os.path.join(work, "music.m4a")
+            subprocess.run([sys.executable, os.path.join(HERE, "make-promo-music.py"), wav,
+                            "--seconds", str(total)], check=True)
+            subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "160000", wav, music], check=True)
     for key in ([a.only] if a.only else ["h", "s", "v"]):
         f = Fmt(key)
         out = os.path.join(a.out, f"VixPlay-promo-{f.name}.mp4")
-        render(f, raw, a.fps, out, [exe] if exe else None, stills)
+        if stills or not music:
+            render(f, raw, a.fps, out, [exe] if exe else None, stills)
+            continue
+        silent = os.path.join(work, f"silent-{f.name}.mp4")
+        render(f, raw, a.fps, silent, [exe])
+        subprocess.run([mux, silent, music, out], check=True)
 
 
 if __name__ == "__main__":
