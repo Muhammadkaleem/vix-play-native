@@ -55,15 +55,28 @@ from the real screenshots in `assets/store/raw/` (the ones in use are also kept 
 
 ### Videos
 
-Google Ads takes videos only as YouTube links. Upload the three promo videos from
-`~/Desktop/Others/VixPlay Campaign/` to YouTube as **Unlisted**:
+Google Ads takes videos only as YouTube links. Three 21.6 s promos, made by
+`python3 scripts/aso/make-promo-videos.py` (Pillow frames encoded by `encode-video.swift`, no
+ffmpeg; `--stills 5,9` saves single frames to check a layout) into `~/Desktop/Others/VixPlay Campaign/`
+from the real screenshots in `assets/store/raw/`: logo → "Your shows, in order" → "Skip the intro"
+→ "Next episode at the credits" → "Subtitles, speed & more" → "Free on Google Play".
 
-- `VixPlay-promo-16x9.mp4` (landscape)
-- `VixPlay-promo-1x1.mp4` (square)
-- `VixPlay-promo-9x16.mp4` (vertical, for YouTube Shorts placements)
+**In the campaign since 2026-12-16** (Unlisted on the Code Sprint YouTube channel; ad strength went
+from Poor to Average):
+
+- `VixPlay-promo-16x9.mp4` (landscape) — https://youtu.be/y4E5QieijJA
+- `VixPlay-promo-1x1.mp4` (square) — https://youtube.com/shorts/vjLbiimEAvo
+- `VixPlay-promo-9x16.mp4` (vertical, for YouTube Shorts placements) — https://youtube.com/shorts/lml1j6VCuk0
 
 They're silent. Add a track in YouTube Studio → Editor → Audio (the Audio Library's music is free
-to use) before using them: silent video ads do worse.
+to use): silent video ads do worse. Google suggests one more landscape video for "Good" ad strength.
+
+### First results (Dec 14–15, before the videos)
+
+65 installs at PKR 33.83 (~$0.12) each, PKR 2,199 spent. Display brought 51 of them (3.8 % of clicks
+installed, likely many accidental taps), Google Search 13 (72 % of clicks installed). Pakistan
+PKR 29 an install, India PKR 36. One conversion action (Google Play installs), so nothing is
+counted twice.
 
 ## Setting it up
 

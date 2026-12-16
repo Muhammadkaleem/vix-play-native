@@ -8,7 +8,6 @@ also what the app shows when animations are off.
 """
 from __future__ import annotations
 import os
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -34,10 +33,18 @@ def logo_font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(os.path.join(FONT_DIR, "kaushan_script.ttf"), size)
 
 
-def _gradient(w: int, h: int, stops) -> np.ndarray:
-    xs = np.linspace(0.0, 1.0, max(w, 2))
-    rgb = np.stack([np.interp(xs, [s[0] for s in stops], [s[1][i] for s in stops]) for i in range(3)], axis=-1)
-    return np.broadcast_to(rgb[None, :, :], (h, w, 3))
+def _gradient(w: int, h: int, stops) -> Image.Image:
+    """A left-to-right RGB gradient through `stops` [(position 0..1, (r, g, b)), ...]."""
+    strip = Image.new("RGB", (max(w, 2), 1))
+    n = strip.width - 1
+    for x in range(strip.width):
+        t = x / n
+        for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+            if t <= p1 or (p1 == stops[-1][0]):
+                u = 0.0 if p1 == p0 else min(1.0, max(0.0, (t - p0) / (p1 - p0)))
+                strip.putpixel((x, 0), tuple(round(c0[i] + (c1[i] - c0[i]) * u) for i in range(3)))
+                break
+    return strip.resize((w, h))
 
 
 def logo(size: int, text: str = "VixPlay", stops=LOGO_STOPS, ss: int = 3) -> Image.Image:
@@ -51,6 +58,6 @@ def logo(size: int, text: str = "VixPlay", stops=LOGO_STOPS, ss: int = 3) -> Ima
     box = mask.getbbox()
     mask = mask.crop(box)
     w, h = mask.size
-    rgb = _gradient(w, h, stops).astype(np.uint8)
-    img = Image.fromarray(np.dstack([rgb, np.asarray(mask)]), "RGBA")
+    img = _gradient(w, h, stops).convert("RGBA")
+    img.putalpha(mask)
     return img.resize((max(1, w // ss), max(1, h // ss)), Image.LANCZOS)
