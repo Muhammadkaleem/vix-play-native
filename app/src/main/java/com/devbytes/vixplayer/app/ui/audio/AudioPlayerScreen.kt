@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.ui.audio
 
+import com.devbytes.vixplayer.app.ui.common.AskForNotifications
 import androidx.compose.foundation.layout.offset
 import com.devbytes.vixplayer.app.ui.player.components.SleepTimerSheet
 import com.devbytes.vixplayer.app.player.formatSleepRemaining
@@ -182,6 +183,10 @@ fun AudioPlayerScreen(
 
     // Reading along shouldn't let the screen go dark mid-song.
     val view = LocalView.current
+    // Music keeps playing with the screen off; its controls live in the notification, which
+    // Android 13+ only shows once notifications are allowed. Asked the first time music plays.
+    AskForNotifications(enabled = isPlaying, from = "audio_player")
+
     val keepOn = showLyrics && isPlaying && lyricsSettings.keepScreenOn && lyricsState is LyricsState.Ready
     DisposableEffect(view, keepOn) {
         view.keepScreenOn = keepOn

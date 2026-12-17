@@ -1,14 +1,9 @@
 package com.devbytes.vixplayer.app.ui.splash
 
 import androidx.compose.ui.res.stringResource
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -28,6 +23,17 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.ui.common.LocalIsTv
+import com.devbytes.vixplayer.app.ui.common.MediaAccess
+import com.devbytes.vixplayer.app.ui.common.MediaKind
+import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
+import com.devbytes.vixplayer.app.ui.theme.DarkContentPrimary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,35 +70,36 @@ fun SplashScreen(
 ) {
     val context = LocalContext.current
     val permissionGranted by viewModel.permissionGranted.collectAsStateWithLifecycle()
-    var showRationale by remember { mutableStateOf(false) }
-    var permanentlyDenied by remember { mutableStateOf(false) }
+    // First launch without video access: a short "Find your videos" screen, then the system dialog
+    // for video only. Every other launch goes straight in, with or without access: Home, the Video
+    // tab and the Audio tab each say what's missing and offer to ask. (Asking for video, music and
+    // notifications at once before anything showed, with no way past a refusal, lost about a
+    // quarter of new users at this screen.)
+    var showIntro by remember { mutableStateOf(false) }
     var showProgress by remember { mutableStateOf(false) }
-
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { _ ->
-        // Re-read the real permission state rather than trust the results map: on Android 14
-        // a "Select photos and videos" (partial) grant leaves READ_MEDIA_VIDEO false yet is
-        // usable, and hasVideoAccess() accounts for it. Audio may be declined independently.
-        viewModel.checkPermission()
-        if (!viewModel.permissionGranted.value) {
-            val activity = context as? Activity
-            val canAskAgain = activity
-                ?.shouldShowRequestPermissionRationale(viewModel.requiredPermission) == true
-            if (canAskAgain) showRationale = true else permanentlyDenied = true
+    var navigated by remember { mutableStateOf(false) }
+    val enter = {
+        if (!navigated) {
+            navigated = true
+            onNavigateToLibrary()
         }
     }
 
-    // Splash owns the cold-start permission request — auto-request on entry if not granted.
-    // Suppressed during an external open: the graph routes straight to the player and the
-    // intent already granted read access, so no storage permission is needed.
-    LaunchedEffect(autoRequest) {
-        if (autoRequest && !permissionGranted) launcher.launch(viewModel.requiredPermissions)
+    val requestVideo = rememberMediaAccessRequest(MediaKind.VIDEO, from = "splash") {
+        viewModel.checkPermission()
+        enter()
     }
 
-    // Navigate as soon as the permission flips to granted.
-    LaunchedEffect(permissionGranted, autoRequest) {
-        if (autoRequest && permissionGranted) onNavigateToLibrary()
+    // Suppressed during an external open: the graph routes straight to the player and the
+    // intent already granted read access, so no storage permission is needed.
+    LaunchedEffect(autoRequest, permissionGranted) {
+        if (!autoRequest || showIntro) return@LaunchedEffect
+        if (permissionGranted || MediaAccess.introDone(context)) {
+            enter()
+        } else {
+            showIntro = true
+            Analytics.log(context, Analytics.FIRST_RUN_INTRO, "action" to "shown")
+        }
     }
 
     // PRD: no progress indicator unless init takes longer than 400ms.
@@ -132,8 +139,13 @@ fun SplashScreen(
                 ),
         )
 
+        // Lifts the logo while the first-run intro sits under it, so the two never overlap
+        // (a TV screen is only ~540 dp tall).
+        val logoLift by animateDpAsState(if (showIntro) 220.dp else 0.dp, label = "logoLift")
         Column(
-            modifier = Modifier.graphicsLayer { alpha = contentAlpha.value },
+            modifier = Modifier
+                .padding(bottom = logoLift)
+                .graphicsLayer { alpha = contentAlpha.value },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -151,9 +163,9 @@ fun SplashScreen(
             VixPlayWordmark(fontSize = 44.sp, wave = false)
         }
 
-        // Delayed init indicator — only while waiting, never during the rationale.
+        // Delayed init indicator — only while waiting, never under the first-run intro.
         AnimatedVisibility(
-            visible = showProgress && !permissionGranted && !showRationale && !permanentlyDenied,
+            visible = showProgress && !permissionGranted && !showIntro,
             enter = fadeIn(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -166,48 +178,63 @@ fun SplashScreen(
             )
         }
 
-        if (showRationale || permanentlyDenied) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 32.dp, vertical = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.vixplay_needs_access_to_your_media_files_to_show),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DarkContentSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(16.dp))
-                if (permanentlyDenied) {
-                    Button(
-                        onClick = {
-                            val intent = Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null),
-                            )
-                            context.startActivity(intent)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DarkAccent,
-                            contentColor = OnAccent,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.open_settings))
-                    }
-                } else {
-                    Button(
-                        onClick = { launcher.launch(viewModel.requiredPermissions) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DarkAccent,
-                            contentColor = OnAccent,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.grant_permission))
-                    }
-                }
-            }
+        if (showIntro) {
+            FirstRunIntro(
+                onAllow = {
+                    MediaAccess.markIntroDone(context)
+                    Analytics.log(context, Analytics.FIRST_RUN_INTRO, "action" to "allow")
+                    requestVideo()
+                },
+                onNotNow = {
+                    MediaAccess.markIntroDone(context)
+                    Analytics.log(context, Analytics.FIRST_RUN_INTRO, "action" to "not_now")
+                    enter()
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+}
+
+/**
+ * Says why VixPlay wants video access before Android asks. Sits on the splash's dark brand
+ * background (the splash is dark in every theme), so it uses the splash's own colours.
+ */
+@Composable
+private fun FirstRunIntro(onAllow: () -> Unit, onNotNow: () -> Unit, modifier: Modifier = Modifier) {
+    val isTv = LocalIsTv.current
+    val allowFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) runCatching { allowFocus.requestFocus() } }
+    Column(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 32.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.first_run_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = DarkContentPrimary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.first_run_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = DarkContentSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onAllow,
+            colors = ButtonDefaults.buttonColors(containerColor = DarkAccent, contentColor = OnAccent),
+            modifier = Modifier.fillMaxWidth().focusRequester(allowFocus),
+        ) {
+            Text(stringResource(R.string.allow_access))
+        }
+        Spacer(Modifier.height(4.dp))
+        TextButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.not_now), color = DarkContentSecondary)
         }
     }
 }

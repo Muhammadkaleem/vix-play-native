@@ -93,6 +93,10 @@ import com.devbytes.vixplayer.app.data.repository.FolderEntry
 import com.devbytes.vixplayer.app.data.repository.VideoFile
 import com.devbytes.vixplayer.app.ui.library.components.FolderListSkeleton
 import com.devbytes.vixplayer.app.ui.library.components.LibraryEmptyState
+import com.devbytes.vixplayer.app.ui.common.MediaKind
+import com.devbytes.vixplayer.app.ui.common.VideoAccess
+import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
+import com.devbytes.vixplayer.app.ui.common.rememberVideoAccess
 import com.devbytes.vixplayer.app.ui.library.components.LibrarySkeleton
 import com.devbytes.vixplayer.app.ui.library.components.VideoCard
 import com.devbytes.vixplayer.app.ui.library.components.VideoListRow
@@ -174,6 +178,12 @@ fun FolderBrowserScreen(
     // is honestly a subset. Re-requesting on 34+ re-opens the "Select more / Allow all" system
     // sheet; on the result we re-check and re-scan so newly-allowed videos appear.
     var partialAccess by remember { mutableStateOf(isPartialMediaAccess(context)) }
+    // No access at all (refused, or skipped on the first launch): say so instead of "No folders".
+    val videoAccess = rememberVideoAccess()
+    val requestVideoAccess = rememberMediaAccessRequest(MediaKind.VIDEO, from = "video_tab") {
+        partialAccess = isPartialMediaAccess(context)
+        viewModel.refreshFolders()
+    }
     val mediaAccessLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -471,7 +481,16 @@ fun FolderBrowserScreen(
                         },
                     )
                 }
-                FolderList(
+                if (videoAccess == VideoAccess.NONE && s.folders.isEmpty()) {
+                    LibraryEmptyState(
+                        iconRes = R.drawable.ic_lock,
+                        title = stringResource(R.string.storage_access_needed),
+                        body = stringResource(R.string.video_tab_access_body),
+                        primaryLabel = stringResource(R.string.allow_access),
+                        onPrimary = requestVideoAccess,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else FolderList(
                     folders = s.folders,
                     onFolderClick = { folder ->
                         pendingGrid = true

@@ -1,5 +1,8 @@
 package com.devbytes.vixplayer.app.ui.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import com.devbytes.vixplayer.app.ui.common.AskForNotifications
 import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -37,6 +40,10 @@ fun PlaybackDefaultsScreen(
     viewModel: PlaybackDefaultsViewModel = hiltViewModel(),
 ) {
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsState()
+    // Background playback is controlled from its notification: ask when it's switched on while
+    // notifications are off (not every time this screen opens with it already on).
+    var switchedOn by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    AskForNotifications(enabled = switchedOn > 0, from = "background_setting", always = true, key = switchedOn)
     val autoplayNext by viewModel.autoplayNext.collectAsState()
     val askBeforePlayingNext by viewModel.askBeforePlayingNext.collectAsState()
 
@@ -131,7 +138,10 @@ fun PlaybackDefaultsScreen(
                 trailingContent = {
                     Switch(
                         checked = backgroundPlayback,
-                        onCheckedChange = { viewModel.setBackgroundPlayback(it) },
+                        onCheckedChange = {
+                            viewModel.setBackgroundPlayback(it)
+                            if (it) switchedOn++
+                        },
                     )
                 },
                 colors = ListItemDefaults.colors(
