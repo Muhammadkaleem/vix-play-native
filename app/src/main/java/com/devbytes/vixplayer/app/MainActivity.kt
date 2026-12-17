@@ -28,6 +28,9 @@ import com.devbytes.vixplayer.app.notifications.PulseScheduler
 import com.devbytes.vixplayer.app.player.PipController
 import com.devbytes.vixplayer.app.player.PlaybackService
 import com.devbytes.vixplayer.app.update.AppUpdater
+import com.devbytes.vixplayer.app.shortcuts.AppShortcuts
+import com.devbytes.vixplayer.app.shortcuts.ShortcutRequest
+import com.devbytes.vixplayer.app.widget.ContinueWatchingPublisher
 import com.devbytes.vixplayer.app.ui.VixPlayNavGraph
 import com.devbytes.vixplayer.app.ui.splash.SplashViewModel
 import com.devbytes.vixplayer.app.ui.theme.ThemeViewModel
@@ -46,6 +49,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var pulseScheduler: PulseScheduler
     @Inject lateinit var pulseEvaluator: PulseEvaluator
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var continueWatching: ContinueWatchingPublisher
 
     /** PlayerScreen registers its PiP contract here; the OS hooks below call it. */
     val pipController = PipController()
@@ -70,6 +74,9 @@ class MainActivity : ComponentActivity() {
     /** A Daily Briefing notification tap asks to open today's brief with the library beneath. */
     val pendingOpenBriefing = mutableStateOf(false)
 
+    /** An app shortcut or the Continue watching widget: where to go once the splash is done. */
+    val pendingShortcut = mutableStateOf<ShortcutRequest?>(null)
+
     // ── In-app updates (Google Play) ──────────────────────────────────────────
     /** Launcher for the Play update consent/progress UI (registered on the Activity). */
     private val updateLauncher = registerForActivityResult(
@@ -92,6 +99,7 @@ class MainActivity : ComponentActivity() {
         pendingPulsePlayUri.value = intent?.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)
         pendingOpenNowPlaying.value = intent?.action == PlaybackService.ACTION_OPEN_NOW_PLAYING
         pendingOpenBriefing.value = intent?.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false) == true
+        pendingShortcut.value = AppShortcuts.fromIntent(intent)
         // Crash breadcrumb: external-open sessions exercise a different (intent-granted URI)
         // code path than in-app browsing.
         if (pendingExternalMedia.value.isNotEmpty()) {
@@ -127,6 +135,8 @@ class MainActivity : ComponentActivity() {
                         onNowPlayingConsumed = { pendingOpenNowPlaying.value = false },
                         openBriefing = pendingOpenBriefing.value,
                         onBriefingConsumed = { pendingOpenBriefing.value = false },
+                        shortcut = pendingShortcut.value,
+                        onShortcutConsumed = { pendingShortcut.value = null },
                         updateReady = updateReady.value,
                         onInstallUpdate = { appUpdater.completeUpdate() },
                     )
@@ -143,6 +153,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         adsController.onAppBackground()
+        // Leaving the app: bring the widget and the "Resume" shortcut up to date with what was watched.
+        continueWatching.refresh()
         super.onStop()
     }
 
@@ -166,6 +178,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)?.let { pendingPulsePlayUri.value = it }
         if (intent.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false)) pendingOpenBriefing.value = true
         if (intent.action == PlaybackService.ACTION_OPEN_NOW_PLAYING) pendingOpenNowPlaying.value = true
+        AppShortcuts.fromIntent(intent)?.let { pendingShortcut.value = it }
     }
 
     /** Pulls playable URIs out of a VIEW / SEND / SEND_MULTIPLE intent (empty otherwise). */

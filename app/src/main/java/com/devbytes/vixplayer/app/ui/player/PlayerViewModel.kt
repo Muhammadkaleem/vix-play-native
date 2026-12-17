@@ -52,6 +52,8 @@ class PlayerViewModel @Inject constructor(
     private val introDetection: IntroDetection,
     /** The app-wide sleep timer, shared with the music player. */
     val sleepTimer: com.devbytes.vixplayer.app.player.SleepTimer,
+    /** Keeps the home-screen widget and the "Resume" shortcut on the video just watched. */
+    private val continueWatching: com.devbytes.vixplayer.app.widget.ContinueWatchingPublisher,
 ) : ViewModel() {
 
     private var currentMediaStoreId: Long? = null
@@ -384,6 +386,7 @@ class PlayerViewModel @Inject constructor(
         val id = currentMediaStoreId ?: return
         playbackRepository.savePositionFast(id, positionMs)
         playbackRepository.persistPosition(id, positionMs)
+        continueWatching.refresh()
     }
 
     fun persistPosition(positionMs: Long) {
@@ -391,6 +394,7 @@ class PlayerViewModel @Inject constructor(
         val id = currentMediaStoreId ?: return
         viewModelScope.launch {
             playbackRepository.persistPosition(id, positionMs)
+            continueWatching.refresh()
         }
     }
 

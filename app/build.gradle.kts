@@ -167,6 +167,8 @@ dependencies {
     implementation(libs.ass.media)
     implementation(libs.ass.kt)
     implementation(libs.androidx.media3.effect)
+    // Home-screen widget (Continue watching), drawn with Glance.
+    implementation(libs.androidx.glance.appwidget)
     // Chromecast (Default Media Receiver) + the on-phone HTTP server that feeds it local files.
     implementation(libs.androidx.media3.cast)
     implementation(libs.androidx.mediarouter)
