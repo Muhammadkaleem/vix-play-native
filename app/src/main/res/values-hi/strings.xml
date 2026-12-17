@@ -81,8 +81,6 @@
     <string name="play">चलाएँ</string>
     <string name="recent">हाल के</string>
     <string name="cast">कास्ट</string>
-    <string name="casting_coming_soon">कास्टिंग जल्द आ रही है</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">अपने नेटवर्क पर Chromecast और दूसरे कास्ट डिवाइस पर वीडियो भेजें। आगे के अपडेट में आ रहा है।</string>
     <string name="add">जोड़ें</string>
     <string name="can_t_open_share">शेयर नहीं खुल सका</string>
     <string name="no_servers_yet">अभी कोई सर्वर नहीं</string>
@@ -204,7 +202,6 @@
     <string name="vix_pro_rewards">Vix Pro रिवॉर्ड</string>
     <string name="time_remaining">बचा हुआ समय</string>
     <string name="can_t_play_this_video">यह वीडियो नहीं चल सकता</string>
-    <string name="cast_step_6">कास्ट — चरण 6</string>
     <string name="autoplay">ऑटोप्ले</string>
     <string name="don_t_ask_again">फिर न पूछें</string>
     <string name="title_of_the_film_or_show">फ़िल्म या शो का नाम</string>
@@ -870,4 +867,31 @@
         <item quantity="one">%1$s डाउनलोड</item>
         <item quantity="other">%1$s डाउनलोड</item>
     </plurals>
+
+    <!-- Chromecast -->
+    <string name="cast_to_device">डिवाइस पर कास्ट करें</string>
+    <string name="cast_hub_description">Chromecast या Google TV पर वीडियो चलाएँ</string>
+    <string name="cast_screen_intro">अपने Wi-Fi पर Chromecast या Google TV से कनेक्ट करें। फिर कोई वीडियो खोलें, वह TV पर चलेगा।</string>
+    <string name="cast_open_a_video">कोई वीडियो खोलें, वह TV पर चलेगा।</string>
+    <string name="cast_to">इस पर कास्ट करें</string>
+    <string name="cast_searching">डिवाइस खोजे जा रहे हैं…</string>
+    <string name="cast_no_devices_title">कोई डिवाइस नहीं मिला</string>
+    <string name="cast_no_devices_body">पक्का करें कि आपका फ़ोन और Chromecast या Google TV एक ही Wi-Fi पर हों।</string>
+    <string name="cast_unavailable_title">कास्टिंग उपलब्ध नहीं है</string>
+    <string name="cast_unavailable_body">कास्टिंग के लिए Google Play services चाहिए, जो इस डिवाइस पर नहीं हैं।</string>
+    <string name="cast_connected">कनेक्टेड</string>
+    <string name="cast_connected_to">%1$s से कनेक्टेड</string>
+    <string name="cast_casting_to">%1$s पर कास्ट हो रहा है</string>
+    <string name="cast_stop">कास्टिंग बंद करें</string>
+    <string name="cast_your_tv">आपका TV</string>
+    <string name="cast_loading_on_tv">TV पर लोड हो रहा है…</string>
+    <string name="cast_finished_on_tv">TV पर खत्म हुआ</string>
+    <string name="cast_subtitles_not_sent">सबटाइटल अभी TV पर नहीं भेजे जाते</string>
+    <string name="cast_could_not_play">यह वीडियो %1$s पर नहीं चल सका</string>
+    <string name="cast_could_not_connect">डिवाइस से कनेक्ट नहीं हो सका</string>
+    <string name="cast_needs_wifi">इस फ़ोन से वीडियो कास्ट करने के लिए Wi-Fi से कनेक्ट करें</string>
+    <string name="cast_private_refused">प्राइवेट फ़ोल्डर के वीडियो कास्ट नहीं किए जा सकते</string>
+    <string name="cast_link_not_supported">इस तरह का लिंक कास्ट नहीं किया जा सकता</string>
+    <string name="cast_container_files">%1$s फ़ाइलें</string>
+    <string name="cast_mkv_may_not_play">कुछ Chromecast MKV फ़ाइलें नहीं खोल पाते</string>
 </resources>

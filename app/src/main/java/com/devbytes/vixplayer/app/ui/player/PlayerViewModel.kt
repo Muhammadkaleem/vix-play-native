@@ -52,6 +52,8 @@ class PlayerViewModel @Inject constructor(
     private val introDetection: IntroDetection,
     /** The app-wide sleep timer, shared with the music player. */
     val sleepTimer: com.devbytes.vixplayer.app.player.SleepTimer,
+    /** Chromecast (app-wide): the player sends its file to a TV while a session is connected. */
+    val cast: com.devbytes.vixplayer.app.cast.CastController,
 ) : ViewModel() {
 
     private var currentMediaStoreId: Long? = null

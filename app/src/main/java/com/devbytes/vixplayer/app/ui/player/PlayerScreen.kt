@@ -2,6 +2,10 @@ package com.devbytes.vixplayer.app.ui.player
 
 import com.devbytes.vixplayer.app.data.repository.isPrivateUri
 import com.devbytes.vixplayer.app.ui.common.SecureWindow
+import com.devbytes.vixplayer.app.cast.CastController
+import com.devbytes.vixplayer.app.ui.cast.CastPlayerPanel
+import com.devbytes.vixplayer.app.ui.cast.CastSheet
+import com.devbytes.vixplayer.app.ui.cast.isCastingHere
 import com.devbytes.vixplayer.app.ui.common.AppText
 import android.content.ComponentName
 import androidx.compose.ui.res.stringResource
@@ -285,6 +289,10 @@ fun PlayerScreen(
     // A private file keeps the window out of screenshots and the recent-apps preview.
     SecureWindow(enabled = isPrivateUri(context, ui.currentUri))
     val playerOwner = remember { PlayerOwner(activity?.taskId ?: -1) }
+    // Chromecast: while this file plays on a TV, the cast panel covers the player.
+    val cast = viewModel.cast
+    val castState by cast.state.collectAsState()
+    val casting = isCastingHere(cast, ui.currentUri)
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsState()
     val subtitleStyle by viewModel.subtitleStyle.collectAsState()
     val isFavorite by viewModel.isFavorite.collectAsState()
@@ -1817,7 +1825,7 @@ fun PlayerScreen(
             // Hidden once the video ends (Up Next owns the surface) and whenever any exclusive
             // overlay is active (panel/sheet/speed pill/gesture slider/scrub) — only the
             // actively-used control shows.
-            visible = hudShown,
+            visible = hudShown && !casting,
             title = title,
             skin = skin,
             onBack = onBack,
@@ -1828,6 +1836,9 @@ fun PlayerScreen(
             // picker lists the track(s) with language/label; switching needs 2+ tracks.
             showAudioTrack = audioTracks.isNotEmpty(),
             showPip = supportsPip,
+            showCast = castState is CastController.State.Ready ||
+                castState is CastController.State.Connecting || castState is CastController.State.Connected,
+            onCastClick = { ui.currentSheet = PlayerSheet.Cast },
             onCycleAspect = {
                 ui.aspectMode = ui.aspectMode.next()
                 ui.aspectHudKey++
@@ -2002,6 +2013,19 @@ fun PlayerScreen(
             onChapters = { ui.currentSheet = PlayerSheet.Chapters },
             modifier = Modifier.fillMaxSize(),
         )
+
+        // Last, so it covers every other overlay while the TV plays this file.
+        CastPlayerPanel(
+            controller = cast,
+            localPlayer = player,
+            uri = ui.currentUri,
+            title = title,
+            isPrivate = isPrivateUri(context, ui.currentUri),
+            ownsPlayer = { ownsPlayer() },
+            onBack = onBack,
+            onOpenDevices = { ui.currentSheet = PlayerSheet.Cast },
+            onCastStarted = { if (ui.currentSheet == PlayerSheet.Cast) ui.currentSheet = null },
+        )
     }
 
     ui.currentSheet?.let { sheet ->
@@ -2080,7 +2104,7 @@ fun PlayerScreen(
                     activeMode = sleep.mode,
                     onSelect = { setSleepTimer(it) },
                 )
-                is PlayerSheet.Cast      -> Text(stringResource(R.string.cast_step_6))
+                is PlayerSheet.Cast      -> CastSheet(cast)
                 is PlayerSheet.FileInfo  -> FileInfoSheet(info = ui.fileInfo)
                 is PlayerSheet.Chapters  -> {
                     val list = chapters.within(player.duration.coerceAtLeast(0L))

@@ -83,8 +83,6 @@
     <string name="play">Play</string>
     <string name="recent">Recent</string>
     <string name="cast">Cast</string>
-    <string name="casting_coming_soon">Casting coming soon</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">Send video to Chromecast and other cast targets on your network. Arriving in a future update.</string>
     <string name="add">Add</string>
     <string name="can_t_open_share">Can\'t open share</string>
     <string name="no_servers_yet">No servers yet</string>
@@ -210,7 +208,6 @@
     <string name="vix_pro_rewards">Vix Pro Rewards</string>
     <string name="time_remaining">Time remaining</string>
     <string name="can_t_play_this_video">Can\'t play this video</string>
-    <string name="cast_step_6">Cast — Step 6</string>
     <string name="autoplay">Autoplay</string>
     <string name="don_t_ask_again">Don\'t ask again</string>
     <string name="title_of_the_film_or_show">Title of the film or show</string>
@@ -896,4 +893,31 @@
         <item quantity="one">%1$s download</item>
         <item quantity="other">%1$s downloads</item>
     </plurals>
+
+    <!-- Chromecast -->
+    <string name="cast_to_device">Cast to device</string>
+    <string name="cast_hub_description">Play videos on a Chromecast or Google TV</string>
+    <string name="cast_screen_intro">Connect to a Chromecast or Google TV on your Wi-Fi. Then open a video and it plays on the TV.</string>
+    <string name="cast_open_a_video">Open a video and it plays on the TV.</string>
+    <string name="cast_to">Cast to</string>
+    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_no_devices_title">No devices found</string>
+    <string name="cast_no_devices_body">Make sure your phone and the Chromecast or Google TV are on the same Wi-Fi.</string>
+    <string name="cast_unavailable_title">Casting isn\'t available</string>
+    <string name="cast_unavailable_body">Casting needs Google Play services, which this device doesn\'t have.</string>
+    <string name="cast_connected">Connected</string>
+    <string name="cast_connected_to">Connected to %1$s</string>
+    <string name="cast_casting_to">Casting to %1$s</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_your_tv">your TV</string>
+    <string name="cast_loading_on_tv">Loading on the TV…</string>
+    <string name="cast_finished_on_tv">Finished on the TV</string>
+    <string name="cast_subtitles_not_sent">Subtitles aren\'t sent to the TV yet</string>
+    <string name="cast_could_not_play">Couldn\'t play this video on %1$s</string>
+    <string name="cast_could_not_connect">Couldn\'t connect to the device</string>
+    <string name="cast_needs_wifi">Connect to Wi-Fi to cast videos from this phone</string>
+    <string name="cast_private_refused">Private folder videos can\'t be cast</string>
+    <string name="cast_link_not_supported">This kind of link can\'t be cast</string>
+    <string name="cast_container_files">%1$s files</string>
+    <string name="cast_mkv_may_not_play">Some Chromecasts can\'t open MKV files</string>
 </resources>
