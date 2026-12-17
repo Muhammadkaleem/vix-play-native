@@ -91,8 +91,6 @@
     <string name="play">Reproduzir</string>
     <string name="recent">Recentes</string>
     <string name="cast">Transmitir</string>
-    <string name="casting_coming_soon">Transmissão em breve</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">Envie vídeos para o Chromecast e outros dispositivos da sua rede. Chega em uma próxima atualização.</string>
     <string name="add">Adicionar</string>
     <string name="can_t_open_share">Não foi possível abrir o compartilhamento</string>
     <string name="no_servers_yet">Nenhum servidor ainda</string>
@@ -214,7 +212,6 @@
     <string name="vix_pro_rewards">Recompensas Vix Pro</string>
     <string name="time_remaining">Tempo restante</string>
     <string name="can_t_play_this_video">Não é possível reproduzir este vídeo</string>
-    <string name="cast_step_6">Transmitir — Etapa 6</string>
     <string name="autoplay">Reprodução automática</string>
     <string name="don_t_ask_again">Não perguntar de novo</string>
     <string name="title_of_the_film_or_show">Título do filme ou série</string>
@@ -893,4 +890,30 @@
     <string name="widget_continue_description">Continue o vídeo que você estava assistindo</string>
     <string name="widget_nothing_title">Nada para continuar</string>
     <string name="widget_nothing_body">Os vídeos que você começar aparecem aqui.</string>
+    <!-- Chromecast -->
+    <string name="cast_to_device">Transmitir para um dispositivo</string>
+    <string name="cast_hub_description">Assista a vídeos em um Chromecast ou Google TV</string>
+    <string name="cast_screen_intro">Conecte-se a um Chromecast ou Google TV no seu Wi-Fi. Depois abra um vídeo e ele será reproduzido na TV.</string>
+    <string name="cast_open_a_video">Abra um vídeo e ele será reproduzido na TV.</string>
+    <string name="cast_to">Transmitir para</string>
+    <string name="cast_searching">Procurando dispositivos…</string>
+    <string name="cast_no_devices_title">Nenhum dispositivo encontrado</string>
+    <string name="cast_no_devices_body">Verifique se o celular e o Chromecast ou Google TV estão no mesmo Wi-Fi.</string>
+    <string name="cast_unavailable_title">Não é possível transmitir</string>
+    <string name="cast_unavailable_body">Para transmitir é preciso ter o Google Play Services, que este dispositivo não tem.</string>
+    <string name="cast_connected">Conectado</string>
+    <string name="cast_connected_to">Conectado a %1$s</string>
+    <string name="cast_casting_to">Transmitindo para %1$s</string>
+    <string name="cast_stop">Parar transmissão</string>
+    <string name="cast_your_tv">sua TV</string>
+    <string name="cast_loading_on_tv">Carregando na TV…</string>
+    <string name="cast_finished_on_tv">Terminou na TV</string>
+    <string name="cast_subtitles_not_sent">As legendas ainda não são enviadas para a TV</string>
+    <string name="cast_could_not_play">Não foi possível reproduzir este vídeo em %1$s</string>
+    <string name="cast_could_not_connect">Não foi possível conectar ao dispositivo</string>
+    <string name="cast_needs_wifi">Conecte-se a um Wi-Fi para transmitir vídeos deste celular</string>
+    <string name="cast_private_refused">Vídeos da pasta privada não podem ser transmitidos</string>
+    <string name="cast_link_not_supported">Este tipo de link não pode ser transmitido</string>
+    <string name="cast_container_files">arquivos %1$s</string>
+    <string name="cast_mkv_may_not_play">Alguns Chromecasts não abrem arquivos MKV</string>
 </resources>

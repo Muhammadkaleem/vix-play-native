@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private val themeViewModel: ThemeViewModel by viewModels()
 
     @Inject lateinit var adsController: AdsController
+    @Inject lateinit var castController: com.devbytes.vixplayer.app.cast.CastController
     @Inject lateinit var pulseScheduler: PulseScheduler
     @Inject lateinit var pulseEvaluator: PulseEvaluator
     @Inject lateinit var settingsRepository: SettingsRepository
@@ -94,6 +95,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !splashViewModel.checkDone.value }
         super.onCreate(savedInstanceState)
+        // Chromecast: loads the Cast SDK off the main thread (nothing on TVs or without Play services).
+        castController.init()
         enableEdgeToEdge()
         pendingExternalMedia.value = extractMedia(intent)
         pendingPulsePlayUri.value = intent?.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)

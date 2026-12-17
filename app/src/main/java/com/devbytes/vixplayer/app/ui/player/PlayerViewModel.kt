@@ -54,6 +54,8 @@ class PlayerViewModel @Inject constructor(
     val sleepTimer: com.devbytes.vixplayer.app.player.SleepTimer,
     /** Keeps the home-screen widget and the "Resume" shortcut on the video just watched. */
     private val continueWatching: com.devbytes.vixplayer.app.widget.ContinueWatchingPublisher,
+    /** Chromecast (app-wide): the player sends its file to a TV while a session is connected. */
+    val cast: com.devbytes.vixplayer.app.cast.CastController,
 ) : ViewModel() {
 
     private var currentMediaStoreId: Long? = null
