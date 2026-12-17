@@ -49,7 +49,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.devbytes.vixplayer.app.ads.AdBanner
 import com.devbytes.vixplayer.app.ads.AdsViewModel
+import com.devbytes.vixplayer.app.analytics.Analytics
 import com.devbytes.vixplayer.app.analytics.PlaybackAnalytics
+import com.devbytes.vixplayer.app.shortcuts.ShortcutRequest
+import com.devbytes.vixplayer.app.shortcuts.ShortcutTarget
 import com.devbytes.vixplayer.app.player.PlaybackKind
 import com.devbytes.vixplayer.app.navigation.ABOUT_PRO_ROUTE
 import com.devbytes.vixplayer.app.navigation.PRO_REWARDS_ROUTE
@@ -259,6 +262,9 @@ fun VixPlayNavGraph(
     onNowPlayingConsumed: () -> Unit = {},
     openBriefing: Boolean = false,
     onBriefingConsumed: () -> Unit = {},
+    /** An app shortcut or widget tap, routed once the splash has finished. */
+    shortcut: ShortcutRequest? = null,
+    onShortcutConsumed: () -> Unit = {},
     /** True once a Flexible Play update has downloaded — shows the restart Snackbar. */
     updateReady: Boolean = false,
     onInstallUpdate: () -> Unit = {},
@@ -380,6 +386,33 @@ fun VixPlayNavGraph(
             }
             navController.navigate(BRIEFING_ROUTE)
             onBriefingConsumed()
+        }
+    }
+
+    // App shortcut or Continue watching widget. Unlike the notification taps this waits for the
+    // splash to finish (permission check included) and lands on Home, then goes to the target:
+    // Search and History in the Video tab, Play a link in the Network tab, or the player.
+    LaunchedEffect(shortcut, currentRoute) {
+        val request = shortcut ?: return@LaunchedEffect
+        if (currentRoute == null || currentRoute == SPLASH_ROUTE) return@LaunchedEffect
+        onShortcutConsumed()
+        Analytics.log(context, "app_shortcut", "target" to request.target.name.lowercase(), "source" to request.source)
+        when (request.target) {
+            ShortcutTarget.SEARCH -> {
+                switchTab(navController, TAB_VIDEO_ROUTE)
+                navController.navigate(searchRoute()) { launchSingleTop = true }
+            }
+            ShortcutTarget.HISTORY -> {
+                switchTab(navController, TAB_VIDEO_ROUTE)
+                navController.navigate(HISTORY_ROUTE) { launchSingleTop = true }
+            }
+            ShortcutTarget.STREAM -> {
+                switchTab(navController, TAB_NETWORK_ROUTE)
+                navController.navigate(NETWORK_STREAM_ROUTE) { launchSingleTop = true }
+            }
+            // Its own scope (openPlayer): consuming the request above restarts this effect, which
+            // would cancel the player's orientation probe halfway.
+            ShortcutTarget.RESUME -> request.uri?.let { openPlayer(it) }
         }
     }
 

@@ -896,4 +896,17 @@
         <item quantity="one">%1$s download</item>
         <item quantity="other">%1$s downloads</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search videos</string>
+    <string name="shortcut_stream_short">Play a link</string>
+    <string name="shortcut_stream_long">Play a stream from a link</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Recently played</string>
+    <string name="shortcut_resume_short">Resume</string>
+    <string name="shortcut_resume_long">Resume %1$s</string>
+    <string name="widget_continue_description">Pick up the video you were watching</string>
+    <string name="widget_nothing_title">Nothing to continue</string>
+    <string name="widget_nothing_body">Videos you start will show up here.</string>
 </resources>

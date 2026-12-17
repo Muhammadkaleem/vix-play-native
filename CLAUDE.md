@@ -145,6 +145,7 @@ In the build (`gradle/libs.versions.toml` — add every new dependency there fir
 | Prefs | DataStore (settings / config) · MMKV **1.3.x LTS** (hot paths: resume positions) — not 2.x, which ships no 32-bit library |
 | Images | Coil + `VideoFrameDecoder` |
 | Background | WorkManager |
+| Widget | Glance 1.2 (`glance-appwidget`) — the Continue watching home-screen widget |
 | Firebase | Crashlytics (+NDK), Analytics, Messaging, Remote Config, In-App Messaging, Performance. BOM **34.19**: 35.x ships Kotlin 2.4 metadata, which the Kotlin 2.2 compiler can't read |
 | Ads | AdMob + UMP consent |
 | Play | In-App Review, In-App Updates |
@@ -178,6 +179,14 @@ Source assets in `config-vix-play/player-design-assets/` (icons as SVG → Vecto
 ## Design implementation progress
 
 Running log of screen design-implementation decisions (grill-me sessions). Newest first.
+
+### 2026-12-17 — App shortcuts and a "Continue watching" home-screen widget — DONE, **on branch `feature/shortcuts-widget`. Checked on the Pixel 8a emulator (API 35, Play debug): all four shortcuts open where they should from a cold launch (Back from History → Video tab → Home); the widget added from the launcher's picker, in Light and Dark, card layout; a tap resumed the video; when it finished, leaving the app turned the widget to "Nothing to continue" and removed the Resume shortcut. The one-row layout was seen only in a throwaway build (adb couldn't drive the launcher's resize handles). 239 unit tests per flavour; both debug builds. Not checked: a real phone, other launchers, Android 7–11 (picture corners stay square below Android 12), the translations on screen.**
+- **User request:** "Home-screen widget or shortcuts", from the growth recommendations, built alongside Chromecast.
+- **Shortcuts (long-press the icon):** static Search, Play a link, History (`res/xml/shortcuts.xml`, one action each, `ShortcutTarget`), plus a dynamic "Resume <title>" (`AppShortcuts.publishResume`). Icons: the app's glyphs on the brand gradient (`ic_shortcut_*`).
+- **Widget (`widget/ContinueWatchingWidget.kt`, Glance 1.2.0):** the video Home would continue (`ContinueWatchingSource`: most recent library video 2–97 % watched, titled like Home), its frame at the saved position, time left (`remainingLabel`, now `internal` in DashboardScreen) and a progress bar; a tap resumes it. Two layouts by height (`SizeMode.Responsive`): a row, and from 150 dp a card with a large picture. Empty state "Nothing to continue". Follows the system light/dark (a widget can't see the app's theme), colours from `Color.kt` tokens and day/night colour resources; system font (widgets can't load Rubik). Picker preview: `drawable-nodpi/widget_preview.png` (a screenshot). Only MediaStore videos have Room positions, so streams, shares and private-folder files never appear.
+- **Updates:** `ContinueWatchingPublisher.refresh()` (widget + Resume shortcut, one at a time on its own scope) runs when a player saves its place (`PlayerViewModel`), when history is cleared, and on `MainActivity.onStop`. `updatePeriodMillis` 0: nothing polls.
+- **Routing:** `MainActivity.pendingShortcut` → `VixPlayNavGraph`'s `shortcut` effect, which waits for the splash (permission check included), then: Search/History in the Video tab, Play a link in the Network tab, Resume → `openPlayer` with Home beneath. `openPlayer`, not `showPlayer`: consuming the request restarts the effect and cancelled the orientation probe, so Resume first landed on Home. The widget uses the same Resume intent (`source=widget`).
+- **Analytics:** `app_shortcut` (`target`, `source` shortcut/widget), `widget_added`.
 
 ### 2026-12-15 — Library updates (compileSdk 37); share passwords without security-crypto — DONE, **PR #3 (`chore/dependency-updates`), not in a release yet. Checked on the Pixel 10 Pro emulator (API 36.1): 239 unit tests per flavour; device tests: migrations 1→8, `CredentialStoreTest` (5), private folder, restore remap, player gestures (12); Home, Settings, Video tab, player, options panel and subtitle sheet in Light; the R8 release APK (debug-signed) launches in 1.3 s, plays and opens the subtitle sheet as 3.5.0 does. Both release bundles pass `checkDex`. Not checked: Dark theme on screen, a real phone.**
 - **User request:** "do the dependency updates" (from the 2026-12 review: libraries 1–2 years old, one deprecated).

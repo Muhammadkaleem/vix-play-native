@@ -1342,8 +1342,8 @@ private fun formatClock(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
 
-/** "12m left" / "1h 5m left" from the current position to the end. */
-private fun remainingLabel(positionMs: Long, durationMs: Long): String {
+/** "12m left" / "1h 5m left" from the current position to the end. Also used by the widget. */
+internal fun remainingLabel(positionMs: Long, durationMs: Long): String {
     val rem = ((durationMs - positionMs).coerceAtLeast(0)) / 1000
     val h = rem / 3600; val m = (rem % 3600) / 60
     return when {

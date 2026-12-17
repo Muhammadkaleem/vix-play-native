@@ -845,4 +845,17 @@
     <plurals name="n_downloads">
         <item quantity="other">%1$s unduhan</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Cari</string>
+    <string name="shortcut_search_long">Cari video</string>
+    <string name="shortcut_stream_short">Putar link</string>
+    <string name="shortcut_stream_long">Putar stream dari link</string>
+    <string name="shortcut_history_short">Riwayat</string>
+    <string name="shortcut_history_long">Baru diputar</string>
+    <string name="shortcut_resume_short">Lanjutkan</string>
+    <string name="shortcut_resume_long">Lanjutkan %1$s</string>
+    <string name="widget_continue_description">Lanjutkan video yang sedang kamu tonton</string>
+    <string name="widget_nothing_title">Tidak ada yang dilanjutkan</string>
+    <string name="widget_nothing_body">Video yang kamu mulai akan muncul di sini.</string>
 </resources>

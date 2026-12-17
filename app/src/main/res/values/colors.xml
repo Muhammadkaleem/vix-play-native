@@ -28,6 +28,12 @@
     <color name="light_content_primary">#FF14151A</color>
     <color name="light_content_secondary">#FF5B5E6B</color>
     <color name="light_accent">#FF7A4BFF</color>
+    <color name="light_sheet">#FFEDEDF2</color>
+
+    <!-- Home-screen widget (day; values-night has the dark ones) -->
+    <color name="widget_surface">@color/light_surface</color>
+    <color name="widget_track">@color/light_sheet</color>
+    <color name="widget_accent">@color/light_accent</color>
 
     <!-- State -->
     <color name="state_success">#FF3FBE72</color>

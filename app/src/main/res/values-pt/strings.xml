@@ -870,4 +870,17 @@
         <item quantity="one">%1$s download</item>
         <item quantity="other">%1$s downloads</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Buscar</string>
+    <string name="shortcut_search_long">Buscar vídeos</string>
+    <string name="shortcut_stream_short">Abrir link</string>
+    <string name="shortcut_stream_long">Reproduzir a partir de um link</string>
+    <string name="shortcut_history_short">Histórico</string>
+    <string name="shortcut_history_long">Reproduzidos recentemente</string>
+    <string name="shortcut_resume_short">Retomar</string>
+    <string name="shortcut_resume_long">Retomar %1$s</string>
+    <string name="widget_continue_description">Continue o vídeo que você estava assistindo</string>
+    <string name="widget_nothing_title">Nada para continuar</string>
+    <string name="widget_nothing_body">Os vídeos que você começar aparecem aqui.</string>
 </resources>

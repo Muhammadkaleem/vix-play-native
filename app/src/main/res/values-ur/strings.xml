@@ -870,4 +870,17 @@
         <item quantity="one">%1$s ڈاؤن لوڈ</item>
         <item quantity="other">%1$s ڈاؤن لوڈ</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">تلاش</string>
+    <string name="shortcut_search_long">ویڈیوز تلاش کریں</string>
+    <string name="shortcut_stream_short">لنک چلائیں</string>
+    <string name="shortcut_stream_long">لنک سے اسٹریم چلائیں</string>
+    <string name="shortcut_history_short">ہسٹری</string>
+    <string name="shortcut_history_long">حال ہی میں چلائی گئی</string>
+    <string name="shortcut_resume_short">جاری رکھیں</string>
+    <string name="shortcut_resume_long">%1$s جاری رکھیں</string>
+    <string name="widget_continue_description">جو ویڈیو دیکھ رہے تھے، وہیں سے دیکھیں</string>
+    <string name="widget_nothing_title">جاری رکھنے کو کچھ نہیں</string>
+    <string name="widget_nothing_body">آپ جو ویڈیوز شروع کریں گے وہ یہاں نظر آئیں گی۔</string>
 </resources>
