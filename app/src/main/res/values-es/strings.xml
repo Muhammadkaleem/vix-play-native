@@ -72,17 +72,25 @@
     <string name="more">Más</string>
     <string name="unhide">Mostrar</string>
     <string name="delete">Eliminar</string>
-    <string name="vixplay_needs_access_to_your_media_files_to_show">VixPlay necesita acceso a tus archivos multimedia para mostrar tus videos.</string>
-    <string name="open_settings">Abrir Ajustes</string>
-    <string name="grant_permission">Conceder permiso</string>
+    <string name="first_run_title">Encuentra tus videos</string>
+    <string name="first_run_body">VixPlay reproduce los videos que ya tienes en el teléfono: clips de la cámara, videos de WhatsApp, descargas y más. Permite el acceso para verlos aquí.</string>
+    <string name="allow_access">Permitir acceso</string>
+    <string name="home_access_title">Ve tus videos aquí</string>
+    <string name="home_access_body">Permite que VixPlay encuentre los videos de este teléfono. Se quedan en tu teléfono.</string>
+    <string name="home_limited_title">Elige qué videos mostrar</string>
+    <string name="home_limited_body">Solo compartiste algunos videos con VixPlay y ninguno está aquí todavía. Elige más o permite todos.</string>
+    <string name="choose_videos">Elegir videos</string>
+    <string name="home_no_videos_title">Aún no hay videos en este teléfono</string>
+    <string name="home_no_videos_body">Abre un video desde WhatsApp, Archivos o tu navegador con VixPlay, o reproduce un enlace.</string>
+    <string name="video_tab_access_body">Permite el acceso para ver las carpetas de este teléfono que tienen videos.</string>
+    <string name="audio_access_title">Permite el acceso a tu música</string>
+    <string name="audio_access_body">VixPlay necesita permiso para mostrar las canciones de este teléfono.</string>
     <string name="stream_by_url">Reproducir desde URL</string>
     <string name="video_url">URL del video</string>
     <string name="paste">Pegar</string>
     <string name="play">Reproducir</string>
     <string name="recent">Recientes</string>
     <string name="cast">Transmitir</string>
-    <string name="casting_coming_soon">La transmisión llegará pronto</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">Envía video a Chromecast y otros dispositivos de tu red. Llegará en una próxima actualización.</string>
     <string name="add">Añadir</string>
     <string name="can_t_open_share">No se puede abrir el recurso compartido</string>
     <string name="no_servers_yet">Aún no hay servidores</string>
@@ -204,7 +212,6 @@
     <string name="vix_pro_rewards">Recompensas Vix Pro</string>
     <string name="time_remaining">Tiempo restante</string>
     <string name="can_t_play_this_video">No se puede reproducir este video</string>
-    <string name="cast_step_6">Transmitir — Paso 6</string>
     <string name="autoplay">Reproducción automática</string>
     <string name="don_t_ask_again">No volver a preguntar</string>
     <string name="title_of_the_film_or_show">Título de la película o serie</string>
@@ -870,4 +877,43 @@
         <item quantity="one">%1$s descarga</item>
         <item quantity="other">%1$s descargas</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Buscar</string>
+    <string name="shortcut_search_long">Buscar videos</string>
+    <string name="shortcut_stream_short">Abrir enlace</string>
+    <string name="shortcut_stream_long">Reproducir desde un enlace</string>
+    <string name="shortcut_history_short">Historial</string>
+    <string name="shortcut_history_long">Reproducidos recientemente</string>
+    <string name="shortcut_resume_short">Reanudar</string>
+    <string name="shortcut_resume_long">Reanudar %1$s</string>
+    <string name="widget_continue_description">Sigue el video que estabas viendo</string>
+    <string name="widget_nothing_title">Nada para continuar</string>
+    <string name="widget_nothing_body">Los videos que empieces aparecerán aquí.</string>
+    <!-- Chromecast -->
+    <string name="cast_to_device">Enviar a un dispositivo</string>
+    <string name="cast_hub_description">Reproduce videos en un Chromecast o Google TV</string>
+    <string name="cast_screen_intro">Conéctate a un Chromecast o Google TV de tu Wi-Fi. Luego abre un video y se reproducirá en la TV.</string>
+    <string name="cast_open_a_video">Abre un video y se reproducirá en la TV.</string>
+    <string name="cast_to">Enviar a</string>
+    <string name="cast_searching">Buscando dispositivos…</string>
+    <string name="cast_no_devices_title">No se encontraron dispositivos</string>
+    <string name="cast_no_devices_body">Asegúrate de que el teléfono y el Chromecast o Google TV estén en la misma red Wi-Fi.</string>
+    <string name="cast_unavailable_title">No se puede transmitir</string>
+    <string name="cast_unavailable_body">Para transmitir se necesitan los servicios de Google Play, que este dispositivo no tiene.</string>
+    <string name="cast_connected">Conectado</string>
+    <string name="cast_connected_to">Conectado a %1$s</string>
+    <string name="cast_casting_to">Transmitiendo a %1$s</string>
+    <string name="cast_stop">Dejar de transmitir</string>
+    <string name="cast_your_tv">tu TV</string>
+    <string name="cast_loading_on_tv">Cargando en la TV…</string>
+    <string name="cast_finished_on_tv">Terminó en la TV</string>
+    <string name="cast_subtitles_not_sent">Los subtítulos aún no se envían a la TV</string>
+    <string name="cast_could_not_play">No se pudo reproducir este video en %1$s</string>
+    <string name="cast_could_not_connect">No se pudo conectar con el dispositivo</string>
+    <string name="cast_needs_wifi">Conéctate a una red Wi-Fi para transmitir videos desde este teléfono</string>
+    <string name="cast_private_refused">Los videos de la carpeta privada no se pueden transmitir</string>
+    <string name="cast_link_not_supported">Este tipo de enlace no se puede transmitir</string>
+    <string name="cast_container_files">archivos %1$s</string>
+    <string name="cast_mkv_may_not_play">Algunos Chromecast no pueden abrir archivos MKV</string>
 </resources>

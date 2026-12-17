@@ -79,4 +79,14 @@ object Analytics {
     /** The "VixPlay Pro" sheet that opens by itself on Home. action: shown / watch / dismissed. */
     const val PRO_LAUNCH_SHEET = "pro_launch_sheet"
     const val PRO_SUCCESS_SHOWN = "pro_success_shown"
+
+    // ── First run and access (ui/common/MediaAccess) ─────────────────────────
+    /** The first-launch "Find your videos" screen. action: shown / allow / not_now. */
+    const val FIRST_RUN_INTRO = "first_run_intro"
+    /** A media permission answer. type: video / audio; result: granted / limited / denied / settings; from: splash / home / video_tab / audio_tab. */
+    const val MEDIA_ACCESS_RESULT = "media_access_result"
+    /** Home had no videos to show. reason: no_access / limited / no_videos. */
+    const val HOME_EMPTY = "home_empty"
+    /** The notification permission answer. result: granted / denied; from: home / audio_player / background_setting. */
+    const val NOTIFICATION_PERMISSION = "notification_permission"
 }

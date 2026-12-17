@@ -37,13 +37,34 @@ object CastCompatibility {
         "audio/eac3-joc" to AppText.get(R.string.dolby_atmos_audio),
     )
 
+    /** Containers no Cast receiver opens, whatever the codecs inside. */
+    private val CONTAINER_NO = mapOf(
+        "video/x-msvideo" to "AVI",
+        "video/avi" to "AVI",
+        "video/x-ms-wmv" to "WMV",
+        "video/x-ms-asf" to "ASF",
+        "video/x-flv" to "FLV",
+    )
+
+    /** Opened by Google TV and recent Chromecasts, not reliably by older ones. */
+    private val CONTAINER_MAYBE = setOf("video/x-matroska", "video/mkv")
+
     /**
      * @param videoMime sample mime of the video track (null = audio-only file).
      * @param audioMime sample mime of the selected audio track (null = no audio).
+     * @param containerMime the file's own type, as [CastMedia.mimeFor] gives it (null = unknown).
      */
-    fun check(videoMime: String?, audioMime: String?): CastVerdict {
+    fun check(videoMime: String?, audioMime: String?, containerMime: String? = null): CastVerdict {
         val v = videoMime?.lowercase()
         val a = audioMime?.lowercase()
+        val c = containerMime?.lowercase()
+
+        CONTAINER_NO[c]?.let {
+            return CastVerdict(
+                CastSupport.INCOMPATIBLE,
+                AppText.get(R.string.chromecast_can_t_play, AppText.get(R.string.cast_container_files, it)),
+            )
+        }
 
         if (v != null && v !in VIDEO_OK && v !in VIDEO_NEWER_ONLY) {
             return CastVerdict(CastSupport.INCOMPATIBLE, AppText.get(R.string.chromecast_can_t_play, prettyName(v)))
@@ -57,6 +78,7 @@ object CastCompatibility {
         AUDIO_PASSTHROUGH[a]?.let {
             return CastVerdict(CastSupport.WARN, AppText.get(R.string.plays_only_if_your_tv_decodes_dolby, it))
         }
+        if (c in CONTAINER_MAYBE) return CastVerdict(CastSupport.WARN, AppText.get(R.string.cast_mkv_may_not_play))
         return CastVerdict(CastSupport.OK)
     }
 

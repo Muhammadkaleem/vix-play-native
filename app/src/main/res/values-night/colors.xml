@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home-screen widget at night -->
+    <color name="widget_surface">@color/dark_surface</color>
+    <color name="widget_track">@color/dark_sheet</color>
+    <color name="widget_accent">@color/dark_accent</color>
+</resources>

@@ -59,6 +59,9 @@ import coil.request.ImageRequest
 import com.devbytes.vixplayer.app.R
 import com.devbytes.vixplayer.app.data.repository.AudioTrack
 import com.devbytes.vixplayer.app.ui.library.components.LibraryEmptyState
+import com.devbytes.vixplayer.app.ui.common.MediaKind
+import com.devbytes.vixplayer.app.ui.common.rememberAudioAccess
+import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
 import com.devbytes.vixplayer.app.ui.library.components.LibrarySkeleton
 import com.devbytes.vixplayer.app.ui.common.screenInsets
 import com.devbytes.vixplayer.app.ui.common.withoutBottom
@@ -109,6 +112,11 @@ fun AudioLibraryScreen(
             viewModel.consumeMessage()
         }
     }
+
+    val audioAccess = rememberAudioAccess()
+    val requestAudioAccess = rememberMediaAccessRequest(MediaKind.AUDIO, from = "audio_tab") { viewModel.load() }
+    // Access granted from system settings while away: load the songs on return.
+    LaunchedEffect(audioAccess) { if (audioAccess && state is AudioLibraryUiState.Empty) viewModel.load() }
 
     val selectionMode = selected.isNotEmpty()
     // Whatever list is on screen — the selection and its actions operate on this.
@@ -238,11 +246,23 @@ fun AudioLibraryScreen(
             when (val s = state) {
                 is AudioLibraryUiState.Loading -> LibrarySkeleton(columns = 1)
 
-                is AudioLibraryUiState.Empty -> LibraryEmptyState(
-                    iconRes = R.drawable.ic_nav_audio,
-                    title = stringResource(R.string.no_music_yet),
-                    body = stringResource(R.string.audio_files_on_this_device_will_show_up_here),
-                )
+                // Music access is asked for here, when the Audio tab is first used — not on the
+                // first launch, where it only stood between a new user and their videos.
+                is AudioLibraryUiState.Empty -> if (!audioAccess) {
+                    LibraryEmptyState(
+                        iconRes = R.drawable.ic_nav_audio,
+                        title = stringResource(R.string.audio_access_title),
+                        body = stringResource(R.string.audio_access_body),
+                        primaryLabel = stringResource(R.string.allow_access),
+                        onPrimary = requestAudioAccess,
+                    )
+                } else {
+                    LibraryEmptyState(
+                        iconRes = R.drawable.ic_nav_audio,
+                        title = stringResource(R.string.no_music_yet),
+                        body = stringResource(R.string.audio_files_on_this_device_will_show_up_here),
+                    )
+                }
 
                 is AudioLibraryUiState.Loaded -> {
                     val drilled = openGroup

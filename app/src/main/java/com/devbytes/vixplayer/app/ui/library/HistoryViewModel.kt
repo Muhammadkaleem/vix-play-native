@@ -28,6 +28,7 @@ sealed interface HistoryUiState {
 class HistoryViewModel @Inject constructor(
     private val mediaRepository: MediaRepository,
     private val playbackRepository: PlaybackRepository,
+    private val continueWatching: com.devbytes.vixplayer.app.widget.ContinueWatchingPublisher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<HistoryUiState>(HistoryUiState.Loading)
@@ -38,6 +39,7 @@ class HistoryViewModel @Inject constructor(
     fun clearHistory() {
         viewModelScope.launch {
             playbackRepository.clearAll()
+            continueWatching.refresh()
             _state.value = HistoryUiState.Empty
         }
     }

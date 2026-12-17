@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static app shortcuts (long-press the launcher icon). "Resume <video>" is added at runtime
+     by AppShortcuts. Each opens MainActivity with its own action; see ShortcutTarget. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.devbytes.vixplayer.app.action.SHORTCUT_SEARCH"
+            android:targetPackage="com.devbytes.vixplayer.app"
+            android:targetClass="com.devbytes.vixplayer.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="stream"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_stream"
+        android:shortcutShortLabel="@string/shortcut_stream_short"
+        android:shortcutLongLabel="@string/shortcut_stream_long">
+        <intent
+            android:action="com.devbytes.vixplayer.app.action.SHORTCUT_STREAM"
+            android:targetPackage="com.devbytes.vixplayer.app"
+            android:targetClass="com.devbytes.vixplayer.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="history"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_history"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="com.devbytes.vixplayer.app.action.SHORTCUT_HISTORY"
+            android:targetPackage="com.devbytes.vixplayer.app"
+            android:targetClass="com.devbytes.vixplayer.app.MainActivity" />
+    </shortcut>
+</shortcuts>

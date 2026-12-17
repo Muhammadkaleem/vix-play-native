@@ -73,9 +73,19 @@
     <string name="more">More</string>
     <string name="unhide">Unhide</string>
     <string name="delete">Delete</string>
-    <string name="vixplay_needs_access_to_your_media_files_to_show">VixPlay needs access to your media files to show your videos.</string>
-    <string name="open_settings">Open Settings</string>
-    <string name="grant_permission">Grant Permission</string>
+    <string name="first_run_title">Find your videos</string>
+    <string name="first_run_body">VixPlay plays the videos already on your phone: camera clips, WhatsApp videos, downloads and more. Allow access to see them here.</string>
+    <string name="allow_access">Allow access</string>
+    <string name="home_access_title">See your videos here</string>
+    <string name="home_access_body">Allow VixPlay to find the videos on this phone. They stay on your phone.</string>
+    <string name="home_limited_title">Choose videos to show</string>
+    <string name="home_limited_body">You\'ve shared only some videos with VixPlay, and none of them are here yet. Choose more, or allow all.</string>
+    <string name="choose_videos">Choose videos</string>
+    <string name="home_no_videos_title">No videos on this phone yet</string>
+    <string name="home_no_videos_body">Open a video from WhatsApp, Files or your browser with VixPlay, or play a link.</string>
+    <string name="video_tab_access_body">Allow access to see the folders on this phone that have videos.</string>
+    <string name="audio_access_title">Allow access to your music</string>
+    <string name="audio_access_body">VixPlay needs permission to show the songs on this phone.</string>
     <string name="stream_by_url">Stream by URL</string>
     <string name="video_url">Video URL</string>
     <string name="https_m3u8_mpd_rtsp" translatable="false">"https://…  ·  .m3u8  ·  .mpd  ·  rtsp://"</string>
@@ -83,8 +93,6 @@
     <string name="play">Play</string>
     <string name="recent">Recent</string>
     <string name="cast">Cast</string>
-    <string name="casting_coming_soon">Casting coming soon</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">Send video to Chromecast and other cast targets on your network. Arriving in a future update.</string>
     <string name="add">Add</string>
     <string name="can_t_open_share">Can\'t open share</string>
     <string name="no_servers_yet">No servers yet</string>
@@ -210,7 +218,6 @@
     <string name="vix_pro_rewards">Vix Pro Rewards</string>
     <string name="time_remaining">Time remaining</string>
     <string name="can_t_play_this_video">Can\'t play this video</string>
-    <string name="cast_step_6">Cast — Step 6</string>
     <string name="autoplay">Autoplay</string>
     <string name="don_t_ask_again">Don\'t ask again</string>
     <string name="title_of_the_film_or_show">Title of the film or show</string>
@@ -896,4 +903,43 @@
         <item quantity="one">%1$s download</item>
         <item quantity="other">%1$s downloads</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search videos</string>
+    <string name="shortcut_stream_short">Play a link</string>
+    <string name="shortcut_stream_long">Play a stream from a link</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Recently played</string>
+    <string name="shortcut_resume_short">Resume</string>
+    <string name="shortcut_resume_long">Resume %1$s</string>
+    <string name="widget_continue_description">Pick up the video you were watching</string>
+    <string name="widget_nothing_title">Nothing to continue</string>
+    <string name="widget_nothing_body">Videos you start will show up here.</string>
+    <!-- Chromecast -->
+    <string name="cast_to_device">Cast to device</string>
+    <string name="cast_hub_description">Play videos on a Chromecast or Google TV</string>
+    <string name="cast_screen_intro">Connect to a Chromecast or Google TV on your Wi-Fi. Then open a video and it plays on the TV.</string>
+    <string name="cast_open_a_video">Open a video and it plays on the TV.</string>
+    <string name="cast_to">Cast to</string>
+    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_no_devices_title">No devices found</string>
+    <string name="cast_no_devices_body">Make sure your phone and the Chromecast or Google TV are on the same Wi-Fi.</string>
+    <string name="cast_unavailable_title">Casting isn\'t available</string>
+    <string name="cast_unavailable_body">Casting needs Google Play services, which this device doesn\'t have.</string>
+    <string name="cast_connected">Connected</string>
+    <string name="cast_connected_to">Connected to %1$s</string>
+    <string name="cast_casting_to">Casting to %1$s</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_your_tv">your TV</string>
+    <string name="cast_loading_on_tv">Loading on the TV…</string>
+    <string name="cast_finished_on_tv">Finished on the TV</string>
+    <string name="cast_subtitles_not_sent">Subtitles aren\'t sent to the TV yet</string>
+    <string name="cast_could_not_play">Couldn\'t play this video on %1$s</string>
+    <string name="cast_could_not_connect">Couldn\'t connect to the device</string>
+    <string name="cast_needs_wifi">Connect to Wi-Fi to cast videos from this phone</string>
+    <string name="cast_private_refused">Private folder videos can\'t be cast</string>
+    <string name="cast_link_not_supported">This kind of link can\'t be cast</string>
+    <string name="cast_container_files">%1$s files</string>
+    <string name="cast_mkv_may_not_play">Some Chromecasts can\'t open MKV files</string>
 </resources>

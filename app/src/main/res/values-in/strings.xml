@@ -72,17 +72,25 @@
     <string name="more">Lainnya</string>
     <string name="unhide">Tampilkan lagi</string>
     <string name="delete">Hapus</string>
-    <string name="vixplay_needs_access_to_your_media_files_to_show">VixPlay perlu akses ke file media Anda untuk menampilkan video Anda.</string>
-    <string name="open_settings">Buka Setelan</string>
-    <string name="grant_permission">Beri Izin</string>
+    <string name="first_run_title">Temukan video Anda</string>
+    <string name="first_run_body">VixPlay memutar video yang sudah ada di ponsel Anda: klip kamera, video WhatsApp, unduhan, dan lainnya. Izinkan akses untuk melihatnya di sini.</string>
+    <string name="allow_access">Izinkan akses</string>
+    <string name="home_access_title">Lihat video Anda di sini</string>
+    <string name="home_access_body">Izinkan VixPlay menemukan video di ponsel ini. Video tetap ada di ponsel Anda.</string>
+    <string name="home_limited_title">Pilih video yang ditampilkan</string>
+    <string name="home_limited_body">Anda hanya membagikan beberapa video dengan VixPlay, dan belum ada yang muncul di sini. Pilih lagi, atau izinkan semua.</string>
+    <string name="choose_videos">Pilih video</string>
+    <string name="home_no_videos_title">Belum ada video di ponsel ini</string>
+    <string name="home_no_videos_body">Buka video dari WhatsApp, File, atau browser dengan VixPlay, atau putar tautan.</string>
+    <string name="video_tab_access_body">Izinkan akses untuk melihat folder di ponsel ini yang berisi video.</string>
+    <string name="audio_access_title">Izinkan akses ke musik Anda</string>
+    <string name="audio_access_body">VixPlay memerlukan izin untuk menampilkan lagu di ponsel ini.</string>
     <string name="stream_by_url">Streaming dari URL</string>
     <string name="video_url">URL video</string>
     <string name="paste">Tempel</string>
     <string name="play">Putar</string>
     <string name="recent">Terbaru</string>
     <string name="cast">Cast</string>
-    <string name="casting_coming_soon">Casting segera hadir</string>
-    <string name="send_video_to_chromecast_and_other_cast_targets">Kirim video ke Chromecast dan perangkat cast lain di jaringan Anda. Hadir di pembaruan berikutnya.</string>
     <string name="add">Tambah</string>
     <string name="can_t_open_share">Tidak dapat membuka folder bersama</string>
     <string name="no_servers_yet">Belum ada server</string>
@@ -204,7 +212,6 @@
     <string name="vix_pro_rewards">Hadiah Vix Pro</string>
     <string name="time_remaining">Sisa waktu</string>
     <string name="can_t_play_this_video">Tidak dapat memutar video ini</string>
-    <string name="cast_step_6">Cast — Langkah 6</string>
     <string name="autoplay">Putar otomatis</string>
     <string name="don_t_ask_again">Jangan tanya lagi</string>
     <string name="title_of_the_film_or_show">Judul film atau serial</string>
@@ -845,4 +852,43 @@
     <plurals name="n_downloads">
         <item quantity="other">%1$s unduhan</item>
     </plurals>
+
+    <!-- App shortcuts and the Continue watching widget -->
+    <string name="shortcut_search_short">Cari</string>
+    <string name="shortcut_search_long">Cari video</string>
+    <string name="shortcut_stream_short">Putar link</string>
+    <string name="shortcut_stream_long">Putar stream dari link</string>
+    <string name="shortcut_history_short">Riwayat</string>
+    <string name="shortcut_history_long">Baru diputar</string>
+    <string name="shortcut_resume_short">Lanjutkan</string>
+    <string name="shortcut_resume_long">Lanjutkan %1$s</string>
+    <string name="widget_continue_description">Lanjutkan video yang sedang kamu tonton</string>
+    <string name="widget_nothing_title">Tidak ada yang dilanjutkan</string>
+    <string name="widget_nothing_body">Video yang kamu mulai akan muncul di sini.</string>
+    <!-- Chromecast -->
+    <string name="cast_to_device">Transmisikan ke perangkat</string>
+    <string name="cast_hub_description">Putar video di Chromecast atau Google TV</string>
+    <string name="cast_screen_intro">Hubungkan ke Chromecast atau Google TV di Wi-Fi Anda. Lalu buka video, dan video akan diputar di TV.</string>
+    <string name="cast_open_a_video">Buka video, dan video akan diputar di TV.</string>
+    <string name="cast_to">Transmisikan ke</string>
+    <string name="cast_searching">Mencari perangkat…</string>
+    <string name="cast_no_devices_title">Tidak ada perangkat ditemukan</string>
+    <string name="cast_no_devices_body">Pastikan ponsel dan Chromecast atau Google TV terhubung ke Wi-Fi yang sama.</string>
+    <string name="cast_unavailable_title">Transmisi tidak tersedia</string>
+    <string name="cast_unavailable_body">Transmisi memerlukan layanan Google Play, yang tidak ada di perangkat ini.</string>
+    <string name="cast_connected">Terhubung</string>
+    <string name="cast_connected_to">Terhubung ke %1$s</string>
+    <string name="cast_casting_to">Mentransmisikan ke %1$s</string>
+    <string name="cast_stop">Hentikan transmisi</string>
+    <string name="cast_your_tv">TV Anda</string>
+    <string name="cast_loading_on_tv">Memuat di TV…</string>
+    <string name="cast_finished_on_tv">Selesai di TV</string>
+    <string name="cast_subtitles_not_sent">Subtitel belum dikirim ke TV</string>
+    <string name="cast_could_not_play">Tidak dapat memutar video ini di %1$s</string>
+    <string name="cast_could_not_connect">Tidak dapat terhubung ke perangkat</string>
+    <string name="cast_needs_wifi">Hubungkan ke Wi-Fi untuk mentransmisikan video dari ponsel ini</string>
+    <string name="cast_private_refused">Video di folder pribadi tidak dapat ditransmisikan</string>
+    <string name="cast_link_not_supported">Jenis link ini tidak dapat ditransmisikan</string>
+    <string name="cast_container_files">file %1$s</string>
+    <string name="cast_mkv_may_not_play">Beberapa Chromecast tidak dapat membuka file MKV</string>
 </resources>

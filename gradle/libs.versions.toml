@@ -14,6 +14,8 @@ assKt = "0.3.0"
 json = "20261213"
 # Chromecast support (see androidx-mediarouter / nanohttpd below).
 mediarouter = "1.7.0"
+# Home-screen widget (Continue watching).
+glance = "1.2.0"
 nanohttpd = "2.3.1"
 agp = "9.2.1"
 kotlin = "2.2.10"
@@ -85,6 +87,7 @@ ass-media = { group = "io.github.peerless2012", name = "ass-media", version.ref 
 ass-kt = { group = "io.github.peerless2012", name = "ass-kt", version.ref = "assKt" }
 # Chromecast: CastPlayer over the Cast SDK (pulls play-services-cast-framework + mediarouter).
 androidx-media3-cast = { group = "androidx.media3", name = "media3-cast", version.ref = "media3" }
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }
 # Tiny embedded HTTP server so a Chromecast can fetch local/SMB files from the phone.
 nanohttpd = { group = "org.nanohttpd", name = "nanohttpd", version.ref = "nanohttpd" }

@@ -77,6 +77,9 @@ fun PlayerHud(
     sleepTimerLabel: String,
     showAudioTrack: Boolean = false,
     showPip: Boolean = false,
+    /** Shows the Cast button (a Cast device is nearby or connected). */
+    showCast: Boolean = false,
+    onCastClick: () -> Unit = {},
     onCycleAspect: () -> Unit = {},
     onCycleOrientation: () -> Unit = {},
     onSpeedClick: () -> Unit = {},
@@ -178,6 +181,15 @@ fun PlayerHud(
                 // Priority top-bar controls (most-used first): Audio track, Subtitles, Speed.
                 // Audio track sits first — the clip's audio switcher lives here. (Lock is at the
                 // bottom left, beside the transport.)
+                if (showCast) {
+                    HudButton(onClick = onCastClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_cast),
+                            contentDescription = stringResource(R.string.cast),
+                            tint = OnScrim,
+                        )
+                    }
+                }
                 // Only shown when the media carries a real audio choice (>= 2 tracks).
                 if (showAudioTrack) {
                     HudButton(onClick = onAudioClick) {
