@@ -81,6 +81,10 @@ import com.devbytes.vixplayer.app.data.repository.VideoFile
 import com.devbytes.vixplayer.app.data.series.EpisodeParser
 import com.devbytes.vixplayer.app.ui.shows.ShowPosterCard
 import com.devbytes.vixplayer.app.ui.premium.PremiumCard
+import com.devbytes.vixplayer.app.ui.common.AskForNotifications
+import com.devbytes.vixplayer.app.ui.common.MediaKind
+import com.devbytes.vixplayer.app.ui.common.VideoAccess
+import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
 import com.devbytes.vixplayer.app.ui.premium.PremiumViewModel
 import com.devbytes.vixplayer.app.ui.premium.ProDetailsSheet
 import com.devbytes.vixplayer.app.ui.premium.ProSuccessSheet
@@ -122,6 +126,7 @@ fun DashboardScreen(
     onOpenShorts: () -> Unit = {},
     onOpenShow: (showKey: String) -> Unit = {},
     onSearch: () -> Unit = {},
+    onPlayLink: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
     premiumViewModel: PremiumViewModel = hiltViewModel(),
 ) {
@@ -171,11 +176,37 @@ fun DashboardScreen(
     }
 
     val adsSupported = rememberAdsSupported()
+    // Once something has been watched, ask for notifications (media controls, reminders) — the
+    // first launch no longer asks for everything up front.
+    val videoAccess = state.videoAccess
+    var askedNotificationsThisVisit by remember { mutableStateOf(false) }
+    AskForNotifications(
+        // Not right after someone has turned down video access: one question at a time.
+        enabled = !state.loading && state.hasPlayed && videoAccess != VideoAccess.NONE,
+        from = "home",
+        onAsk = { askedNotificationsThisVisit = true },
+    )
+    val requestVideoAccess = rememberMediaAccessRequest(MediaKind.VIDEO, from = "home") { viewModel.refresh() }
+    // Nothing to show: no access, a limited grant with none picked, or an empty phone.
+    val homeEmpty = !state.loading && (state.stats?.videoCount ?: 0) == 0 && state.continueWatching.isEmpty()
+    val emptyReason = when {
+        !homeEmpty -> null
+        videoAccess == VideoAccess.NONE -> "no_access"
+        videoAccess == VideoAccess.LIMITED -> "limited"
+        else -> "no_videos"
+    }
+    LaunchedEffect(emptyReason, homeResumes) {
+        if (emptyReason != null) Analytics.log(context, Analytics.HOME_EMPTY, "reason" to emptyReason)
+    }
     // The "VixPlay Pro" sheet opens by itself as Home appears at the start of a session — at most
     // once a session, and only as often as ProLaunchOffer allows. A short wait lets Home settle.
     LaunchedEffect(homeResumes, adsSupported) {
         if (!adsSupported || homeResumes == 0 || premiumModal != null) return@LaunchedEffect
         delay(LAUNCH_SHEET_DELAY_MS)
+        // Not before the first video, not over the "get started" card while there are no videos
+        // to show, and not over the notification question asked on this visit.
+        val now = viewModel.state.value
+        if (!now.hasPlayed || (now.stats?.videoCount ?: 0) == 0 || askedNotificationsThisVisit) return@LaunchedEffect
         if (premiumModal == null && premiumViewModel.shouldOfferAtLaunch()) {
             premiumModal = "launch"
             Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "shown")
@@ -234,7 +265,18 @@ fun DashboardScreen(
 
             // 3. Pro — rewarded-ad offer (or the active-entitlement card). Pro only removes ads, so
             // the ad-free Amazon build and TVs have none.
-            if (adsSupported) item {
+            // 0. Nothing to show yet — say why and what to do about it.
+            if (emptyReason != null) item {
+                HomeGetStarted(
+                    access = videoAccess,
+                    onAllow = requestVideoAccess,
+                    onPlayLink = onPlayLink,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
+            // Not before the first video: a new user's first look at Home shouldn't be an ad offer.
+            if (adsSupported && (state.hasPlayed || isProActive)) item {
                 // Warm a rewarded ad only once the offer is actually on screen.
                 // Once per offer state per visit: counts how many Home visits actually see the card.
                 LaunchedEffect(isProActive) {

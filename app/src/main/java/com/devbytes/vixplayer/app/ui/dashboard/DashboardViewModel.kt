@@ -13,6 +13,8 @@ import com.devbytes.vixplayer.app.data.repository.ShowRepository
 import com.devbytes.vixplayer.app.data.repository.ShowWithVideos
 import com.devbytes.vixplayer.app.data.repository.VideoFile
 import com.devbytes.vixplayer.app.ui.library.VideoWithPosition
+import com.devbytes.vixplayer.app.ui.common.MediaAccess
+import com.devbytes.vixplayer.app.ui.common.VideoAccess
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -29,6 +31,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val playbackRepository: PlaybackRepository,
     private val mediaRepository: MediaRepository,
     private val favoritesRepository: FavoritesRepository,
@@ -68,6 +71,12 @@ class DashboardViewModel @Inject constructor(
         val shows: List<ShowWithVideos> = emptyList(),
         val shortsCount: Int = 0,
         val shortsSamples: List<VideoFile> = emptyList(),
+        // Something has been played in VixPlay before (any saved position). Until then Home
+        // doesn't lead with the Pro "watch an ad" offer.
+        val hasPlayed: Boolean = false,
+        // Video access when this state was read, so Home's "get started" card always matches
+        // what was loaded (read live, it ran ahead of the reload right after a grant).
+        val videoAccess: VideoAccess = VideoAccess.FULL,
     )
 
     private val _state = MutableStateFlow(DashboardState())
@@ -85,6 +94,7 @@ class DashboardViewModel @Inject constructor(
             // Once per process: after a restore onto another phone, move history and favourites
             // to the new MediaStore ids before anything reads them.
             mediaIdGuard.ensureChecked()
+            val access = MediaAccess.video(context)
             // One pass over recent positions: drives Continue Watching + the "From this folder"
             // resume labels (so a folder video shows "Xm left" if it's been partly watched).
             val recentPositions = runCatching { playbackRepository.getRecentPositions(200) }.getOrDefault(emptyList())
@@ -170,6 +180,8 @@ class DashboardViewModel @Inject constructor(
                 shows = shows,
                 shortsCount = shortsCount,
                 shortsSamples = shortsSamples,
+                hasPlayed = recentPositions.isNotEmpty(),
+                videoAccess = access,
             )
         }
     }

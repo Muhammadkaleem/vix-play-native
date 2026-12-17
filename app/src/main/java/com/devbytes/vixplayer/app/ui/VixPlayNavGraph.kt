@@ -736,6 +736,7 @@ fun VixPlayNavGraph(
                             onOpenShorts = { navController.navigate(SHORTS_FEED_ROUTE) },
                             onOpenShow = { key -> navController.navigate(showRoute(Uri.encode(key))) },
                             onSearch = { navController.navigate(searchRoute()) },
+                            onPlayLink = { navController.navigate(NETWORK_STREAM_ROUTE) },
                         )
                     }
 
