@@ -61,7 +61,6 @@ class SettingsRepository @Inject constructor(
         val SUB_EDGE_TYPE           = intPreferencesKey("subtitle_edge_type")
         val SUB_TYPEFACE            = stringPreferencesKey("subtitle_typeface")
         val SUB_OVERRIDE_EMBEDDED   = booleanPreferencesKey("subtitle_override_embedded")
-        val COMPLETED_PLAYBACKS     = intPreferencesKey("completed_playbacks")
         val PINNED_FOLDERS          = stringSetPreferencesKey("pinned_folders")
         // Library Pulse notifications: per-trigger toggles + scheduling bookkeeping.
         val PULSE_MASTER            = booleanPreferencesKey("pulse_master")
@@ -340,18 +339,6 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setPulseLastResumeNudgeId(id: Long) {
         context.dataStore.edit { it[Keys.PULSE_LAST_RESUME_ID] = id }
-    }
-
-    /**
-     * Lifetime count of videos watched to completion — the positive signal that gates the
-     * Play in-app review prompt. Increments atomically and returns the new total so the
-     * caller can decide in one step.
-     */
-    suspend fun recordCompletedPlaybackAndGet(): Int {
-        val prefs = context.dataStore.edit {
-            it[Keys.COMPLETED_PLAYBACKS] = (it[Keys.COMPLETED_PLAYBACKS] ?: 0) + 1
-        }
-        return prefs[Keys.COMPLETED_PLAYBACKS] ?: 0
     }
 
     suspend fun setSubtitleStyle(style: SubtitleStyle) {

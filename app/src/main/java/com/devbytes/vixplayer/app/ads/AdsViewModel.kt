@@ -37,8 +37,9 @@ class AdsViewModel @Inject constructor(
     /** The next player visit was opened by another app (its exit must not show an ad). */
     fun markExternalPlayerVisit() = interstitials.markExternalVisit()
 
-    /** The video player route was left for a library screen — a natural break. */
-    fun onPlayerExited(activity: Activity) = interstitials.onPlayerExit(activity)
+    /** The video player route was left for a library screen — a natural break. [onNoAd] runs
+     *  once it's clear no interstitial is on screen for this exit. */
+    fun onPlayerExited(activity: Activity, onNoAd: () -> Unit = {}) = interstitials.onPlayerExit(activity, onNoAd)
 
     /** Fires when an interstitial just closed and "go ad-free" should be offered. */
     val adFreeOffers: Flow<Unit> = interstitials.adFreeOffers

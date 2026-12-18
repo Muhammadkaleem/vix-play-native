@@ -29,6 +29,9 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
     // repositories. Requires removing the default WorkManagerInitializer in the manifest.
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
+    // Keeps the `pro_status` Analytics user property current (Pro vs everyone else in reports).
+    @Inject lateinit var proStatusReporter: com.devbytes.vixplayer.app.analytics.ProStatusReporter
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -40,6 +43,7 @@ class VixPlayApp : Application(), ImageLoaderFactory, Configuration.Provider {
         MMKV.initialize(this)
         createPushChannel()
         initFirebase()
+        proStatusReporter.start()
     }
 
     /** The FCM notification channel. Created unconditionally (not tied to Firebase init) so

@@ -275,6 +275,7 @@ fun VixPlayNavGraph(
     val currentRoute = currentDestination?.route
     val context = LocalContext.current
     val adsViewModel: AdsViewModel = hiltViewModel()
+    val reviewViewModel: com.devbytes.vixplayer.app.review.ReviewViewModel = hiltViewModel()
 
     // The video player's orientation hand-over (see PlayerOrientation): the window turns for the
     // video before the player is drawn and back before the screen under it is drawn again.
@@ -321,6 +322,7 @@ fun VixPlayNavGraph(
         if (externalUri != null) {
             // Leaving a player another app opened must never show an interstitial.
             adsViewModel.markExternalPlayerVisit()
+            reviewViewModel.markExternalPlayerVisit()
             PlaybackAnalytics.markOpenedFromAnotherApp(externalUri)
             // Consumed only once the player is pushed: until then the splash must keep
             // waiting (its autoRequest reads externalUri), or it routes to Home over the player.
@@ -457,9 +459,19 @@ fun VixPlayNavGraph(
         previousRoute = currentRoute
         when {
             prev == PLAYER_ROUTE && skipPlayerExit -> skipPlayerExit = false
-            currentRoute == PLAYER_ROUTE && prev != EQUALIZER_ROUTE -> adsViewModel.onPlayerEntered()
+            currentRoute == PLAYER_ROUTE && prev != EQUALIZER_ROUTE -> {
+                adsViewModel.onPlayerEntered()
+                reviewViewModel.onPlayerEntered()
+            }
+            // The same natural break may also ask for a Play review, but only after the ad rules
+            // have decided and no interstitial is on screen; one or the other, never both.
             prev == PLAYER_ROUTE && currentRoute != null && currentRoute != EQUALIZER_ROUTE ->
-                (context as? Activity)?.let { adsViewModel.onPlayerExited(it) }
+                (context as? Activity)?.let { activity ->
+                    reviewViewModel.onPlayerLeft()
+                    adsViewModel.onPlayerExited(activity) {
+                        (activity as? androidx.activity.ComponentActivity)?.let { reviewViewModel.onBreakFree(it) }
+                    }
+                }
         }
     }
 

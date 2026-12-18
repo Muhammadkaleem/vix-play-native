@@ -12,7 +12,7 @@ class AdFrequencyPolicyTest {
     private val hour = 60 * min
     private val now = 1_000 * hour
 
-    private val cfg = AdConfig() // release values: 4 min gap, 3/session, 8/day, 24 h + 2 sessions grace
+    private val cfg = AdConfig() // release values: 4 min gap, 3/session, 8/day, no install wait, first session protected
 
     /** A user well past every grace period with nothing shown yet. */
     private val eligible = AdFrequencyState(
@@ -46,14 +46,18 @@ class AdFrequencyPolicyTest {
     @Test fun externalOpenExitNeverShows() =
         assertEquals(skip("external_open"), decide(ctx = watched.copy(externalOpen = true)))
 
-    @Test fun firstDayAfterInstallIsProtected() {
-        assertEquals(skip("install_grace"), decide(s = eligible.copy(installedAt = now - 23 * hour)))
-        assertEquals(AdDecision.Show, decide(s = eligible.copy(installedAt = now - 24 * hour)))
+    @Test fun noWaitAfterInstallByDefault() =
+        assertEquals(AdDecision.Show, decide(s = eligible.copy(installedAt = now - 1 * hour)))
+
+    @Test fun installGraceStillAppliesWhenSetRemotely() {
+        val withGrace = cfg.copy(installGraceMs = 24 * hour)
+        assertEquals(skip("install_grace"), decide(s = eligible.copy(installedAt = now - 23 * hour), c = withGrace))
+        assertEquals(AdDecision.Show, decide(s = eligible.copy(installedAt = now - 24 * hour), c = withGrace))
     }
 
-    @Test fun firstTwoSessionsAreProtected() {
-        assertEquals(skip("session_grace"), decide(s = eligible.copy(sessionCount = 2)))
-        assertEquals(AdDecision.Show, decide(s = eligible.copy(sessionCount = 3)))
+    @Test fun firstSessionIsProtected() {
+        assertEquals(skip("session_grace"), decide(s = eligible.copy(sessionCount = 1)))
+        assertEquals(AdDecision.Show, decide(s = eligible.copy(sessionCount = 2)))
     }
 
     @Test fun shortWatchDoesNotEarnAnAd() {

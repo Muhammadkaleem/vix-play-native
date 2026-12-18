@@ -36,6 +36,15 @@ object Analytics {
         }
     }
 
+    /**
+     * Sets an Analytics user property (sent with every later event, so reports can split users
+     * by it). Same rules as [log]: only store builds send it; others write it to logcat.
+     */
+    fun setUserProperty(context: Context, name: String, value: String?) {
+        if (!BuildConfig.REPORTING_ENABLED) Log.d(TAG, "user_property $name=$value")
+        runCatching { FirebaseAnalytics.getInstance(context.applicationContext).setUserProperty(name, value) }
+    }
+
     private const val TAG = "VixAnalytics"
 
     // ── Playback (PlaybackAnalytics) ────────────────────────────────────────
@@ -53,6 +62,8 @@ object Analytics {
     // ── In-app review prompt ────────────────────────────────────────────────
     const val REVIEW_PROMPT_REQUESTED = "review_prompt_requested"
     const val REVIEW_FLOW_FINISHED = "review_flow_finished"
+    /** "Rate VixPlay" in Settings opened the store listing. store: play / amazon; opened: true/false. */
+    const val RATE_APP_TAPPED = "rate_app_tapped"
 
     // ── End-of-video Up Next ────────────────────────────────────────────────
     /** result: autoplay / play_next / pick / replay / cancel / not_now / close; episodic: true/false. */
@@ -89,4 +100,9 @@ object Analytics {
     const val HOME_EMPTY = "home_empty"
     /** The notification permission answer. result: granted / denied; from: home / audio_player / background_setting. */
     const val NOTIFICATION_PERMISSION = "notification_permission"
+
+    // ── User properties (register each in Analytics → Admin → Custom definitions) ─
+    /** active (Pro now) / ended (had Pro, ran out) / never (never finished a rewarded ad) /
+     *  not_offered (Amazon build or TV: no Pro). Kept current by ProStatusReporter. */
+    const val PROP_PRO_STATUS = "pro_status"
 }

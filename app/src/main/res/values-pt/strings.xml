@@ -916,4 +916,8 @@
     <string name="cast_link_not_supported">Este tipo de link não pode ser transmitido</string>
     <string name="cast_container_files">arquivos %1$s</string>
     <string name="cast_mkv_may_not_play">Alguns Chromecasts não abrem arquivos MKV</string>
+    <!-- Rate VixPlay (Settings) -->
+    <string name="rate_vixplay">Avaliar o VixPlay</string>
+    <string name="rate_vixplay_body_play">Conte para outras pessoas o que você acha no Google Play</string>
+    <string name="rate_vixplay_body_amazon">Conte para outras pessoas o que você acha na Amazon Appstore</string>
 </resources>
