@@ -153,7 +153,15 @@ class AdsController @Inject constructor(
     }
 
     private fun initializeSdk() {
-        if (sdkInitialized.compareAndSet(false, true)) {
+        if (!sdkInitialized.compareAndSet(false, true)) {
+            _canRequestAds.value = true
+            return
+        }
+        // Off the main thread, as Google recommends: initialize() also starts every mediation
+        // adapter's SDK (AppLovin, Meta, Liftoff), which took ~0.5 s of main-thread class
+        // loading on an emulator. Ads are allowed once the call has been made; requests made
+        // before the adapters finish starting are fine (the SDK queues them).
+        scope.launch(Dispatchers.Default) {
             // Cap served ad content to General-audiences (G) so ads are always consistent with
             // the app's content rating — Play rejected v62 for ad content exceeding the rating.
             // Also tag the app as NOT child-directed / not under-age (it's a general media app,
@@ -175,7 +183,7 @@ class AdsController @Inject constructor(
                     .build()
             )
             MobileAds.initialize(context) {}
+            launch(Dispatchers.Main) { _canRequestAds.value = true }
         }
-        _canRequestAds.value = true
     }
 }

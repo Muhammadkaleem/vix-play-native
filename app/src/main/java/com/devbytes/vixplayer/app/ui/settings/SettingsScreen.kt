@@ -32,6 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devbytes.vixplayer.app.ads.rememberAdsSupported
 import com.devbytes.vixplayer.app.ui.common.LocalIsTv
 import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.ui.common.StoreListing
 import com.devbytes.vixplayer.app.ads.AdsViewModel
 import com.devbytes.vixplayer.app.ui.premium.findActivity
 import com.devbytes.vixplayer.app.navigation.ABOUT_PRO_ROUTE
@@ -223,6 +225,49 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                )
+            }
+
+            // Not a nav route: opens VixPlay's store page, where anyone can rate it at any time
+            // (Play's in-app review card is rationed by Play and may never show).
+            item {
+                ListItem(
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_favorite),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    headlineContent = { Text(stringResource(R.string.rate_vixplay)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(
+                                if (StoreListing.isAmazon) R.string.rate_vixplay_body_amazon else R.string.rate_vixplay_body_play,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
+                    modifier = Modifier.clickable {
+                        val opened = StoreListing.open(context)
+                        Analytics.log(
+                            context,
+                            Analytics.RATE_APP_TAPPED,
+                            "store" to if (StoreListing.isAmazon) "amazon" else "play",
+                            "opened" to opened,
+                        )
+                    },
                 )
             }
         }

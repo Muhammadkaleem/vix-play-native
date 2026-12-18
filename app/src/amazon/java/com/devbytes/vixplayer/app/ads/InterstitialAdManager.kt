@@ -12,6 +12,7 @@ class InterstitialAdManager @Inject constructor() {
     fun onPlayerEntered() = Unit
     fun markExternalVisit() = Unit
     fun preloadIfEligible() = Unit
-    fun onPlayerExit(activity: Activity) = Unit
+    /** No ads here, so the break is always free for whatever comes next. */
+    fun onPlayerExit(activity: Activity, onNoAd: () -> Unit = {}) = onNoAd()
     val adFreeOffers: Flow<Unit> = emptyFlow()
 }

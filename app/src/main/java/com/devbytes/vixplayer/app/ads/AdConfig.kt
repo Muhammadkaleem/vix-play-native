@@ -21,10 +21,11 @@ data class AdConfig(
     val minGapMs: Long = 4 * MIN,
     val maxPerSession: Int = 3,
     val maxPerDay: Int = 8,
-    /** No interstitial until this long after first launch. */
-    val installGraceMs: Long = 24 * HOUR,
-    /** No interstitial in the first N sessions. */
-    val graceSessions: Int = 2,
+    /** No interstitial until this long after first launch (0 since 2026-12-18: the 24 h wait
+     *  meant almost no new user ever saw one; most don't come back the next day). */
+    val installGraceMs: Long = 0,
+    /** No interstitial in the first N sessions (1 = from the second session). */
+    val graceSessions: Int = 1,
     /** Content that must have actually played in a player visit before its exit can show one. */
     val minWatchMs: Long = 60 * SEC,
     /** No interstitial this soon after the user chose to watch a rewarded ad. */

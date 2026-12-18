@@ -92,9 +92,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import com.devbytes.vixplayer.app.analytics.Analytics
 import com.devbytes.vixplayer.app.analytics.PlaybackAnalytics
-import com.google.android.play.core.ktx.launchReview
-import com.google.android.play.core.ktx.requestReview
-import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -513,35 +510,10 @@ fun PlayerScreen(
     // confirmMode = ask before playing next, but don't autoplay.
     val confirmMode = !autoplayNext && askBeforePlayingNext && nextVideo != null
 
-    // In-app review: watching a video to the end is a positive signal. Never ask after a codec
-    // error this visit, ask at most once per screen instance, and let the Play API enforce its
-    // own frequency/quota. No-op unless the build was installed from Play — runCatching keeps a
-    // failed flow from touching playback.
-    val reviewManager = remember { ReviewManagerFactory.create(context) }
+    // The Play review prompt is asked for when the player is left (review/ReviewPrompter).
     LaunchedEffect(ui.ended) {
         if (ui.ended && !ui.hadPlaybackError && ownsPlayer()) {
             PlaybackAnalytics.videoCompleted(context, ui.currentUri, via = "end")
-        }
-        // Count the completion either way, but don't prompt while autoplay is about to start
-        // the next video under the sheet — a later ending without autoplay will ask instead.
-        if (ui.ended && !ui.hadPlaybackError && !ui.reviewRequested &&
-            viewModel.recordCompletionAndShouldAskReview() &&
-            !(autoplayNext && nextVideo != null)
-        ) {
-            ui.reviewRequested = true
-            activity?.let { act ->
-                // Play decides whether the dialog actually appears and never says, so these
-                // record that we asked and whether the flow ran — not that a review was left.
-                Analytics.log(context, Analytics.REVIEW_PROMPT_REQUESTED)
-                val outcome = runCatching {
-                    reviewManager.launchReview(act, reviewManager.requestReview())
-                }
-                Analytics.log(
-                    context,
-                    Analytics.REVIEW_FLOW_FINISHED,
-                    "outcome" to if (outcome.isSuccess) "completed" else "failed",
-                )
-            }
         }
     }
 
@@ -2247,10 +2219,8 @@ private class PlayerScreenState(player: Player, uri: String, subtitleOffsetMs: L
     var autoCountdown by mutableStateOf<Int?>(null)
     var autoplaySuppressed by mutableStateOf(false)
 
-    // In-app review: a codec error happened this visit (never ask then), and whether this
-    // screen has already asked.
+    // A playback error happened this visit (its ending doesn't count as a completed video).
     var hadPlaybackError by mutableStateOf(false)
-    var reviewRequested by mutableStateOf(false)
 
     // Orientation override — session-local, persists across a Play-next swap (a
     // per-session viewing choice, not a per-file property), resets to Auto only on

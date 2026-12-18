@@ -420,16 +420,4 @@ class PlayerViewModel @Inject constructor(
         currentMediaStoreId?.let { id ->
             runCatching { mediaRepository.upNextFor(id, limit) }.getOrNull()
         } ?: UpNext.NONE
-
-    /**
-     * Records a watched-to-completion and reports whether the Play review prompt should be
-     * offered now (≥ [REVIEW_PROMPT_THRESHOLD] completions). The API itself enforces
-     * frequency/quotas, so we only supply the "they've enjoyed enough" signal.
-     */
-    suspend fun recordCompletionAndShouldAskReview(): Boolean =
-        settingsRepository.recordCompletedPlaybackAndGet() >= REVIEW_PROMPT_THRESHOLD
-
-    private companion object {
-        const val REVIEW_PROMPT_THRESHOLD = 3
-    }
 }

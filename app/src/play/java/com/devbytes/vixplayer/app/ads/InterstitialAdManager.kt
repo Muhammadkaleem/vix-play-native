@@ -149,8 +149,13 @@ class InterstitialAdManager @Inject constructor(
         }
     }
 
-    /** The player route was left for the library. Shows a warm ad if every rule allows it. */
-    fun onPlayerExit(activity: Activity) {
+    /**
+     * The player route was left for the library. Shows a warm ad if every rule allows it.
+     * [onNoAd] runs when this exit ends without an ad on screen (skipped, none ready, or it
+     * failed to show), so whatever else this break offers (the review prompt) waits its turn
+     * and never meets an ad.
+     */
+    fun onPlayerExit(activity: Activity, onNoAd: () -> Unit = {}) {
         flushPlaying()
         val ctx = BreakContext(
             isPro = controller.isPro.value || !controller.adsAllowed.value,
@@ -165,23 +170,26 @@ class InterstitialAdManager @Inject constructor(
             if (decision is AdDecision.Skip) {
                 events.interstitialSkipped(PLACEMENT, decision.reason)
                 Log.i(tag, "skip: ${decision.reason}")
+                onNoAd()
                 return@launch
             }
             val ready = ad?.takeIf { SystemClock.elapsedRealtime() - loadedAt < AD_TTL_MS }
             if (ready == null) {
                 events.interstitialSkipped(PLACEMENT, "not_ready")
                 preloadIfEligible()
+                onNoAd()
                 return@launch
             }
             if (!activity.canShow()) {
                 events.interstitialSkipped(PLACEMENT, "activity_not_resumed")
+                onNoAd()
                 return@launch
             }
-            show(activity, ready)
+            show(activity, ready, onNoAd)
         }
     }
 
-    private fun show(activity: Activity, interstitial: InterstitialAd) {
+    private fun show(activity: Activity, interstitial: InterstitialAd, onNoAd: () -> Unit) {
         ad = null
         interstitial.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
@@ -209,6 +217,7 @@ class InterstitialAdManager @Inject constructor(
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 events.showFailed(AdFormat.INTERSTITIAL, error.code)
                 preloadIfEligible()
+                onNoAd()
             }
         }
         interstitial.show(activity)

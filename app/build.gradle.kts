@@ -29,8 +29,8 @@ android {
         applicationId = "com.devbytes.vixplayer.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 89
-        versionName = "3.6.0"
+        versionCode = 90
+        versionName = "3.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -206,6 +206,11 @@ dependencies {
     // Ads (AdMob) + EEA consent — Google Play build only
     "playImplementation"(libs.play.services.ads)
     "playImplementation"(libs.user.messaging.platform)
+    // AdMob mediation: AppLovin, Meta Audience Network and Liftoff Monetize fill what AdMob alone
+    // can't. Keys and placements are set in AdMob → Mediation, not in code.
+    "playImplementation"(libs.admob.mediation.applovin)
+    "playImplementation"(libs.admob.mediation.facebook)
+    "playImplementation"(libs.admob.mediation.vungle)
 
     // Play In-App Review (post-positive-signal review prompt)
     implementation(libs.play.review)
