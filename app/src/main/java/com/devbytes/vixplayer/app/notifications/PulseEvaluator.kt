@@ -1,5 +1,6 @@
 package com.devbytes.vixplayer.app.notifications
 
+import com.devbytes.vixplayer.app.BuildConfig
 import com.devbytes.vixplayer.app.R
 import com.devbytes.vixplayer.app.ui.common.AppText
 import com.devbytes.vixplayer.app.data.repository.MediaRepository
@@ -42,7 +43,7 @@ class PulseEvaluator @Inject constructor(
 
         // Quiet hours: never post overnight.
         val hour = LocalTime.now().hour
-        if (hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR) return null
+        if (!BuildConfig.DEBUG && (hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR)) return null
 
         // 1. Resume nudge — highest priority when the app has gone quiet.
         if (s.resume && now - state.lastAppOpenAt >= IDLE_MILLIS) {
@@ -55,7 +56,13 @@ class PulseEvaluator @Inject constructor(
                     AppText.get(R.string.pick_up_where_you_left_off, candidate.name)
                 }
                 commit(now, resumeId = candidate.id)
-                return PulseNotification(PulseTrigger.RESUME, AppText.get(R.string.continue_watching_2), text, candidate.uri)
+                return PulseNotification(
+                    PulseTrigger.RESUME,
+                    AppText.get(R.string.continue_watching_2),
+                    text,
+                    candidate.uri,
+                    framePositionMs = candidate.positionMs,
+                )
             }
         }
 
@@ -121,8 +128,10 @@ class PulseEvaluator @Inject constructor(
     }
 
     private companion object {
-        val IDLE_MILLIS = TimeUnit.DAYS.toMillis(3)
-        val MIN_GAP_MILLIS = TimeUnit.DAYS.toMillis(3)
+        // The resume reminder comes a day after the last use (it was 3 days: most new users who
+        // leave do so on the first day). Debug builds: a minute, to try it on an emulator.
+        val IDLE_MILLIS = if (BuildConfig.DEBUG) TimeUnit.MINUTES.toMillis(1) else TimeUnit.DAYS.toMillis(1)
+        val MIN_GAP_MILLIS = if (BuildConfig.DEBUG) TimeUnit.MINUTES.toMillis(1) else TimeUnit.DAYS.toMillis(3)
         val DIGEST_MILLIS = TimeUnit.DAYS.toMillis(7)
         const val QUIET_START_HOUR = 22
         const val QUIET_END_HOUR = 8

@@ -120,6 +120,19 @@ object MediaAccess {
         VideoAccess.NONE -> "denied"
     }
 
+    /**
+     * Whether asking for [kind] now would open VixPlay's page in system settings rather than a
+     * system dialog: Android stops showing its dialog after a refusal (twice, or "Don't ask again").
+     * A limited video grant can always reopen the picker.
+     */
+    fun requestOpensSettings(context: Context, kind: MediaKind): Boolean {
+        val permission = permissions(kind).first()
+        if (granted(context, permission)) return false
+        if (!wasAsked(context, kind)) return false
+        if (kind == MediaKind.VIDEO && video(context) == VideoAccess.LIMITED) return false
+        return activityOf(context)?.shouldShowRequestPermissionRationale(permission) == false
+    }
+
     internal fun openAppSettings(context: Context) {
         runCatching {
             context.startActivity(
@@ -148,6 +161,19 @@ fun rememberVideoAccess(): VideoAccess {
     var access by remember { mutableStateOf(MediaAccess.video(context)) }
     OnResume { access = MediaAccess.video(context) }
     return access
+}
+
+/**
+ * Whether asking for [kind] would now open system settings instead of a dialog (see
+ * [MediaAccess.requestOpensSettings]), read again when the screen comes back and whenever [key]
+ * changes (pass the current access, so a refusal shows up at once).
+ */
+@Composable
+fun rememberRequestOpensSettings(kind: MediaKind, key: Any?): Boolean {
+    val context = LocalContext.current
+    var opens by remember(key) { mutableStateOf(MediaAccess.requestOpensSettings(context, kind)) }
+    OnResume { opens = MediaAccess.requestOpensSettings(context, kind) }
+    return opens
 }
 
 /** Whether music can be read, read again whenever the screen comes back. */
@@ -196,13 +222,7 @@ fun rememberMediaAccessRequest(kind: MediaKind, from: String, onResult: () -> Un
         latest()
     }
     return {
-        val permission = MediaAccess.permissions(kind).first()
-        val activity = MediaAccess.activityOf(context)
-        // A limited video grant can always reopen the picker; otherwise, after a refusal the
-        // system only shows its dialog while it would show a rationale.
-        val blocked = MediaAccess.wasAsked(context, kind) &&
-            !(kind == MediaKind.VIDEO && MediaAccess.video(context) == VideoAccess.LIMITED) &&
-            activity?.shouldShowRequestPermissionRationale(permission) == false
+        val blocked = MediaAccess.requestOpensSettings(context, kind)
         MediaAccess.markAsked(context, kind)
         if (blocked) {
             Analytics.log(

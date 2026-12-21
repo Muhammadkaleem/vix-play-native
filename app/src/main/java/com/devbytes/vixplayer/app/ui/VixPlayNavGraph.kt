@@ -848,6 +848,7 @@ fun VixPlayNavGraph(
                         ),
                     ) {
                         FolderBrowserScreen(
+                            onPlayLink = { navController.navigate(NETWORK_STREAM_ROUTE) },
                             onVideoClick = { uri ->
                                 openPlayer(uri.toString())
                             },

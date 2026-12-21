@@ -28,4 +28,6 @@ data class PulseNotification(
     val title: String,
     val text: String,
     val playUri: String? = null,
+    /** Where the video was left: its frame there becomes the notification's picture. */
+    val framePositionMs: Long? = null,
 )

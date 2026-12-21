@@ -48,6 +48,14 @@
         android:name="android.software.leanback"
         android:required="false" />
 
+    <!-- To see which video player is the default (DefaultPlayer.state). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".VixPlayApp"
         android:allowBackup="true"
@@ -230,6 +238,17 @@
 
         <!-- On-demand WorkManager init: VixPlayApp is the Configuration.Provider (supplies the
              HiltWorkerFactory), so the default initializer must be removed. -->
+        <!-- Serves the tiny clip "Set as default player" opens Android's chooser on (DefaultPlayer). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

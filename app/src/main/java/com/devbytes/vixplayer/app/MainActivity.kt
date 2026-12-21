@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.defaultplayer.DefaultPlayer
 import androidx.compose.runtime.CompositionLocalProvider
 import com.devbytes.vixplayer.app.ui.common.LocalIsTv
 import androidx.activity.enableEdgeToEdge
@@ -95,11 +97,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !splashViewModel.checkDone.value }
         super.onCreate(savedInstanceState)
+        // Android's chooser, opened by "Set as default player", came back to VixPlay: say whether
+        // it's now the default and go back to where the user was (the clip isn't played).
+        if (DefaultPlayer.isProbe(intent)) {
+            DefaultPlayer.onProbeReceived(this)
+            finish()
+            return
+        }
+        DefaultPlayer.reportState(this)
         // Chromecast: loads the Cast SDK off the main thread (nothing on TVs or without Play services).
         castController.init()
         enableEdgeToEdge()
         pendingExternalMedia.value = extractMedia(intent)
         pendingPulsePlayUri.value = intent?.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)
+        if (savedInstanceState == null) logPulseOpen(intent)
         pendingOpenNowPlaying.value = intent?.action == PlaybackService.ACTION_OPEN_NOW_PLAYING
         pendingOpenBriefing.value = intent?.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false) == true
         pendingShortcut.value = AppShortcuts.fromIntent(intent)
@@ -172,13 +183,32 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** A Library Pulse notification (or its Resume button) opened the app. */
+    private fun logPulseOpen(intent: Intent?) {
+        if (intent?.getBooleanExtra(PulseNotifier.EXTRA_FROM_PULSE, false) != true) return
+        Analytics.log(
+            this,
+            Analytics.PULSE_NOTIFICATION,
+            "action" to "opened",
+            "trigger" to intent.getStringExtra(PulseNotifier.EXTRA_TRIGGER),
+            "via" to intent.getStringExtra(PulseNotifier.EXTRA_VIA),
+            "has_image" to intent.getBooleanExtra(PulseNotifier.EXTRA_HAS_IMAGE, false).toString(),
+        )
+    }
+
     // A file opened (or a Pulse tap) while the app is already running arrives here.
     override fun onNewIntent(intent: Intent) {
+        if (DefaultPlayer.isProbe(intent)) {
+            super.onNewIntent(intent)
+            DefaultPlayer.onProbeReceived(this)
+            return
+        }
         super.onNewIntent(intent)
         setIntent(intent)
         val media = extractMedia(intent)
         if (media.isNotEmpty()) pendingExternalMedia.value = media
         intent.getStringExtra(PulseNotifier.EXTRA_PLAY_URI)?.let { pendingPulsePlayUri.value = it }
+        logPulseOpen(intent)
         if (intent.getBooleanExtra(BriefingNotifier.EXTRA_OPEN_BRIEFING, false)) pendingOpenBriefing.value = true
         if (intent.action == PlaybackService.ACTION_OPEN_NOW_PLAYING) pendingOpenNowPlaying.value = true
         AppShortcuts.fromIntent(intent)?.let { pendingShortcut.value = it }

@@ -2,11 +2,6 @@ package com.devbytes.vixplayer.app.ui.settings
 
 import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,25 +42,7 @@ import com.devbytes.vixplayer.app.navigation.PRIVATE_FOLDER_ROUTE
 import com.devbytes.vixplayer.app.navigation.SUBTITLE_DEFAULTS_ROUTE
 import com.devbytes.vixplayer.app.navigation.THEME_SKINS_ROUTE
 import com.devbytes.vixplayer.app.ui.common.screenInsets
-
-/**
- * Opens the system "Open by default" screen for VixPlay (API 31+), where the user manages
- * which file types the app handles; falls back to the app-details screen below 31 and if the
- * dedicated screen is unavailable on an OEM build. Never throws into the UI.
- */
-private fun openDefaultAppSettings(context: Context) {
-    val pkgUri = Uri.fromParts("package", context.packageName, null)
-    val primary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, pkgUri)
-    } else {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
-    }
-    runCatching { context.startActivity(primary) }.onFailure {
-        runCatching {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri))
-        }
-    }
-}
+import com.devbytes.vixplayer.app.defaultplayer.rememberSetDefaultPlayer
 
 private data class SettingsItem(
     val label: String,
@@ -98,6 +75,7 @@ fun SettingsScreen(
     adsViewModel: AdsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val setDefaultPlayer = rememberSetDefaultPlayer(from = "settings")
     val privacyOptionsRequired by adsViewModel.privacyOptionsRequired.collectAsStateWithLifecycle()
     val adsSupported = rememberAdsSupported()
     val isTv = LocalIsTv.current
@@ -147,7 +125,7 @@ fun SettingsScreen(
                     colors = ListItemDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.background,
                     ),
-                    modifier = Modifier.clickable { openDefaultAppSettings(context) },
+                    modifier = Modifier.clickable { setDefaultPlayer() },
                 )
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),

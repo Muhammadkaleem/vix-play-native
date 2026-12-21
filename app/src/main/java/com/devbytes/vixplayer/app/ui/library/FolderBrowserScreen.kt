@@ -94,6 +94,8 @@ import com.devbytes.vixplayer.app.data.repository.VideoFile
 import com.devbytes.vixplayer.app.ui.library.components.FolderListSkeleton
 import com.devbytes.vixplayer.app.ui.library.components.LibraryEmptyState
 import com.devbytes.vixplayer.app.ui.common.MediaKind
+import com.devbytes.vixplayer.app.defaultplayer.rememberSetDefaultPlayer
+import com.devbytes.vixplayer.app.analytics.Analytics
 import com.devbytes.vixplayer.app.ui.common.VideoAccess
 import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
 import com.devbytes.vixplayer.app.ui.common.rememberVideoAccess
@@ -112,6 +114,7 @@ fun FolderBrowserScreen(
     onHistoryClick: () -> Unit = {},
     onTrashClick: () -> Unit = {},
     onOpenBriefing: () -> Unit = {},
+    onPlayLink: () -> Unit = {},
     viewModel: FolderBrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -492,6 +495,7 @@ fun FolderBrowserScreen(
                     )
                 } else FolderList(
                     folders = s.folders,
+                    onPlayLink = onPlayLink,
                     onFolderClick = { folder ->
                         pendingGrid = true
                         viewModel.enterFolder(folder.bucketId, folder.name)
@@ -780,16 +784,31 @@ private fun FolderList(
     folders: List<FolderEntry>,
     onFolderClick: (FolderEntry) -> Unit,
     showAds: Boolean,
+    onPlayLink: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     /** Space for the bottom chrome, reserved inside the list so rows scroll behind it. */
     bottomPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     if (folders.isEmpty()) {
+        // Access is allowed but the phone has no videos: same help as Home's card (open one from
+        // another app with VixPlay, make it the default player, or play a link).
+        val context = LocalContext.current
+        val setDefaultPlayer = rememberSetDefaultPlayer(from = "video_tab")
         LibraryEmptyState(
             iconRes = R.drawable.ic_nav_video,
-            title = stringResource(R.string.no_folders_yet),
-            body = stringResource(R.string.we_couldn_t_find_any_folders_containing_videos_o),
+            title = stringResource(R.string.home_no_videos_title),
+            body = stringResource(R.string.home_no_videos_body),
+            primaryLabel = stringResource(R.string.set_as_default_player),
+            onPrimary = {
+                Analytics.log(context, Analytics.HOME_GET_STARTED, "reason" to "no_videos", "action" to "default_player", "from" to "video_tab")
+                setDefaultPlayer()
+            },
+            secondaryLabel = stringResource(R.string.stream_by_url),
+            onSecondary = {
+                Analytics.log(context, Analytics.HOME_GET_STARTED, "reason" to "no_videos", "action" to "play_link", "from" to "video_tab")
+                onPlayLink()
+            },
             modifier = modifier,
         )
         return

@@ -115,6 +115,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Dp
+import com.devbytes.vixplayer.app.defaultplayer.DefaultPlayerPromptDialog
+import com.devbytes.vixplayer.app.defaultplayer.rememberDefaultPlayerPrompter
+import com.devbytes.vixplayer.app.defaultplayer.rememberSetDefaultPlayer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,13 +203,26 @@ fun DashboardScreen(
     }
     // The "VixPlay Pro" sheet opens by itself as Home appears at the start of a session — at most
     // once a session, and only as often as ProLaunchOffer allows. A short wait lets Home settle.
+    // "Play every video in VixPlay?" shares this slot: at most one of the two per Home visit, and
+    // it goes first when due (it's asked at most three times, a week apart; DefaultPlayerPrompter).
+    val defaultPrompter = rememberDefaultPlayerPrompter()
+    val setDefaultPlayer = rememberSetDefaultPlayer(from = "prompt")
+    var showDefaultPrompt by remember { mutableStateOf(false) }
+    val isTvForPrompt = LocalIsTv.current
     LaunchedEffect(homeResumes, adsSupported) {
-        if (!adsSupported || homeResumes == 0 || premiumModal != null) return@LaunchedEffect
+        if (homeResumes == 0 || premiumModal != null || showDefaultPrompt) return@LaunchedEffect
         delay(LAUNCH_SHEET_DELAY_MS)
         // Not before the first video, not over the "get started" card while there are no videos
         // to show, and not over the notification question asked on this visit.
         val now = viewModel.state.value
         if (!now.hasPlayed || (now.stats?.videoCount ?: 0) == 0 || askedNotificationsThisVisit) return@LaunchedEffect
+        if (premiumModal == null && defaultPrompter.shouldAsk(now.hasPlayed, isTvForPrompt)) {
+            defaultPrompter.recordShown()
+            showDefaultPrompt = true
+            Analytics.log(context, Analytics.DEFAULT_PLAYER_PROMPT, "action" to "shown", "ask_number" to defaultPrompter.askCount)
+            return@LaunchedEffect
+        }
+        if (!adsSupported || defaultPrompter.askedThisRun) return@LaunchedEffect
         if (premiumModal == null && premiumViewModel.shouldOfferAtLaunch()) {
             premiumModal = "launch"
             Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "shown")
@@ -229,6 +245,9 @@ fun DashboardScreen(
             }
         }
         returnToShorts = false
+    }
+    if (showDefaultPrompt) {
+        DefaultPlayerPromptDialog(onSetDefault = setDefaultPlayer, onClose = { showDefaultPrompt = false })
     }
     Scaffold(
         contentWindowInsets = screenInsets(),
