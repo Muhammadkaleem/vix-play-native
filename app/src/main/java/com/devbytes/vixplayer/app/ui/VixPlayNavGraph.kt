@@ -170,6 +170,9 @@ private const val NOW_PLAYING_ID = -1L
 /** How long a library screen is up before the consent check and the ads SDK start. */
 private const val LIBRARY_SETTLED_MS = 1_500L
 
+/** Extra room between the banner and the tabs (or mini-player) under it, against accidental taps. */
+private val BANNER_NAV_GAP = 16.dp
+
 // ── Navigation motion system ─────────────────────────────────────────────────
 // A single classifier picks one of three motions per transition (see classifyMotion),
 // so all ~35 destinations share one coherent language with nothing configured per-screen.
@@ -542,7 +545,11 @@ fun VixPlayNavGraph(
                 // (paused) on routes without a banner, so the loaded ad survives a trip to the
                 // player or the Video tab instead of being re-requested on every return.
                 if (adsEnabled && canRequestAds) {
-                    AdBanner(visible = !isFullScreen && !inSettingsTab && !inFolderBrowser)
+                    val bannerShown = !isFullScreen && !inSettingsTab && !inFolderBrowser
+                    AdBanner(
+                        modifier = Modifier.padding(bottom = if (bannerShown) BANNER_NAV_GAP else 0.dp),
+                        visible = bannerShown,
+                    )
                 }
                 if (!isFullScreen) {
                     MiniPlayer(
