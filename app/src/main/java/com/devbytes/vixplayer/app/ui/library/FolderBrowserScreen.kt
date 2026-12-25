@@ -964,7 +964,9 @@ private fun VideoGrid(
                 AdBanner(
                     adUnitId = AdUnits.bannerVideoList,
                     unitName = "VixPlay_Banner_VideoList",
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    // Room below it, so a tap meant for the first video doesn't land on the ad.
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                    keep = true,
                 )
             }
         }

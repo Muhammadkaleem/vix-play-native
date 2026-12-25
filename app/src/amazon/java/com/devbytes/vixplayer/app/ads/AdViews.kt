@@ -17,6 +17,7 @@ fun AdBanner(
     adUnitId: String = AdUnits.bannerMain,
     unitName: String = "",
     visible: Boolean = true,
+    keep: Boolean = false,
 ) = Unit
 
 @Composable
