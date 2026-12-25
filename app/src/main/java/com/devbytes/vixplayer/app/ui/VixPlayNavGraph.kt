@@ -167,6 +167,9 @@ import kotlinx.coroutines.withContext
  */
 private const val NOW_PLAYING_ID = -1L
 
+/** How long a library screen is up before the consent check and the ads SDK start. */
+private const val LIBRARY_SETTLED_MS = 1_500L
+
 // ── Navigation motion system ─────────────────────────────────────────────────
 // A single classifier picks one of three motions per transition (see classifyMotion),
 // so all ~35 destinations share one coherent language with nothing configured per-screen.
@@ -268,6 +271,8 @@ fun VixPlayNavGraph(
     /** True once a Flexible Play update has downloaded — shows the restart Snackbar. */
     updateReady: Boolean = false,
     onInstallUpdate: () -> Unit = {},
+    /** A library screen (not the splash, a player or a feed) has been on screen for a moment. */
+    onLibraryShown: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -436,6 +441,14 @@ fun VixPlayNavGraph(
             || shownRoute == BRIEFING_ROUTE
             || shownRoute == BRIEFING_SETUP_ROUTE
             || shownRoute == BRIEFING_SETTINGS_ROUTE
+
+    // Lets the screen draw and settle first; leaving it (a video was opened) starts the wait again.
+    LaunchedEffect(isFullScreen) {
+        if (!isFullScreen) {
+            delay(LIBRARY_SETTLED_MS)
+            onLibraryShown()
+        }
+    }
 
     // "Library chrome" excludes Settings — no ads while configuring the app or reading
     // legal text. Players/splash are already excluded by isFullScreen.

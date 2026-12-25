@@ -38,6 +38,6 @@ class ProLaunchOffer @Inject constructor(
     suspend fun onClosed(watched: Boolean) = store.recordProSheetResult(watched)
 
     private companion object {
-        const val CONSENT_WAIT_MS = 5_000L
+        const val CONSENT_WAIT_MS = 7_000L
     }
 }

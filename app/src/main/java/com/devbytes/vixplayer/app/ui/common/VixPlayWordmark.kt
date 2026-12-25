@@ -7,16 +7,12 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -47,9 +43,13 @@ import kotlin.math.sin
 
 /**
  * The VixPlay logo: "VixPlay" in brush lettering (Kaushan Script) with the brand colours flowing
- * through it. On Home and the Video tab every few seconds a wave runs along the letters, and the
- * first time the header appears after launch the word is painted on from left to right
+ * through it. Each time the header appears a wave runs along the letters and the colours go round
+ * once, then it rests; the first time after launch the word is also painted on from left to right
  * ([paintOnce]). With the system's animations off it is drawn still.
+ *
+ * It must come to rest: while anything on screen moves, every frame is drawn again. Moving all the
+ * time, it kept the drawing thread busy for as long as Home was open (~65 % of a core on an
+ * emulator, 0 at rest) and every scroll had to share it.
  *
  * Drawn rather than composed: each letter is measured once, then drawn at its place in the word
  * (kerning kept) and lifted by the wave; the gradient is laid over the letters with SrcIn in an
@@ -91,13 +91,14 @@ fun VixPlayWordmark(
     val widthPx = word.size.width + 2 * padX
     val heightPx = word.size.height - inkTop + padTop + with(density) { 2.dp.toPx() }
 
-    val clock: State<Float>? = if (still) null else {
-        rememberInfiniteTransition(label = "wordmark").animateFloat(
-            initialValue = 0f,
-            targetValue = WordmarkMotion.CYCLE_MS.toFloat(),
-            animationSpec = infiniteRepeatable(tween(WordmarkMotion.CYCLE_MS, easing = LinearEasing), RepeatMode.Restart),
-            label = "wordmarkClock",
-        )
+    val clock = remember { Animatable(0f) }
+    LaunchedEffect(still) {
+        if (!still) {
+            clock.animateTo(
+                WordmarkMotion.CYCLE_MS.toFloat(),
+                tween(WordmarkMotion.CYCLE_MS, easing = LinearEasing),
+            )
+        }
     }
     // Paint-on: once per launch, wherever the header first appears.
     val paint = remember {
@@ -129,13 +130,13 @@ fun VixPlayWordmark(
                 )
                 val feather = fontPx * 0.8f
                 onDrawBehind {
-                    val t = clock?.value ?: -1f
+                    val t = clock.value
                     letters.forEachIndexed { i, letter ->
-                        val lift = if (t < 0f || liftPx == 0f) 0f else WordmarkMotion.lift(t, i) * liftPx
+                        val lift = if (liftPx == 0f) 0f else WordmarkMotion.lift(t, i) * liftPx
                         // Only the alpha matters: the gradient below replaces the colour.
                         drawText(letter.layout, color = Color.Black, topLeft = Offset(padX + letter.x, padTop - inkTop - lift))
                     }
-                    val shift = if (t < 0f) 0f else (t / WordmarkMotion.CYCLE_MS) * WordmarkMotion.FLOWS_PER_CYCLE * tile
+                    val shift = WordmarkMotion.flow(t) * tile
                     // Moves the pattern right, the way the wave travels.
                     translate(left = shift) {
                         drawRect(gradient, topLeft = Offset(-shift, 0f), size = size, blendMode = BlendMode.SrcIn)
@@ -168,10 +169,8 @@ private object WordmarkIntro {
 
 /** Timing of the logo's motion. Pure, so it can be tested off-device. */
 internal object WordmarkMotion {
-    /** One cycle: the wave passes at its start, then the letters rest. */
-    const val CYCLE_MS = 5_000
-    /** The colours go round twice per cycle (2.5 s per lap). */
-    const val FLOWS_PER_CYCLE = 2
+    /** The whole motion: the wave passes at its start while the colours go round once. */
+    const val CYCLE_MS = 2_500
     /** How far a letter rises at the crest. */
     const val LIFT_DP = 5f
     /** How long one letter takes to rise and settle. */
@@ -180,6 +179,13 @@ internal object WordmarkMotion {
     const val STAGGER_MS = 70f
     /** How long the first-launch paint-on takes. */
     const val PAINT_MS = 900
+
+    /**
+     * How far round the colours are at [timeMs], in laps: quick at first, slowing to a stop after
+     * exactly one lap, where the word looks as it did at the start.
+     */
+    fun flow(timeMs: Float): Float =
+        LinearOutSlowInEasing.transform((timeMs / CYCLE_MS).coerceIn(0f, 1f))
 
     /** Lift of letter [index] at [timeMs] into the cycle: 0 at rest, 1 at the crest. */
     fun lift(timeMs: Float, index: Int): Float {

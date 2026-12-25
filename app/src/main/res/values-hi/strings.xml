@@ -494,13 +494,14 @@
     <string name="no_banner_or_inline_ads">कोई बैनर या बीच के विज्ञापन नहीं</string>
     <string name="nothing_between_you_and_the_next_video">आपके और अगले वीडियो के बीच कुछ नहीं</string>
     <string name="no_full_screen_ads">कोई फ़ुल-स्क्रीन विज्ञापन नहीं</string>
+    <string name="no_banners">कोई बैनर नहीं</string>
     <string name="background_play_equalizer_speed_sleep_timer_and">बैकग्राउंड प्ले, इक्वलाइज़र, गति, स्लीप टाइमर और हर फ़ॉर्मेट — Pro हो या न हो</string>
     <string name="everything_else_stays_free">बाकी सब मुफ़्त रहता है</string>
-    <string name="no_banners">कोई बैनर नहीं</string>
-    <string name="of_pro_left_bank_up_to">Pro बाकी · %1$s तक जमा करें</string>
-    <string name="free_optional_stack_more_ads_for_more_time">मुफ़्त। वैकल्पिक। ज़्यादा समय के लिए ज़्यादा विज्ञापन देखें।</string>
     <string name="loading_ad">विज्ञापन लोड हो रहा है…</string>
     <string name="watch_ad_go_ad_free">विज्ञापन देखें · विज्ञापन-मुक्त हों</string>
+    <string name="time_without_ads">%1$s बिना विज्ञापन</string>
+    <string name="pro_card_offer_body">एक छोटा विज्ञापन देखें</string>
+    <string name="pro_card_active_body">और समय जोड़ें, %1$s तक</string>
     <string name="vix_play_pro">Vix Play Pro</string>
     <string name="watch_a_short_ad_earn_ad_free_stack_up_to">एक छोटा विज्ञापन देखें — %1$s बिना विज्ञापन पाएँ। %2$s तक जमा करें।</string>
     <string name="one_short_ad_no_payment_no_account">एक छोटा विज्ञापन • कोई भुगतान नहीं • कोई खाता नहीं</string>
@@ -550,6 +551,7 @@
     <string name="subtitles_added">सबटाइटल जोड़े गए%1$s</string>
     <string name="share_screenshot">स्क्रीनशॉट शेयर करें</string>
     <string name="can_t_reach_the_server_check_your_connection_and">सर्वर तक नहीं पहुँच सके। अपना कनेक्शन और URL जाँचें।</string>
+    <string name="shared_video_no_access">जिस ऐप ने यह वीडियो साझा किया, उसने VixPlay को इसे पढ़ने नहीं दिया। वापस जाकर उसी ऐप से इसे दोबारा खोलें।</string>
     <string name="access_denied_or_not_found_check_the_url_or_cred">पहुँच से इनकार या नहीं मिला। URL या क्रेडेंशियल जाँचें।</string>
     <string name="this_link_doesn_t_point_to_a_playable_stream">यह लिंक चलने लायक स्ट्रीम की ओर नहीं ले जाता।</string>
     <string name="all_languages">सभी भाषाएँ</string>
@@ -737,7 +739,6 @@
     <string name="season">सीज़न %1$s</string>
     <string name="episode">एपिसोड %1$s</string>
     <string name="left_2">%1$s बाकी · %2$s%%</string>
-    <string name="watch_1_ad_get_of_pro">1 विज्ञापन देखें, %1$s Pro पाएँ</string>
     <string name="extend">%1$s बढ़ाएँ</string>
     <string name="watch_ad_earn">विज्ञापन देखें · %1$s पाएँ</string>
     <string name="expires">%1$s को खत्म</string>

@@ -494,13 +494,14 @@
     <string name="no_banner_or_inline_ads">Sin banners ni anuncios intercalados</string>
     <string name="nothing_between_you_and_the_next_video">Nada entre tú y el siguiente video</string>
     <string name="no_full_screen_ads">Sin anuncios a pantalla completa</string>
+    <string name="no_banners">Sin banners</string>
     <string name="background_play_equalizer_speed_sleep_timer_and">Reproducción en segundo plano, ecualizador, velocidad, temporizador y todos los formatos, con o sin Pro</string>
     <string name="everything_else_stays_free">Todo lo demás sigue siendo gratis</string>
-    <string name="no_banners">Sin banners</string>
-    <string name="of_pro_left_bank_up_to">de Pro restante · acumula hasta %1$s</string>
-    <string name="free_optional_stack_more_ads_for_more_time">Gratis. Opcional. Mira más anuncios para tener más tiempo.</string>
     <string name="loading_ad">Cargando anuncio…</string>
     <string name="watch_ad_go_ad_free">Ver anuncio · Quitar anuncios</string>
+    <string name="time_without_ads">%1$s sin anuncios</string>
+    <string name="pro_card_offer_body">Mira un anuncio corto</string>
+    <string name="pro_card_active_body">Suma más tiempo, hasta %1$s</string>
     <string name="vix_play_pro">Vix Play Pro</string>
     <string name="watch_a_short_ad_earn_ad_free_stack_up_to">Mira un anuncio corto y gana %1$s sin anuncios. Acumula hasta %2$s.</string>
     <string name="one_short_ad_no_payment_no_account">Un anuncio corto • Sin pagos • Sin cuenta</string>
@@ -550,6 +551,7 @@
     <string name="subtitles_added">Subtítulos añadidos%1$s</string>
     <string name="share_screenshot">Compartir captura</string>
     <string name="can_t_reach_the_server_check_your_connection_and">No se puede acceder al servidor. Revisa tu conexión y la URL.</string>
+    <string name="shared_video_no_access">La app que compartió este vídeo no permitió que VixPlay lo leyera. Vuelve atrás y ábrelo de nuevo desde esa app.</string>
     <string name="access_denied_or_not_found_check_the_url_or_cred">Acceso denegado o no encontrado. Revisa la URL o las credenciales.</string>
     <string name="this_link_doesn_t_point_to_a_playable_stream">Este enlace no apunta a una transmisión reproducible.</string>
     <string name="all_languages">Todos los idiomas</string>
@@ -737,7 +739,6 @@
     <string name="season">Temporada %1$s</string>
     <string name="episode">Episodio %1$s</string>
     <string name="left_2">Quedan %1$s · %2$s%%</string>
-    <string name="watch_1_ad_get_of_pro">Mira 1 anuncio y consigue %1$s de Pro</string>
     <string name="extend">Ampliar %1$s</string>
     <string name="watch_ad_earn">Ver anuncio · Gana %1$s</string>
     <string name="expires">Caduca %1$s</string>

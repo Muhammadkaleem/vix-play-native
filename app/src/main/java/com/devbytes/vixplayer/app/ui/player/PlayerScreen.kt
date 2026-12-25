@@ -1531,10 +1531,7 @@ fun PlayerScreen(
     ) {
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
-                    // Controller off before the player is attached: attaching shows Media3's
-                    // own controller, and turning it off afterwards fades it out over the video.
-                    useController = false
+                newVideoView(ctx).apply {
                     this.player = player
                     keepScreenOn = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -1578,524 +1575,559 @@ fun PlayerScreen(
             zoomOffsetY = { ui.zoomOffset.y },
         )
 
-        DoubleTapSeekOverlay(
-            side = ui.doubleTapSide,
-            accumulatedMs = ui.accumulatedSeekMs,
-            triggerKey = ui.doubleTapKey,
-            modifier = Modifier.fillMaxSize(),
-        )
+        // Gesture and status indicators, subtitle sync.
+        PlayerPart {
+            DoubleTapSeekOverlay(
+                side = ui.doubleTapSide,
+                accumulatedMs = ui.accumulatedSeekMs,
+                triggerKey = ui.doubleTapKey,
+                modifier = Modifier.fillMaxSize(),
+            )
 
-        GestureHud(
-            kind = ui.hudKind,
-            fraction = ui.hudFraction,
-            modifier = Modifier.fillMaxSize(),
-        )
+            GestureHud(
+                kind = ui.hudKind,
+                fraction = ui.hudFraction,
+                modifier = Modifier.fillMaxSize(),
+            )
 
-        // Surface-gesture scrub: frame + timecode + delta + active precision tier.
-        AnimatedVisibility(
-            visible = ui.scrubbing,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            ScrubPreview(
-                frame = ui.scrubFrame,
-                targetMs = ui.scrubTargetMs,
-                deltaMs = ui.scrubTargetMs - ui.scrubStartPos,
-                tierLabel = ui.scrubPrecision.label,
-                chapterTitle = chapters.titleAt(ui.scrubTargetMs),
+            // Surface-gesture scrub: frame + timecode + delta + active precision tier.
+            AnimatedVisibility(
+                visible = ui.scrubbing,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                ScrubPreview(
+                    frame = ui.scrubFrame,
+                    targetMs = ui.scrubTargetMs,
+                    deltaMs = ui.scrubTargetMs - ui.scrubStartPos,
+                    tierLabel = ui.scrubPrecision.label,
+                    chapterTitle = chapters.titleAt(ui.scrubTargetMs),
+                )
+            }
+
+            // Inline over-video speed picker (replaces the old bottom sheet). Gated like the
+            // other player surfaces; freezes the controls auto-hide via controlsHeldOpen.
+            SpeedControlPill(
+                visible = ui.speedPillOpen && !ui.locked && !ui.pipMode && ui.playbackError == null,
+                currentSpeed = playbackSpeed,
+                onSelect = { viewModel.setPlaybackSpeed(it) },
+                onDismiss = { ui.speedPillOpen = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Long-press speed booster's indicator. It takes no touches: the finger stays on the
+            // video, whose gesture layer drives it (and never starts a hold while locked or zoomed).
+            SpeedBoostHud(
+                state = speedBoost,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Cycled in-place from the panel, where the tile already shows the new value — so the
+            // confirmation toast is suppressed while the panel is open (it would overlap it).
+            AspectHud(
+                visible = ui.showAspectHud && !ui.optionsPanelOpen,
+                mode = ui.aspectMode,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            OrientationHud(
+                visible = ui.showOrientationHud && !ui.optionsPanelOpen,
+                mode = ui.orientationMode,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            SleepTimerHud(
+                visible = ui.showSleepHud,
+                label = ui.sleepHudLabel,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            ScreenshotHud(
+                visible = ui.showScreenshotHud,
+                label = ui.screenshotHudLabel,
+                actionLabel = ui.lastScreenshotUri?.let { AppText.get(R.string.share) },
+                onAction = ui.lastScreenshotUri?.let { uri ->
+                    {
+                        ui.showScreenshotHud = false
+                        shareScreenshot(context, uri)
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Sync adjust — interactive, so it renders above the gesture layer. Hidden in
+            // PiP and while locked, like the rest of the chrome.
+            SubtitleSyncHud(
+                visible = ui.showSyncHud && !ui.locked && !ui.pipMode && ui.playbackError == null,
+                offsetMs = ui.subtitleOffsetMs,
+                onStep = { stepSubtitleOffset(it) },
+                onReset = { if (ui.subtitleOffsetMs != 0L) stepSubtitleOffset(-ui.subtitleOffsetMs) },
+                onDone = { ui.showSyncHud = false },
+                modifier = Modifier.fillMaxSize(),
             )
         }
 
-        // Inline over-video speed picker (replaces the old bottom sheet). Gated like the
-        // other player surfaces; freezes the controls auto-hide via controlsHeldOpen.
-        SpeedControlPill(
-            visible = ui.speedPillOpen && !ui.locked && !ui.pipMode && ui.playbackError == null,
-            currentSpeed = playbackSpeed,
-            onSelect = { viewModel.setPlaybackSpeed(it) },
-            onDismiss = { ui.speedPillOpen = false },
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Long-press speed booster's indicator. It takes no touches: the finger stays on the
-        // video, whose gesture layer drives it (and never starts a hold while locked or zoomed).
-        SpeedBoostHud(
-            state = speedBoost,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Cycled in-place from the panel, where the tile already shows the new value — so the
-        // confirmation toast is suppressed while the panel is open (it would overlap it).
-        AspectHud(
-            visible = ui.showAspectHud && !ui.optionsPanelOpen,
-            mode = ui.aspectMode,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        OrientationHud(
-            visible = ui.showOrientationHud && !ui.optionsPanelOpen,
-            mode = ui.orientationMode,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        SleepTimerHud(
-            visible = ui.showSleepHud,
-            label = ui.sleepHudLabel,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        ScreenshotHud(
-            visible = ui.showScreenshotHud,
-            label = ui.screenshotHudLabel,
-            actionLabel = ui.lastScreenshotUri?.let { AppText.get(R.string.share) },
-            onAction = ui.lastScreenshotUri?.let { uri ->
-                {
-                    ui.showScreenshotHud = false
-                    shareScreenshot(context, uri)
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Sync adjust — interactive, so it renders above the gesture layer. Hidden in
-        // PiP and while locked, like the rest of the chrome.
-        SubtitleSyncHud(
-            visible = ui.showSyncHud && !ui.locked && !ui.pipMode && ui.playbackError == null,
-            offsetMs = ui.subtitleOffsetMs,
-            onStep = { stepSubtitleOffset(it) },
-            onReset = { if (ui.subtitleOffsetMs != 0L) stepSubtitleOffset(-ui.subtitleOffsetMs) },
-            onDone = { ui.showSyncHud = false },
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Skip intro: the marking panel (interactive, like sync) and the skip pill.
-        val showKey = ui.upNext.showKey
-        IntroMarkHud(
-            visible = ui.showIntroHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
-            positionMs = ui.introPositionMs,
-            startMs = ui.markStartMs,
-            endMs = ui.markEndMs,
-            error = introMarkError(ui.markStartMs, ui.markEndMs, player.duration),
-            existing = ui.intro.source,
-            detecting = ui.introDetecting,
-            autoSkip = ui.intro.autoSkip,
-            onSetStart = { ui.markStartMs = player.currentPosition },
-            onSetEnd = { ui.markEndMs = player.currentPosition },
-            onSaveForShow = { saveIntroMarks(episodeOnly = false) },
-            onSaveForEpisode = { saveIntroMarks(episodeOnly = true) },
-            onRemove = {
-                val source = ui.intro.source ?: return@IntroMarkHud
-                scope.launch {
-                    showKey?.let { viewModel.removeIntro(it, source) }
-                    Analytics.log(context, Analytics.INTRO_MARKED, "scope" to "removed")
-                    reloadIntro()
-                    ui.markStartMs = ui.intro.window?.startMs
-                    ui.markEndMs = ui.intro.window?.endMs
-                }
-            },
-            onToggleAutoSkip = {
-                scope.launch {
-                    showKey?.let { viewModel.setIntroAutoSkip(it, !ui.intro.autoSkip) }
-                    reloadIntro()
-                }
-            },
-            onClose = { ui.showIntroHud = false },
-            modifier = Modifier.fillMaxSize(),
-        )
-        // End credits: the marking card, for shows where detection found none or the wrong place.
-        fun saveCreditsMark(episodeOnly: Boolean) {
-            val key = showKey ?: return
-            val start = ui.markCreditsStartMs ?: return
-            if (creditsMarkError(start, player.duration) != null) return
-            viewModel.saveCredits(key, start, player.duration, episodeOnly)
-            Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (episodeOnly) "episode" else "show")
-            scope.launch { reloadIntro() }
-            ui.showCreditsHud = false
-            // Marked while sitting in them — don't start counting down to the next episode now.
-            ui.watchingCreditsUri = ui.currentUri
-        }
-        CreditsMarkHud(
-            visible = ui.showCreditsHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
-            positionMs = ui.introPositionMs,
-            startMs = ui.markCreditsStartMs,
-            error = creditsMarkError(ui.markCreditsStartMs, player.duration),
-            existing = ui.creditsSource,
-            detecting = ui.introDetecting,
-            alwaysWatch = ui.alwaysWatchCredits,
-            onToggleAlwaysWatch = {
-                val key = showKey ?: return@CreditsMarkHud
-                ui.alwaysWatchCredits = !ui.alwaysWatchCredits
-                viewModel.setAlwaysWatchCredits(key, ui.alwaysWatchCredits)
-                Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (ui.alwaysWatchCredits) "always_watch" else "always_watch_off")
-            },
-            onSetStart = { ui.markCreditsStartMs = player.currentPosition },
-            onSaveForShow = { saveCreditsMark(episodeOnly = false) },
-            onSaveForEpisode = { saveCreditsMark(episodeOnly = true) },
-            onRemove = {
-                val source = ui.creditsSource ?: return@CreditsMarkHud
-                showKey?.let { viewModel.removeCredits(it, source) }
-                Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to "removed")
-                scope.launch {
-                    reloadIntro()
-                    ui.markCreditsStartMs = ui.credits?.startMs
-                }
-            },
-            onClose = { ui.showCreditsHud = false },
-            modifier = Modifier.fillMaxSize(),
-        )
-        val introChromeAllowed = !ui.showIntroHud && !ui.locked && !ui.pipMode && ui.playbackError == null && !ui.ended
-        val offerSkip = ui.intro.window?.offersSkipAt(ui.introPositionMs) == true && !ui.showIntroSkipped
-        SkipIntroPill(
-            visible = introChromeAllowed && (offerSkip || ui.showIntroSkipped),
-            label = if (ui.showIntroSkipped) AppText.get(R.string.intro_skipped) else AppText.get(R.string.skip_intro),
-            actionLabel = if (ui.showIntroSkipped) AppText.get(R.string.watch) else null,
-            onClick = {
-                val window = ui.intro.window ?: return@SkipIntroPill
-                if (ui.showIntroSkipped) {
-                    ui.showIntroSkipped = false
-                    player.seekTo(window.startMs)
-                } else {
-                    player.seekTo(window.endMs)
-                    Analytics.log(context, Analytics.INTRO_SKIP, "source" to "button")
-                }
-                ui.introPositionMs = player.currentPosition
-            },
-            focusRequester = skipIntroFocus,
-            modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
-        )
-
-        NextEpisodePill(
-            visible = offerNextEpisode,
-            countdownSeconds = ui.creditsCountdown,
-            countdownProgress = ui.creditsCountdown?.let { 1f - it.toFloat() / CREDITS_COUNTDOWN_S },
-            onNext = { nextFromCredits("credits_next") },
-            onWatchCredits = {
+        // Skip intro and end credits: marking cards and pills.
+        PlayerPart {
+            // Skip intro: the marking panel (interactive, like sync) and the skip pill.
+            val showKey = ui.upNext.showKey
+            IntroMarkHud(
+                visible = ui.showIntroHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
+                positionMs = ui.introPositionMs,
+                startMs = ui.markStartMs,
+                endMs = ui.markEndMs,
+                error = introMarkError(ui.markStartMs, ui.markEndMs, player.duration),
+                existing = ui.intro.source,
+                detecting = ui.introDetecting,
+                autoSkip = ui.intro.autoSkip,
+                onSetStart = { ui.markStartMs = player.currentPosition },
+                onSetEnd = { ui.markEndMs = player.currentPosition },
+                onSaveForShow = { saveIntroMarks(episodeOnly = false) },
+                onSaveForEpisode = { saveIntroMarks(episodeOnly = true) },
+                onRemove = {
+                    val source = ui.intro.source ?: return@IntroMarkHud
+                    scope.launch {
+                        showKey?.let { viewModel.removeIntro(it, source) }
+                        Analytics.log(context, Analytics.INTRO_MARKED, "scope" to "removed")
+                        reloadIntro()
+                        ui.markStartMs = ui.intro.window?.startMs
+                        ui.markEndMs = ui.intro.window?.endMs
+                    }
+                },
+                onToggleAutoSkip = {
+                    scope.launch {
+                        showKey?.let { viewModel.setIntroAutoSkip(it, !ui.intro.autoSkip) }
+                        reloadIntro()
+                    }
+                },
+                onClose = { ui.showIntroHud = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+            // End credits: the marking card, for shows where detection found none or the wrong place.
+            fun saveCreditsMark(episodeOnly: Boolean) {
+                val key = showKey ?: return
+                val start = ui.markCreditsStartMs ?: return
+                if (creditsMarkError(start, player.duration) != null) return
+                viewModel.saveCredits(key, start, player.duration, episodeOnly)
+                Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (episodeOnly) "episode" else "show")
+                scope.launch { reloadIntro() }
+                ui.showCreditsHud = false
+                // Marked while sitting in them — don't start counting down to the next episode now.
                 ui.watchingCreditsUri = ui.currentUri
-                logUpNext("watch_credits")
-            },
-            focusRequester = nextEpisodeFocus,
-            modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
-        )
-        // On TV a pill that appears over playback takes focus, so OK presses it.
-        val skipPillUp = introChromeAllowed && (offerSkip || ui.showIntroSkipped)
-        LaunchedEffect(isTv, skipPillUp) {
-            if (isTv && skipPillUp && !hudShown) { delay(150); runCatching { skipIntroFocus.requestFocus() } }
-        }
-        LaunchedEffect(isTv, offerNextEpisode) {
-            if (isTv && offerNextEpisode && !hudShown) { delay(150); runCatching { nextEpisodeFocus.requestFocus() } }
-        }
+            }
+            CreditsMarkHud(
+                visible = ui.showCreditsHud && showKey != null && !ui.locked && !ui.pipMode && ui.playbackError == null,
+                positionMs = ui.introPositionMs,
+                startMs = ui.markCreditsStartMs,
+                error = creditsMarkError(ui.markCreditsStartMs, player.duration),
+                existing = ui.creditsSource,
+                detecting = ui.introDetecting,
+                alwaysWatch = ui.alwaysWatchCredits,
+                onToggleAlwaysWatch = {
+                    val key = showKey ?: return@CreditsMarkHud
+                    ui.alwaysWatchCredits = !ui.alwaysWatchCredits
+                    viewModel.setAlwaysWatchCredits(key, ui.alwaysWatchCredits)
+                    Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to if (ui.alwaysWatchCredits) "always_watch" else "always_watch_off")
+                },
+                onSetStart = { ui.markCreditsStartMs = player.currentPosition },
+                onSaveForShow = { saveCreditsMark(episodeOnly = false) },
+                onSaveForEpisode = { saveCreditsMark(episodeOnly = true) },
+                onRemove = {
+                    val source = ui.creditsSource ?: return@CreditsMarkHud
+                    showKey?.let { viewModel.removeCredits(it, source) }
+                    Analytics.log(context, Analytics.CREDITS_MARKED, "scope" to "removed")
+                    scope.launch {
+                        reloadIntro()
+                        ui.markCreditsStartMs = ui.credits?.startMs
+                    }
+                },
+                onClose = { ui.showCreditsHud = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+            val introChromeAllowed = !ui.showIntroHud && !ui.locked && !ui.pipMode && ui.playbackError == null && !ui.ended
+            val offerSkip = ui.intro.window?.offersSkipAt(ui.introPositionMs) == true && !ui.showIntroSkipped
+            SkipIntroPill(
+                visible = introChromeAllowed && (offerSkip || ui.showIntroSkipped),
+                label = if (ui.showIntroSkipped) AppText.get(R.string.intro_skipped) else AppText.get(R.string.skip_intro),
+                actionLabel = if (ui.showIntroSkipped) AppText.get(R.string.watch) else null,
+                onClick = {
+                    val window = ui.intro.window ?: return@SkipIntroPill
+                    if (ui.showIntroSkipped) {
+                        ui.showIntroSkipped = false
+                        player.seekTo(window.startMs)
+                    } else {
+                        player.seekTo(window.endMs)
+                        Analytics.log(context, Analytics.INTRO_SKIP, "source" to "button")
+                    }
+                    ui.introPositionMs = player.currentPosition
+                },
+                focusRequester = skipIntroFocus,
+                modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
+            )
 
-        // Buffering spinner — hidden once the first frame is ready or on error.
-        if (ui.isBuffering && ui.playbackError == null && !ui.pipMode) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = OnScrim)
+            NextEpisodePill(
+                visible = offerNextEpisode,
+                countdownSeconds = ui.creditsCountdown,
+                countdownProgress = ui.creditsCountdown?.let { 1f - it.toFloat() / CREDITS_COUNTDOWN_S },
+                onNext = { nextFromCredits("credits_next") },
+                onWatchCredits = {
+                    ui.watchingCreditsUri = ui.currentUri
+                    logUpNext("watch_credits")
+                },
+                focusRequester = nextEpisodeFocus,
+                modifier = Modifier.fillMaxSize().offset { IntOffset(0, -hudClearance.pillRaise()) },
+            )
+            // On TV a pill that appears over playback takes focus, so OK presses it.
+            val skipPillUp = introChromeAllowed && (offerSkip || ui.showIntroSkipped)
+            LaunchedEffect(isTv, skipPillUp) {
+                if (isTv && skipPillUp && !hudShown) { delay(150); runCatching { skipIntroFocus.requestFocus() } }
+            }
+            LaunchedEffect(isTv, offerNextEpisode) {
+                if (isTv && offerNextEpisode && !hudShown) { delay(150); runCatching { nextEpisodeFocus.requestFocus() } }
             }
         }
 
-        PlayerHud(
-            player = player,
-            // Hidden once the video ends (Up Next owns the surface) and whenever any exclusive
-            // overlay is active (panel/sheet/speed pill/gesture slider/scrub) — only the
-            // actively-used control shows.
-            visible = hudShown && !casting,
-            title = title,
-            skin = skin,
-            onBack = onBack,
-            aspectMode = ui.aspectMode,
-            orientationLabel = ui.orientationMode.label,
-            sleepTimerLabel = sleepTimerLabel,
-            // Shown whenever the clip carries audio — the top-right audio-track control. The
-            // picker lists the track(s) with language/label; switching needs 2+ tracks.
-            showAudioTrack = audioTracks.isNotEmpty(),
-            showPip = supportsPip,
-            showCast = castState is CastController.State.Ready ||
-                castState is CastController.State.Connecting || castState is CastController.State.Connected,
-            onCastClick = { ui.currentSheet = PlayerSheet.Cast },
-            onCycleAspect = {
-                ui.aspectMode = ui.aspectMode.next()
-                ui.aspectHudKey++
-            },
-            onCycleOrientation = {
-                ui.orientationMode = ui.orientationMode.next()
-                ui.orientationHudKey++
-            },
-            onSpeedClick = { ui.speedPillOpen = true },
-            // Non-1× speed shown loud in the HUD so a stray boost is never silently stuck.
-            speedLabel = playbackSpeed.takeIf { it != 1f }?.let { formatSpeed(it) },
-            onSubtitlesClick = { ui.currentSheet = PlayerSheet.Subtitles },
-            onAudioClick = { ui.currentSheet = PlayerSheet.Audio },
-            onEnterPip = { enterPip() },
-            onSleepTimerClick = { ui.currentSheet = PlayerSheet.SleepTimer },
-            onScreenshotClick = { takeScreenshot() },
-            onFileInfoClick = { ui.currentSheet = PlayerSheet.FileInfo },
-            onLockClick = { ui.locked = true; ui.controlsVisible = false },
-            onMoreClick = { ui.optionsPanelOpen = true },
-            onScrubbingChange = { ui.seekBarDragging = it },
-            frameLoader = { thumbnails.frameAt(it) },
-            showLock = !isTv,
-            playFocusRequester = playFocus,
-            chapters = chapters,
-            onChaptersClick = { ui.currentSheet = PlayerSheet.Chapters },
-            clearance = hudClearance,
-            modifier = Modifier.fillMaxSize(),
-        )
+        // The controls, the lock and the resume chip.
+        PlayerPart {
+            // Buffering spinner — hidden once the first frame is ready or on error.
+            if (ui.isBuffering && ui.playbackError == null && !ui.pipMode) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = OnScrim)
+                }
+            }
 
-        // Gesture-lock surface — only the unlock chip is live.
-        if (ui.locked && ui.playbackError == null) {
-            LockOverlay(
-                onUnlock = { ui.locked = false; ui.controlsVisible = true },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        // Transient resume affordance — sits above the HUD controls, taps fall through.
-        AnimatedVisibility(
-            visible = ui.showResumeChip && ui.playbackError == null && !ui.pipMode && !ui.locked && !exclusiveOverlayActive,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                // On TV it clears the seek bar, so ↑ from the seek bar reaches Restart (focus search
-                // passes over anything overlapping the control it starts from).
-                .padding(bottom = if (isTv) 144.dp else 96.dp)
-                .offset { IntOffset(0, -hudClearance.pillRaise()) },
-        ) {
-            ResumeChip(
-                positionMs = resumePos,
-                onRestart = {
-                    player.seekTo(0L)
-                    ui.showResumeChip = false
-                },
-            )
-        }
-
-        // Terminal finished state — Up Next with autoplay/confirm per the preference matrix.
-        // Not after an undecodable video: the "can't play" overlay owns that end state.
-        if (ui.ended && ui.playbackError == null && ui.unsupportedVideoMime == null && !ui.pipMode && !ui.sleepPausedByTimer) {
-            UpNextOverlay(
-                currentUri = ui.currentUri,
-                upcoming = ui.upNext.upcoming,
-                next = nextVideo,
-                positionLabel = ui.upNext.positionLabel,
-                showTitle = ui.upNext.showTitle,
-                episodeCodes = ui.upNext.codes,
-                autoplayEnabled = autoplayNext,
-                confirmMode = confirmMode && !ui.autoplaySuppressed,
-                countdownSec = ui.autoCountdown,
-                onToggleAutoplay = { viewModel.setAutoplayNext(it) },
-                onReplay = {
-                    logUpNext("replay")
-                    player.seekTo(0L)
-                    player.playWhenReady = true
-                    ui.ended = false
-                    ui.autoplaySuppressed = false
-                },
-                onPlay = { video, dontAsk ->
-                    // Don't-ask + Play Next → remember autoplay ON for next time.
-                    if (dontAsk) viewModel.setAutoplayNext(true)
-                    logUpNext(if (video == nextVideo) "play_next" else "pick")
-                    playNext(video)
-                },
-                onNotNow = { dontAsk ->
-                    logUpNext(if (ui.autoCountdown != null) "cancel" else "not_now")
-                    // Don't-ask + Not Now → autoplay OFF and stop prompting.
-                    if (dontAsk) {
-                        viewModel.setAutoplayNext(false)
-                        viewModel.setAskBeforePlayingNext(false)
-                    }
-                    ui.autoplaySuppressed = true
-                    ui.autoCountdown = null
-                },
-                onClose = {
-                    logUpNext("close")
-                    onBack()
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        // A video track with no decoder is terminal too, but arrives via the track list
-        // rather than onPlayerError (ExoPlayer would otherwise play audio over a black frame).
-        if (ui.playbackError == null) ui.unsupportedVideoMime?.let { mime ->
-            ErrorOverlay(
-                message = AppText.get(R.string.this_device_can_t_decode_video, prettyCodec(mime)),
-                title = stringResource(R.string.can_t_play_this_video),
+            PlayerHud(
+                player = player,
+                // Hidden once the video ends (Up Next owns the surface) and whenever any exclusive
+                // overlay is active (panel/sheet/speed pill/gesture slider/scrub) — only the
+                // actively-used control shows.
+                visible = hudShown && !casting,
+                title = title,
+                skin = skin,
                 onBack = onBack,
-                onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
+                aspectMode = ui.aspectMode,
+                orientationLabel = ui.orientationMode.label,
+                sleepTimerLabel = sleepTimerLabel,
+                // Shown whenever the clip carries audio — the top-right audio-track control. The
+                // picker lists the track(s) with language/label; switching needs 2+ tracks.
+                showAudioTrack = audioTracks.isNotEmpty(),
+                showPip = supportsPip,
+                showCast = castState is CastController.State.Ready ||
+                    castState is CastController.State.Connecting || castState is CastController.State.Connected,
+                onCastClick = { ui.currentSheet = PlayerSheet.Cast },
+                onCycleAspect = {
+                    ui.aspectMode = ui.aspectMode.next()
+                    ui.aspectHudKey++
+                },
+                onCycleOrientation = {
+                    ui.orientationMode = ui.orientationMode.next()
+                    ui.orientationHudKey++
+                },
+                onSpeedClick = { ui.speedPillOpen = true },
+                // Non-1× speed shown loud in the HUD so a stray boost is never silently stuck.
+                speedLabel = playbackSpeed.takeIf { it != 1f }?.let { formatSpeed(it) },
+                onSubtitlesClick = { ui.currentSheet = PlayerSheet.Subtitles },
+                onAudioClick = { ui.currentSheet = PlayerSheet.Audio },
+                onEnterPip = { enterPip() },
+                onSleepTimerClick = { ui.currentSheet = PlayerSheet.SleepTimer },
+                onScreenshotClick = { takeScreenshot() },
+                onFileInfoClick = { ui.currentSheet = PlayerSheet.FileInfo },
+                onLockClick = { ui.locked = true; ui.controlsVisible = false },
+                onMoreClick = { ui.optionsPanelOpen = true },
+                onScrubbingChange = { ui.seekBarDragging = it },
+                frameLoader = { thumbnails.frameAt(it) },
+                showLock = !isTv,
+                playFocusRequester = playFocus,
+                chapters = chapters,
+                onChaptersClick = { ui.currentSheet = PlayerSheet.Chapters },
+                clearance = hudClearance,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Gesture-lock surface — only the unlock chip is live.
+            if (ui.locked && ui.playbackError == null) {
+                LockOverlay(
+                    onUnlock = { ui.locked = false; ui.controlsVisible = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // Transient resume affordance — sits above the HUD controls, taps fall through.
+            AnimatedVisibility(
+                visible = ui.showResumeChip && ui.playbackError == null && !ui.pipMode && !ui.locked && !exclusiveOverlayActive,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    // On TV it clears the seek bar, so ↑ from the seek bar reaches Restart (focus search
+                    // passes over anything overlapping the control it starts from).
+                    .padding(bottom = if (isTv) 144.dp else 96.dp)
+                    .offset { IntOffset(0, -hudClearance.pillRaise()) },
+            ) {
+                ResumeChip(
+                    positionMs = resumePos,
+                    onRestart = {
+                        player.seekTo(0L)
+                        ui.showResumeChip = false
+                    },
+                )
+            }
+        }
+
+        // End of the video and errors.
+        PlayerPart {
+            // Terminal finished state — Up Next with autoplay/confirm per the preference matrix.
+            // Not after an undecodable video: the "can't play" overlay owns that end state.
+            if (ui.ended && ui.playbackError == null && ui.unsupportedVideoMime == null && !ui.pipMode && !ui.sleepPausedByTimer) {
+                UpNextOverlay(
+                    currentUri = ui.currentUri,
+                    upcoming = ui.upNext.upcoming,
+                    next = nextVideo,
+                    positionLabel = ui.upNext.positionLabel,
+                    showTitle = ui.upNext.showTitle,
+                    episodeCodes = ui.upNext.codes,
+                    autoplayEnabled = autoplayNext,
+                    confirmMode = confirmMode && !ui.autoplaySuppressed,
+                    countdownSec = ui.autoCountdown,
+                    onToggleAutoplay = { viewModel.setAutoplayNext(it) },
+                    onReplay = {
+                        logUpNext("replay")
+                        player.seekTo(0L)
+                        player.playWhenReady = true
+                        ui.ended = false
+                        ui.autoplaySuppressed = false
+                    },
+                    onPlay = { video, dontAsk ->
+                        // Don't-ask + Play Next → remember autoplay ON for next time.
+                        if (dontAsk) viewModel.setAutoplayNext(true)
+                        logUpNext(if (video == nextVideo) "play_next" else "pick")
+                        playNext(video)
+                    },
+                    onNotNow = { dontAsk ->
+                        logUpNext(if (ui.autoCountdown != null) "cancel" else "not_now")
+                        // Don't-ask + Not Now → autoplay OFF and stop prompting.
+                        if (dontAsk) {
+                            viewModel.setAutoplayNext(false)
+                            viewModel.setAskBeforePlayingNext(false)
+                        }
+                        ui.autoplaySuppressed = true
+                        ui.autoCountdown = null
+                    },
+                    onClose = {
+                        logUpNext("close")
+                        onBack()
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // A video track with no decoder is terminal too, but arrives via the track list
+            // rather than onPlayerError (ExoPlayer would otherwise play audio over a black frame).
+            if (ui.playbackError == null) ui.unsupportedVideoMime?.let { mime ->
+                ErrorOverlay(
+                    message = AppText.get(R.string.this_device_can_t_decode_video, prettyCodec(mime)),
+                    title = stringResource(R.string.can_t_play_this_video),
+                    onBack = onBack,
+                    onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // Terminal error state — actionable, never a bare crash. Network failures are the
+            // expected case for streamed URLs, so they get a recoverable message + Retry;
+            // codec failures keep the informative code string with no (futile) retry.
+            ui.playbackError?.let { error ->
+                // A file another app handed over without (or no longer with) the right to read it:
+                // nothing to do with the network, and retrying here can't help.
+                val refused = ui.currentUri.startsWith("content:") && error.isAccessRefused()
+                val networkMessage = if (refused) null else networkErrorMessageFor(error)
+                ErrorOverlay(
+                    message = networkMessage
+                        ?: if (refused) AppText.get(R.string.shared_video_no_access)
+                        else AppText.get(R.string.codec, error.errorCodeName),
+                    title = if (networkMessage != null) AppText.get(R.string.can_t_play_this_stream) else AppText.get(R.string.can_t_play_this_video),
+                    onBack = onBack,
+                    onRetry = if (networkMessage != null) {
+                        { ui.playbackError = null; player.prepare() }
+                    } else null,
+                    // Another app would be refused the same way.
+                    onOpenElsewhere = if (refused) null else { { openInAnotherApp(context, ui.currentUri) } },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // Above the Up Next / error overlays on purpose: a short clip with undecodable audio
+            // can reach its end before the 4 s pill is done, and the message must still be seen.
+            UnsupportedCodecHud(
+                visible = ui.showCodecHud && !ui.pipMode && !ui.optionsPanelOpen,
+                label = ui.codecHudLabel,
                 modifier = Modifier.fillMaxSize(),
             )
         }
 
-        // Terminal error state — actionable, never a bare crash. Network failures are the
-        // expected case for streamed URLs, so they get a recoverable message + Retry;
-        // codec failures keep the informative code string with no (futile) retry.
-        ui.playbackError?.let { error ->
-            val networkMessage = networkErrorMessageFor(error)
-            ErrorOverlay(
-                message = networkMessage ?: AppText.get(R.string.codec, error.errorCodeName),
-                title = if (networkMessage != null) AppText.get(R.string.can_t_play_this_stream) else AppText.get(R.string.can_t_play_this_video),
+        // The options panel and casting.
+        PlayerPart {
+            // Slide-out options panel (opened by the top-bar ⋮) — the new overflow surface.
+            PlayerOptionsPanel(
+                visible = ui.optionsPanelOpen,
+                values = panelValues,
+                onDismiss = { ui.optionsPanelOpen = false },
+                onSpeed = { ui.optionsPanelOpen = false; ui.speedPillOpen = true },
+                onAudio = { ui.currentSheet = PlayerSheet.Audio },
+                onSubtitles = { ui.currentSheet = PlayerSheet.Subtitles },
+                onRepeat = { cycleRepeat() },
+                onAbRepeat = { ui.abRepeat = ui.abRepeat.next(player.currentPosition) },
+                onSleepTimer = { ui.currentSheet = PlayerSheet.SleepTimer },
+                onLock = { ui.locked = true; ui.controlsVisible = false },
+                onBackgroundPlay = { viewModel.setBackgroundPlayback(!backgroundPlayback) },
+                onOrientation = { ui.orientationMode = ui.orientationMode.next(); ui.orientationHudKey++ },
+                onScreenshot = { takeScreenshot() },
+                onVideoInfo = { ui.currentSheet = PlayerSheet.FileInfo },
+                onEqualizer = onOpenEqualizer,
+                onPip = { enterPip() },
+                onFavorite = { viewModel.toggleFavorite() },
+                onPlayNext = { nextVideo?.let { playNext(it) } },
+                onShare = { shareVideo() },
+                onIntro = {
+                    ui.markStartMs = ui.intro.window?.startMs
+                    ui.markEndMs = ui.intro.window?.endMs
+                    ui.showIntroHud = true
+                },
+                onCredits = {
+                    ui.markCreditsStartMs = ui.credits?.startMs
+                    ui.showCreditsHud = true
+                },
+                onChapters = { ui.currentSheet = PlayerSheet.Chapters },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Last, so it covers every other overlay while the TV plays this file.
+            CastPlayerPanel(
+                controller = cast,
+                localPlayer = player,
+                uri = ui.currentUri,
+                title = title,
+                isPrivate = isPrivateUri(context, ui.currentUri),
+                ownsPlayer = { ownsPlayer() },
                 onBack = onBack,
-                onRetry = if (networkMessage != null) {
-                    { ui.playbackError = null; player.prepare() }
-                } else null,
-                onOpenElsewhere = { openInAnotherApp(context, ui.currentUri) },
-                modifier = Modifier.fillMaxSize(),
+                onOpenDevices = { ui.currentSheet = PlayerSheet.Cast },
+                onCastStarted = { if (ui.currentSheet == PlayerSheet.Cast) ui.currentSheet = null },
             )
         }
-
-        // Above the Up Next / error overlays on purpose: a short clip with undecodable audio
-        // can reach its end before the 4 s pill is done, and the message must still be seen.
-        UnsupportedCodecHud(
-            visible = ui.showCodecHud && !ui.pipMode && !ui.optionsPanelOpen,
-            label = ui.codecHudLabel,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Slide-out options panel (opened by the top-bar ⋮) — the new overflow surface.
-        PlayerOptionsPanel(
-            visible = ui.optionsPanelOpen,
-            values = panelValues,
-            onDismiss = { ui.optionsPanelOpen = false },
-            onSpeed = { ui.optionsPanelOpen = false; ui.speedPillOpen = true },
-            onAudio = { ui.currentSheet = PlayerSheet.Audio },
-            onSubtitles = { ui.currentSheet = PlayerSheet.Subtitles },
-            onRepeat = { cycleRepeat() },
-            onAbRepeat = { ui.abRepeat = ui.abRepeat.next(player.currentPosition) },
-            onSleepTimer = { ui.currentSheet = PlayerSheet.SleepTimer },
-            onLock = { ui.locked = true; ui.controlsVisible = false },
-            onBackgroundPlay = { viewModel.setBackgroundPlayback(!backgroundPlayback) },
-            onOrientation = { ui.orientationMode = ui.orientationMode.next(); ui.orientationHudKey++ },
-            onScreenshot = { takeScreenshot() },
-            onVideoInfo = { ui.currentSheet = PlayerSheet.FileInfo },
-            onEqualizer = onOpenEqualizer,
-            onPip = { enterPip() },
-            onFavorite = { viewModel.toggleFavorite() },
-            onPlayNext = { nextVideo?.let { playNext(it) } },
-            onShare = { shareVideo() },
-            onIntro = {
-                ui.markStartMs = ui.intro.window?.startMs
-                ui.markEndMs = ui.intro.window?.endMs
-                ui.showIntroHud = true
-            },
-            onCredits = {
-                ui.markCreditsStartMs = ui.credits?.startMs
-                ui.showCreditsHud = true
-            },
-            onChapters = { ui.currentSheet = PlayerSheet.Chapters },
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Last, so it covers every other overlay while the TV plays this file.
-        CastPlayerPanel(
-            controller = cast,
-            localPlayer = player,
-            uri = ui.currentUri,
-            title = title,
-            isPrivate = isPrivateUri(context, ui.currentUri),
-            ownsPlayer = { ownsPlayer() },
-            onBack = onBack,
-            onOpenDevices = { ui.currentSheet = PlayerSheet.Cast },
-            onCastStarted = { if (ui.currentSheet == PlayerSheet.Cast) ui.currentSheet = null },
-        )
     }
 
-    ui.currentSheet?.let { sheet ->
-        ModalBottomSheet(
-            onDismissRequest = { ui.currentSheet = null },
-            sheetState = sheetState,
-        ) {
-            when (sheet) {
-                is PlayerSheet.Subtitles -> SubtitleSheet(
-                    tracks = subtitleTracks,
-                    subtitlesDisabled = subtitlesDisabled,
-                    // A pick is remembered for the show, so its next episodes start the same way.
-                    onSelect = { id ->
-                        selectSubtitle(id)
-                        ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = true, language = ui.tracks.languageOf(id)) }
-                    },
-                    onDisableSubtitles = {
-                        disableSubtitles()
-                        ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = false, language = null) }
-                    },
-                    onLoadFromFile = { subtitlePicker.launch(arrayOf("*/*")) },
-                    offsetMs = ui.subtitleOffsetMs,
-                    onSyncOffset = {
-                        ui.currentSheet = null
-                        ui.showSyncHud = true
-                    },
-                    onStyle = { ui.currentSheet = PlayerSheet.SubtitleStyle },
-                    onSearchOnline = if (subtitleSearchAvailable) {
-                        {
-                            scope.launch {
-                                // What the file looks like: its name (and folders) say show/episode or film/year.
-                                val file = runCatching { viewModel.loadFileInfo() }.getOrNull()
-                                ui.subtitleSearchQuery = OpenSubtitles.queryFor(file?.name ?: title, file?.path)
-                                ui.currentSheet = PlayerSheet.SubtitleSearch
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                )
-                is PlayerSheet.SubtitleSearch -> SubtitleSearchSheet(
-                    initialQuery = ui.subtitleSearchQuery,
-                    video = Uri.parse(ui.currentUri),
-                    onSaved = { saved ->
-                        val subUri = Uri.fromFile(saved.file)
-                        externalSubs.add(
-                            MediaItem.SubtitleConfiguration.Builder(subUri)
-                                .setMimeType(saved.format.mimeType)
-                                .setLabel(saved.label)
-                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                                .build()
-                        )
-                        reloadWithSubtitles()
-                        viewModel.rememberSubtitle(subUri, saved.label, saved.format.mimeType)
-                        ui.currentSheet = null
-                        Analytics.log(context, Analytics.SUBTITLE_DOWNLOADED, "format" to saved.format.name.lowercase())
-                        val left = saved.remaining?.let { AppText.get(R.string.downloads_left_today, it) }.orEmpty()
-                        Toast.makeText(context, AppText.get(R.string.subtitles_added, left), Toast.LENGTH_SHORT).show()
-                    },
-                    onFailed = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
-                )
-                is PlayerSheet.SubtitleStyle -> SubtitleStyleEditor(
-                    style = subtitleStyle,
-                    onChange = { viewModel.setSubtitleStyle(it) },
-                    // The real subtitles on the video are a better preview than a sample.
-                    showPreview = false,
-                )
-                is PlayerSheet.Audio     -> AudioTrackSheet(
-                    tracks = audioTracks,
-                    onSelect = { id ->
-                        selectAudioTrack(id)
-                        ui.upNext.showKey?.let { key -> ui.tracks.languageOf(id)?.let { viewModel.rememberAudio(key, it) } }
-                    },
-                )
-                is PlayerSheet.SleepTimer -> SleepTimerSheet(
-                    activeMode = sleep.mode,
-                    onSelect = { setSleepTimer(it) },
-                )
-                is PlayerSheet.Cast      -> CastSheet(cast)
-                is PlayerSheet.FileInfo  -> FileInfoSheet(info = ui.fileInfo)
-                is PlayerSheet.Chapters  -> {
-                    val list = chapters.within(player.duration.coerceAtLeast(0L))
-                    ChapterSheet(
-                        chapters = list,
-                        currentIndex = list.indexAt(player.currentPosition),
-                        durationMs = player.duration.coerceAtLeast(0L),
-                        frameLoader = { thumbnails.frameAt(it, snap = false) },
-                        onSelect = { index ->
-                            player.seekTo(list[index].startMs)
+    PlayerPart {
+        ui.currentSheet?.let { sheet ->
+            ModalBottomSheet(
+                onDismissRequest = { ui.currentSheet = null },
+                sheetState = sheetState,
+            ) {
+                when (sheet) {
+                    is PlayerSheet.Subtitles -> SubtitleSheet(
+                        tracks = subtitleTracks,
+                        subtitlesDisabled = subtitlesDisabled,
+                        // A pick is remembered for the show, so its next episodes start the same way.
+                        onSelect = { id ->
+                            selectSubtitle(id)
+                            ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = true, language = ui.tracks.languageOf(id)) }
+                        },
+                        onDisableSubtitles = {
+                            disableSubtitles()
+                            ui.upNext.showKey?.let { viewModel.rememberSubtitles(it, on = false, language = null) }
+                        },
+                        onLoadFromFile = { subtitlePicker.launch(arrayOf("*/*")) },
+                        offsetMs = ui.subtitleOffsetMs,
+                        onSyncOffset = {
                             ui.currentSheet = null
-                            Analytics.log(context, Analytics.CHAPTER_JUMP, "source" to "list", "chapters" to list.size)
+                            ui.showSyncHud = true
+                        },
+                        onStyle = { ui.currentSheet = PlayerSheet.SubtitleStyle },
+                        onSearchOnline = if (subtitleSearchAvailable) {
+                            {
+                                scope.launch {
+                                    // What the file looks like: its name (and folders) say show/episode or film/year.
+                                    val file = runCatching { viewModel.loadFileInfo() }.getOrNull()
+                                    ui.subtitleSearchQuery = OpenSubtitles.queryFor(file?.name ?: title, file?.path)
+                                    ui.currentSheet = PlayerSheet.SubtitleSearch
+                                }
+                            }
+                        } else {
+                            null
                         },
                     )
+                    is PlayerSheet.SubtitleSearch -> SubtitleSearchSheet(
+                        initialQuery = ui.subtitleSearchQuery,
+                        video = Uri.parse(ui.currentUri),
+                        onSaved = { saved ->
+                            val subUri = Uri.fromFile(saved.file)
+                            externalSubs.add(
+                                MediaItem.SubtitleConfiguration.Builder(subUri)
+                                    .setMimeType(saved.format.mimeType)
+                                    .setLabel(saved.label)
+                                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                                    .build()
+                            )
+                            reloadWithSubtitles()
+                            viewModel.rememberSubtitle(subUri, saved.label, saved.format.mimeType)
+                            ui.currentSheet = null
+                            Analytics.log(context, Analytics.SUBTITLE_DOWNLOADED, "format" to saved.format.name.lowercase())
+                            val left = saved.remaining?.let { AppText.get(R.string.downloads_left_today, it) }.orEmpty()
+                            Toast.makeText(context, AppText.get(R.string.subtitles_added, left), Toast.LENGTH_SHORT).show()
+                        },
+                        onFailed = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
+                    )
+                    is PlayerSheet.SubtitleStyle -> SubtitleStyleEditor(
+                        style = subtitleStyle,
+                        onChange = { viewModel.setSubtitleStyle(it) },
+                        // The real subtitles on the video are a better preview than a sample.
+                        showPreview = false,
+                    )
+                    is PlayerSheet.Audio     -> AudioTrackSheet(
+                        tracks = audioTracks,
+                        onSelect = { id ->
+                            selectAudioTrack(id)
+                            ui.upNext.showKey?.let { key -> ui.tracks.languageOf(id)?.let { viewModel.rememberAudio(key, it) } }
+                        },
+                    )
+                    is PlayerSheet.SleepTimer -> SleepTimerSheet(
+                        activeMode = sleep.mode,
+                        onSelect = { setSleepTimer(it) },
+                    )
+                    is PlayerSheet.Cast      -> CastSheet(cast)
+                    is PlayerSheet.FileInfo  -> FileInfoSheet(info = ui.fileInfo)
+                    is PlayerSheet.Chapters  -> {
+                        val list = chapters.within(player.duration.coerceAtLeast(0L))
+                        ChapterSheet(
+                            chapters = list,
+                            currentIndex = list.indexAt(player.currentPosition),
+                            durationMs = player.duration.coerceAtLeast(0L),
+                            frameLoader = { thumbnails.frameAt(it, snap = false) },
+                            onSelect = { index ->
+                                player.seekTo(list[index].startMs)
+                                ui.currentSheet = null
+                                Analytics.log(context, Analytics.CHAPTER_JUMP, "source" to "list", "chapters" to list.size)
+                            },
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/**
+ * One part of [PlayerScreen]'s screen, compiled and redrawn on its own.
+ *
+ * Android never compiles a method of more than 10,000 code units: it runs interpreted, many times
+ * slower, on every phone. As a single function PlayerScreen was over that (10,415 in 3.6.2), so every
+ * update of the player ran that way. A lambda passed to a composable that isn't inline becomes a
+ * method of its own, and a change read inside it no longer re-runs the whole screen.
+ * `scripts/release/check_dex.py` fails the release build if one of ours gets near the limit again.
+ */
+@Composable
+private fun PlayerPart(content: @Composable () -> Unit) = content()
 
 /**
  * PlayerScreen's own UI state, in one place. Kept out of the composable's locals on purpose:
@@ -2424,10 +2456,21 @@ private fun subtitleMimeFor(name: String): String =
         else -> MimeTypes.APPLICATION_SUBRIP
     }
 
-private fun queryDisplayName(context: Context, uri: Uri): String? =
+/**
+ * The file's name as the app that owns it gives it, or null. That app may refuse (no read
+ * grant, or one that has expired) or fail in its own provider: a missing name must never
+ * take the player down, which shows its own error if the file can't be read either.
+ */
+private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
     context.contentResolver
         .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         ?.use { if (it.moveToFirst()) it.getString(0) else null }
+}.getOrNull()
+
+/** The app or system that owns the file refused to let VixPlay read it. */
+private fun PlaybackException.isAccessRefused(): Boolean =
+    errorCode == PlaybackException.ERROR_CODE_IO_NO_PERMISSION ||
+        generateSequence(cause) { it.cause }.take(10).any { it is SecurityException }
 
 /**
  * Maps a recoverable network/IO [PlaybackException] to a user-facing message, or null for

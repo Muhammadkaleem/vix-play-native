@@ -51,7 +51,13 @@ fun AdBanner(
     visible: Boolean = true,
 ) {
     val context = LocalContext.current
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    // The window's width while the banner is on screen. Not while it's hidden: a landscape video turns
+    // the window, and a banner of a new width means a new AdView, so every trip to the player threw
+    // the loaded ad away and requested another on the way back.
+    val windowWidthDp = LocalConfiguration.current.screenWidthDp
+    val shownWidth = remember { ShownWidth(windowWidthDp) }
+    if (visible) shownWidth.dp = windowWidthDp
+    val widthDp = shownWidth.dp
     val adSize = remember(widthDp) {
         AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp)
     }
@@ -114,6 +120,8 @@ fun AdBanner(
         factory = { adView },
     )
 }
+
+private class ShownWidth(var dp: Int)
 
 private class BannerState {
     var requested = false

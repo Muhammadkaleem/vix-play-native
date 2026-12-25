@@ -3,21 +3,14 @@ package com.devbytes.vixplayer.app.ui.premium
 import com.devbytes.vixplayer.app.ui.common.DurationText
 import com.devbytes.vixplayer.app.ui.common.AppText
 import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,11 +47,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.devbytes.vixplayer.app.ui.dashboard.cardEdge
 import com.devbytes.vixplayer.app.R
 import com.devbytes.vixplayer.app.ui.theme.BrandEnd
 import com.devbytes.vixplayer.app.ui.theme.BrandStart
 import com.devbytes.vixplayer.app.ui.theme.OnScrim
+import com.devbytes.vixplayer.app.ui.theme.ProGold
 import com.devbytes.vixplayer.app.ui.theme.Success
 
 /** A single Pro perk with its neon icon + one-line description. */
@@ -76,27 +72,12 @@ private val proFeatures get() = listOf(
     ProFeature(R.drawable.ic_pro_formats, AppText.get(R.string.everything_else_stays_free), AppText.get(R.string.background_play_equalizer_speed_sleep_timer_and)),
 )
 
-private val GoldLabel = Color(0xFFE4B968)
-private val GoldRing = Color(0xFFE0B257)
-private val GoldBtnStart = Color(0xFFEBCB82)
-private val GoldBtnEnd = Color(0xFFD2A24E)
-private val GoldGlow = Color(0xFFE8B86A)
-private val BtnTextDark = Color(0xFF201703)
-private val CardDark = Color(0xFF141210)
-
-private data class BenefitChip(val icon: Int, val label: String)
-
-// Pro removes ads; nothing else is gated, so the chips only describe that.
-private val benefitChips get() = listOf(
-    BenefitChip(R.drawable.ic_no_ads, AppText.get(R.string.no_banners)),
-    BenefitChip(R.drawable.ic_no_ads, AppText.get(R.string.no_full_screen_ads)),
-)
-
 /**
- * Dashboard entry point for Pro — a dark "premium" card with a warm gold glow (shining left→right)
- * and a slow shine sweep. Offer state: "Watch 1 ad, get 8 hours of Pro" + the Unlock button.
- * Active state: a crown with a fill ring, a live "Hh MMm" balance + "bank up to 48h", and Extend.
- * Tapping anywhere on the card runs the rewarded-ad flow, the same as its gold button.
+ * Home's Pro card: the corners and edge of the cards around it, on black with a gold glow from the
+ * top-left corner ([ProGold]) so it stands out. One row, with what Pro does highlighted under it.
+ * The glow is still: a moving shine here kept the whole of Home redrawing.
+ * Offer: a crown, "8 hours without ads" and what it takes. Active: the crown's ring shows how much
+ * of the bank is left and the title counts down. Tapping anywhere starts the rewarded ad.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -117,198 +98,143 @@ fun PremiumCard(
     }
     val remaining = (proUntil - now).coerceAtLeast(0)
 
-    val shineAnim = rememberInfiniteTransition(label = "shine")
-    val shine by shineAnim.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart),
-        label = "shineX",
-    )
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(CardDark)
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(ProGold.Surface)
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(ProGold.Glow.copy(alpha = 0.30f), ProGold.Glow.copy(alpha = 0f)),
+                        center = Offset.Zero,
+                        radius = size.width * 0.85f,
+                    ),
+                )
+            }
+            .cardEdge(16.dp, ProGold.Accent.copy(alpha = 0.22f))
             .clickable(
                 onClickLabel = if (isProActive) AppText.get(R.string.extend, RewardConfig.perAdShort)
                 else AppText.get(R.string.watch_ad_go_ad_free),
                 onClick = onWatchAd,
-            ),
-    ) {
-        // Warm gold glow shining from the top-left corner.
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.radialGradient(
-                    colors = listOf(GoldGlow.copy(alpha = 0.30f), Color.Transparent),
-                    center = Offset(0f, 0f),
-                    radius = 900f,
-                ),
-            ),
-        )
-        // Subtle left→right shine sweep.
-        Box(
-            Modifier.matchParentSize().drawBehind {
-                val bandW = size.width * 0.26f
-                val x = shine * (size.width + bandW) - bandW
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color.Transparent, GoldGlow.copy(alpha = 0.07f), Color.Transparent),
-                        startX = x,
-                        endX = x + bandW,
-                    ),
-                )
-            },
-        )
-
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                CrownBadge(
-                    progress = if (isProActive) {
-                        (remaining.toFloat() / RewardConfig.MAX_BANK_MS).coerceIn(0f, 1f)
-                    } else null,
-                )
-                Column(Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.vix_pro_rewards).uppercase(),
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = GoldLabel,
-                        )
-                        if (isProActive) ActivePill()
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        if (isProActive) formatHm(remaining)
-                        else AppText.get(R.string.watch_1_ad_get_of_pro, RewardConfig.label()),
-                        style = if (isProActive) {
-                            MaterialTheme.typography.headlineSmall
-                        } else {
-                            MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 23.sp)
-                        },
-                        fontWeight = FontWeight.Bold,
-                        color = OnScrim,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        if (isProActive) AppText.get(R.string.of_pro_left_bank_up_to, RewardConfig.bankShort)
-                        else AppText.get(R.string.free_optional_stack_more_ads_for_more_time),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.6f),
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                benefitChips.forEach { BenefitChipView(it) }
-            }
-            Spacer(Modifier.height(14.dp))
-            GoldButton(
-                label = when {
-                    loading -> AppText.get(R.string.loading_ad)
-                    isProActive -> AppText.get(R.string.extend, RewardConfig.perAdShort)
-                    else -> AppText.get(R.string.watch_ad_go_ad_free)
-                },
-                onClick = onWatchAd,
             )
-        }
-    }
-}
-
-@Composable
-private fun CrownBadge(progress: Float?) {
-    Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(62.dp)) {
-            val sw = 3.dp.toPx()
-            val d = size.minDimension - sw
-            drawCircle(
-                color = Color.White.copy(alpha = 0.14f),
-                radius = d / 2,
-                style = Stroke(width = sw),
-            )
-            if (progress != null) {
-                drawArc(
-                    color = GoldRing,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    style = Stroke(width = sw, cap = StrokeCap.Round),
-                    topLeft = Offset(sw / 2, sw / 2),
-                    size = Size(d, d),
-                )
-            }
-        }
-        Icon(
-            painterResource(R.drawable.ic_crown_outline),
-            contentDescription = null,
-            tint = GoldRing,
-            modifier = Modifier.size(28.dp),
-        )
-    }
-}
-
-@Composable
-private fun ActivePill() {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).background(Success.copy(alpha = 0.16f))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    ) {
-        Text(
-            stringResource(R.string.active).uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.5.sp),
-            fontWeight = FontWeight.Bold,
-            color = Success,
-        )
-    }
-}
-
-@Composable
-private fun BenefitChipView(chip: BenefitChip) {
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(
-            painterResource(chip.icon),
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.82f),
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            chip.label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-            color = Color.White.copy(alpha = 0.85f),
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun GoldButton(label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(GoldBtnStart, GoldBtnEnd)))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_play), null, tint = BtnTextDark, modifier = Modifier.size(20.dp))
-            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BtnTextDark)
+            CrownBadge(
+                progress = if (isProActive) {
+                    (remaining.toFloat() / RewardConfig.MAX_BANK_MS).coerceIn(0f, 1f)
+                } else null,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    AppText.get(R.string.time_without_ads, if (isProActive) formatHm(remaining) else RewardConfig.label()),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = OnScrim,
+                )
+                Text(
+                    if (isProActive) AppText.get(R.string.pro_card_active_body, RewardConfig.bankShort)
+                    else AppText.get(R.string.pro_card_offer_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnScrim.copy(alpha = 0.7f),
+                )
+            }
+            RewardPill(loading)
         }
+        // What Pro changes: it removes ads, nothing else is gated. Wraps in longer languages.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            BenefitChip(AppText.get(R.string.no_banners))
+            BenefitChip(AppText.get(R.string.no_full_screen_ads))
+        }
+    }
+}
+
+@Composable
+private fun BenefitChip(label: String) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(OnScrim.copy(alpha = 0.08f))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_no_ads), null, tint = ProGold.Accent, modifier = Modifier.size(14.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = OnScrim)
+    }
+}
+
+/** A crown on the gold gradient; with Pro active, a ring filled by [progress] around it. */
+@Composable
+private fun CrownBadge(progress: Float?) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .then(
+                if (progress == null) {
+                    Modifier.background(Brush.linearGradient(listOf(ProGold.ButtonStart, ProGold.ButtonEnd)), CircleShape)
+                } else {
+                    Modifier.drawBehind {
+                        val sw = 3.dp.toPx()
+                        val d = size.minDimension - sw
+                        drawCircle(OnScrim.copy(alpha = 0.14f), radius = d / 2, style = Stroke(width = sw))
+                        drawArc(
+                            color = ProGold.Accent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * progress,
+                            useCenter = false,
+                            style = Stroke(width = sw, cap = StrokeCap.Round),
+                            topLeft = Offset(sw / 2, sw / 2),
+                            size = Size(d, d),
+                        )
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_crown_outline),
+            contentDescription = null,
+            tint = if (progress == null) ProGold.OnButton else ProGold.Accent,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** What one ad earns ("▶ +8h"). Drawn, not a button of its own: the whole card is the button. */
+@Composable
+private fun RewardPill(loading: Boolean) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(ProGold.ButtonStart, ProGold.ButtonEnd)))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp).semantics { contentDescription = AppText.get(R.string.loading_ad) },
+                color = ProGold.OnButton,
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_play), null, tint = ProGold.OnButton, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            RewardConfig.perAdShort,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = ProGold.OnButton,
+        )
     }
 }
 

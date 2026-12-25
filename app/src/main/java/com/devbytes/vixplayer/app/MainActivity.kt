@@ -94,6 +94,9 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var appUpdater: AppUpdater
 
+    /** The consent check and ads SDK have been started from this activity. */
+    private var adsStarted = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !splashViewModel.checkDone.value }
         super.onCreate(savedInstanceState)
@@ -128,9 +131,6 @@ class MainActivity : ComponentActivity() {
                 if (settingsRepository.pulseSettings.first().master) pulseScheduler.schedule()
             }
         }
-        // Gather EEA consent (UMP) then initialize ads; the banner stays hidden until this
-        // resolves, so no ad loads before consent.
-        adsController.ensureConsentAndInit(this)
         // Check for a Play update: Flexible in the background by default, escalating to the
         // Immediate blocking flow for high-priority / very-stale releases. No-op off-Play.
         appUpdater = AppUpdater(this, updateLauncher) { updateReady.value = true }
@@ -153,6 +153,17 @@ class MainActivity : ComponentActivity() {
                         onShortcutConsumed = { pendingShortcut.value = null },
                         updateReady = updateReady.value,
                         onInstallUpdate = { appUpdater.completeUpdate() },
+                        // EEA consent (UMP), then the ads SDK: only once there's a screen that can
+                        // show an ad. Starting them with the app took a third of the main thread
+                        // while Home was being drawn, and ran while a video opened from another
+                        // app. The banner stays hidden until this resolves, so no ad loads before
+                        // consent.
+                        onLibraryShown = {
+                            if (!adsStarted) {
+                                adsStarted = true
+                                adsController.ensureConsentAndInit(this@MainActivity)
+                            }
+                        },
                     )
                 }
             }

@@ -517,13 +517,14 @@
     <string name="no_banner_or_inline_ads">No banner or inline ads</string>
     <string name="nothing_between_you_and_the_next_video">Nothing between you and the next video</string>
     <string name="no_full_screen_ads">No full-screen ads</string>
+    <string name="no_banners">No banners</string>
     <string name="background_play_equalizer_speed_sleep_timer_and">Background play, equalizer, speed, sleep timer and every format — Pro or not</string>
     <string name="everything_else_stays_free">Everything else stays free</string>
-    <string name="no_banners">No banners</string>
-    <string name="of_pro_left_bank_up_to">of Pro left · bank up to %1$s</string>
-    <string name="free_optional_stack_more_ads_for_more_time">Free. Optional. Stack more ads for more time.</string>
     <string name="loading_ad">Loading ad…</string>
     <string name="watch_ad_go_ad_free">Watch ad · Go ad-free</string>
+    <string name="time_without_ads">%1$s without ads</string>
+    <string name="pro_card_offer_body">Watch one short ad</string>
+    <string name="pro_card_active_body">Add more time, up to %1$s</string>
     <string name="vix_play_pro">Vix Play Pro</string>
     <string name="watch_a_short_ad_earn_ad_free_stack_up_to">Watch a short ad — earn %1$s ad-free. Stack up to %2$s.</string>
     <string name="one_short_ad_no_payment_no_account">One short ad • No payment • No account</string>
@@ -573,6 +574,7 @@
     <string name="subtitles_added">Subtitles added%1$s</string>
     <string name="share_screenshot">Share screenshot</string>
     <string name="can_t_reach_the_server_check_your_connection_and">Can\'t reach the server. Check your connection and the URL.</string>
+    <string name="shared_video_no_access">The app that shared this video didn\'t let VixPlay read it. Go back and open it from that app again.</string>
     <string name="access_denied_or_not_found_check_the_url_or_cred">Access denied or not found. Check the URL or credentials.</string>
     <string name="this_link_doesn_t_point_to_a_playable_stream">This link doesn\'t point to a playable stream.</string>
     <string name="all_languages">All languages</string>
@@ -851,7 +853,6 @@
     <string name="season">Season %1$s</string>
     <string name="episode">Episode %1$s</string>
     <string name="left_2">%1$s left · %2$s%%</string>
-    <string name="watch_1_ad_get_of_pro">Watch 1 ad, get %1$s of Pro</string>
     <string name="extend">Extend %1$s</string>
     <string name="watch_ad_earn">Watch Ad · Earn %1$s</string>
     <string name="expires">Expires %1$s</string>

@@ -494,13 +494,14 @@
     <string name="no_banner_or_inline_ads">Tanpa banner atau iklan di daftar</string>
     <string name="nothing_between_you_and_the_next_video">Tidak ada yang menghalangi Anda dan video berikutnya</string>
     <string name="no_full_screen_ads">Tanpa iklan layar penuh</string>
+    <string name="no_banners">Tanpa banner</string>
     <string name="background_play_equalizer_speed_sleep_timer_and">Putar di latar belakang, equalizer, kecepatan, timer tidur, dan semua format — Pro atau bukan</string>
     <string name="everything_else_stays_free">Semua fitur lain tetap gratis</string>
-    <string name="no_banners">Tanpa banner</string>
-    <string name="of_pro_left_bank_up_to">Pro tersisa · kumpulkan hingga %1$s</string>
-    <string name="free_optional_stack_more_ads_for_more_time">Gratis. Opsional. Tonton lebih banyak iklan untuk waktu lebih lama.</string>
     <string name="loading_ad">Memuat iklan…</string>
     <string name="watch_ad_go_ad_free">Tonton iklan · Bebas iklan</string>
+    <string name="time_without_ads">%1$s tanpa iklan</string>
+    <string name="pro_card_offer_body">Tonton satu iklan singkat</string>
+    <string name="pro_card_active_body">Tambah waktu, hingga %1$s</string>
     <string name="vix_play_pro">Vix Play Pro</string>
     <string name="watch_a_short_ad_earn_ad_free_stack_up_to">Tonton iklan singkat — dapatkan %1$s bebas iklan. Kumpulkan hingga %2$s.</string>
     <string name="one_short_ad_no_payment_no_account">Satu iklan singkat • Tanpa bayar • Tanpa akun</string>
@@ -550,6 +551,7 @@
     <string name="subtitles_added">Subtitel ditambahkan%1$s</string>
     <string name="share_screenshot">Bagikan screenshot</string>
     <string name="can_t_reach_the_server_check_your_connection_and">Tidak dapat menjangkau server. Periksa koneksi dan URL Anda.</string>
+    <string name="shared_video_no_access">Aplikasi yang membagikan video ini tidak mengizinkan VixPlay membacanya. Kembali dan buka lagi dari aplikasi itu.</string>
     <string name="access_denied_or_not_found_check_the_url_or_cred">Akses ditolak atau tidak ditemukan. Periksa URL atau kredensial.</string>
     <string name="this_link_doesn_t_point_to_a_playable_stream">Tautan ini tidak mengarah ke streaming yang bisa diputar.</string>
     <string name="all_languages">Semua bahasa</string>
@@ -737,7 +739,6 @@
     <string name="season">Musim %1$s</string>
     <string name="episode">Episode %1$s</string>
     <string name="left_2">Sisa %1$s · %2$s%%</string>
-    <string name="watch_1_ad_get_of_pro">Tonton 1 iklan, dapatkan %1$s Pro</string>
     <string name="extend">Perpanjang %1$s</string>
     <string name="watch_ad_earn">Tonton Iklan · Dapatkan %1$s</string>
     <string name="expires">Berakhir %1$s</string>

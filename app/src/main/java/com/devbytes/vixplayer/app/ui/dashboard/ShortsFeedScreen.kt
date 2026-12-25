@@ -42,7 +42,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
+import com.devbytes.vixplayer.app.ui.player.newVideoView
 import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
@@ -157,8 +157,7 @@ fun ShortsFeedScreen(
                         if (page == pagerState.currentPage) {
                             AndroidView(
                                 factory = { ctx ->
-                                    PlayerView(ctx).apply {
-                                        useController = false
+                                    newVideoView(ctx).apply {
                                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                         setPlayer(player)
                                     }
