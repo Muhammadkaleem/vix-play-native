@@ -24,15 +24,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.devbytes.vixplayer.app.R
+import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.ui.common.AccessBenefits
+import com.devbytes.vixplayer.app.defaultplayer.rememberSetDefaultPlayer
+import com.devbytes.vixplayer.app.ui.common.MediaKind
 import com.devbytes.vixplayer.app.ui.common.VideoAccess
+import com.devbytes.vixplayer.app.ui.common.rememberRequestOpensSettings
 
 /**
  * Home's first card when there's nothing else to show, so a new user never lands on a page that
  * only holds an ad. Says why it's empty and offers the next step:
- * - no access → allow it (or play a link without it);
+ * - no access → what access gets you, then allow it (or play a link without it). Once Android
+ *   won't show its dialog any more, the button opens settings and the card says where to tap;
  * - a limited grant with none of its videos here → pick more;
- * - access but no videos → open one from another app, or play a link.
+ * - access but no videos → how to open one from another app, with a shortcut to making VixPlay
+ *   the default player, or play a link.
  */
 @Composable
 internal fun HomeGetStarted(
@@ -45,6 +53,18 @@ internal fun HomeGetStarted(
         VideoAccess.NONE -> Triple(R.drawable.ic_lock, R.string.home_access_title, R.string.home_access_body)
         VideoAccess.LIMITED -> Triple(R.drawable.ic_folder, R.string.home_limited_title, R.string.home_limited_body)
         VideoAccess.FULL -> Triple(R.drawable.ic_nav_video, R.string.home_no_videos_title, R.string.home_no_videos_body)
+    }
+    val context = LocalContext.current
+    val setDefaultPlayer = rememberSetDefaultPlayer(from = "home_card")
+    val requestOpensSettings = rememberRequestOpensSettings(MediaKind.VIDEO, key = access)
+    val opensSettings = access == VideoAccess.NONE && requestOpensSettings
+    val reason = when (access) {
+        VideoAccess.NONE -> "no_access"
+        VideoAccess.LIMITED -> "limited"
+        VideoAccess.FULL -> "no_videos"
+    }
+    val tapped: (String) -> Unit = { action ->
+        Analytics.log(context, Analytics.HOME_GET_STARTED, "reason" to reason, "action" to action)
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -83,28 +103,55 @@ internal fun HomeGetStarted(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            if (access == VideoAccess.NONE) {
+                Spacer(Modifier.height(20.dp))
+                AccessBenefits(
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                )
+                if (opensSettings) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.home_access_settings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
             Spacer(Modifier.height(20.dp))
             when (access) {
                 VideoAccess.NONE -> {
-                    Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.allow_access))
+                    Button(
+                        onClick = { tapped(if (opensSettings) "settings" else "allow"); onAllow() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(if (opensSettings) R.string.open_settings else R.string.allow_access))
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onPlayLink, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { tapped("play_link"); onPlayLink() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stream_by_url))
                     }
                 }
                 VideoAccess.LIMITED -> {
-                    Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { tapped("allow"); onAllow() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.choose_videos))
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onPlayLink, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { tapped("play_link"); onPlayLink() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stream_by_url))
                     }
                 }
                 VideoAccess.FULL -> {
-                    Button(onClick = onPlayLink, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { tapped("default_player"); setDefaultPlayer() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.set_as_default_player))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { tapped("play_link"); onPlayLink() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stream_by_url))
                     }
                 }

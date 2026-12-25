@@ -29,8 +29,8 @@ android {
         applicationId = "com.devbytes.vixplayer.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 90
-        versionName = "3.6.1"
+        versionCode = 91
+        versionName = "3.6.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -206,10 +206,9 @@ dependencies {
     // Ads (AdMob) + EEA consent — Google Play build only
     "playImplementation"(libs.play.services.ads)
     "playImplementation"(libs.user.messaging.platform)
-    // AdMob mediation: AppLovin, Meta Audience Network and Liftoff Monetize fill what AdMob alone
-    // can't. Keys and placements are set in AdMob → Mediation, not in code.
-    "playImplementation"(libs.admob.mediation.applovin)
-    "playImplementation"(libs.admob.mediation.facebook)
+    // AdMob mediation: Liftoff Monetize (Vungle) fills what AdMob alone can't. Its app and
+    // placement IDs are set in AdMob → Mediation, not in code. AppLovin (not taking new
+    // publishers) and Meta Audience Network (account restricted) were removed on 2026-12-19.
     "playImplementation"(libs.admob.mediation.vungle)
 
     // Play In-App Review (post-positive-signal review prompt)

@@ -92,6 +92,7 @@ import com.devbytes.vixplayer.app.ui.library.VideoHeaderTitle
 import com.devbytes.vixplayer.app.ui.library.components.VideoCard
 import com.devbytes.vixplayer.app.ui.library.components.formatDuration
 import com.devbytes.vixplayer.app.ui.theme.BrandEnd
+import com.devbytes.vixplayer.app.ui.theme.ProGold
 import com.devbytes.vixplayer.app.ui.theme.BrandStart
 import com.devbytes.vixplayer.app.ui.theme.Error
 import com.devbytes.vixplayer.app.ui.theme.OnScrim
@@ -115,6 +116,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Dp
+import com.devbytes.vixplayer.app.defaultplayer.DefaultPlayerPromptDialog
+import com.devbytes.vixplayer.app.defaultplayer.rememberDefaultPlayerPrompter
+import com.devbytes.vixplayer.app.defaultplayer.rememberSetDefaultPlayer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,13 +204,26 @@ fun DashboardScreen(
     }
     // The "VixPlay Pro" sheet opens by itself as Home appears at the start of a session — at most
     // once a session, and only as often as ProLaunchOffer allows. A short wait lets Home settle.
+    // "Play every video in VixPlay?" shares this slot: at most one of the two per Home visit, and
+    // it goes first when due (it's asked at most three times, a week apart; DefaultPlayerPrompter).
+    val defaultPrompter = rememberDefaultPlayerPrompter()
+    val setDefaultPlayer = rememberSetDefaultPlayer(from = "prompt")
+    var showDefaultPrompt by remember { mutableStateOf(false) }
+    val isTvForPrompt = LocalIsTv.current
     LaunchedEffect(homeResumes, adsSupported) {
-        if (!adsSupported || homeResumes == 0 || premiumModal != null) return@LaunchedEffect
+        if (homeResumes == 0 || premiumModal != null || showDefaultPrompt) return@LaunchedEffect
         delay(LAUNCH_SHEET_DELAY_MS)
         // Not before the first video, not over the "get started" card while there are no videos
         // to show, and not over the notification question asked on this visit.
         val now = viewModel.state.value
         if (!now.hasPlayed || (now.stats?.videoCount ?: 0) == 0 || askedNotificationsThisVisit) return@LaunchedEffect
+        if (premiumModal == null && defaultPrompter.shouldAsk(now.hasPlayed, isTvForPrompt)) {
+            defaultPrompter.recordShown()
+            showDefaultPrompt = true
+            Analytics.log(context, Analytics.DEFAULT_PLAYER_PROMPT, "action" to "shown", "ask_number" to defaultPrompter.askCount)
+            return@LaunchedEffect
+        }
+        if (!adsSupported || defaultPrompter.askedThisRun) return@LaunchedEffect
         if (premiumModal == null && premiumViewModel.shouldOfferAtLaunch()) {
             premiumModal = "launch"
             Analytics.log(context, Analytics.PRO_LAUNCH_SHEET, "action" to "shown")
@@ -229,6 +246,9 @@ fun DashboardScreen(
             }
         }
         returnToShorts = false
+    }
+    if (showDefaultPrompt) {
+        DefaultPlayerPromptDialog(onSetDefault = setDefaultPlayer, onClose = { showDefaultPrompt = false })
     }
     Scaffold(
         contentWindowInsets = screenInsets(),
@@ -286,7 +306,12 @@ fun DashboardScreen(
                         "state" to if (isProActive) "active" else "offer",
                     )
                 }
-                LaunchedEffect(Unit) { premiumViewModel.preloadRewarded() }
+                // Not while Home is still settling: loading an ad builds a WebView on the main thread,
+                // and the banner is already doing that. Tapping sooner loads it then.
+                LaunchedEffect(Unit) {
+                    delay(REWARDED_PRELOAD_DELAY_MS)
+                    premiumViewModel.preloadRewarded()
+                }
                 PremiumCard(
                     isProActive = isProActive,
                     proUntil = proUntil,
@@ -423,17 +448,21 @@ fun DashboardScreen(
     }
 }
 
+/** How long the Pro card is on screen before its rewarded ad is loaded. */
+private const val REWARDED_PRELOAD_DELAY_MS = 4_000L
+
 /** How long Home is on screen before the launch Pro sheet may open. */
 private const val LAUNCH_SHEET_DELAY_MS = 1_200L
 
 /** Gold "PRO" pill shown in the dashboard top bar while a Pro entitlement is active. */
 @Composable
 private fun ProHeaderBadge() {
+    val accent = ProGold.Accent
     Row(
         modifier = Modifier
             .padding(end = 4.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFFE4B968).copy(alpha = 0.16f))
+            .background(accent.copy(alpha = 0.16f))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -441,14 +470,14 @@ private fun ProHeaderBadge() {
         Icon(
             painterResource(R.drawable.ic_crown_outline),
             contentDescription = stringResource(R.string.pro_active),
-            tint = Color(0xFFE4B968),
+            tint = accent,
             modifier = Modifier.size(15.dp),
         )
         Text(
             "PRO",
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp),
             fontWeight = FontWeight.Bold,
-            color = Color(0xFFE4B968),
+            color = accent,
         )
     }
 }
@@ -552,7 +581,7 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
             .fillMaxWidth()
             .aspectRatio(aspect)
             .clip(RoundedCornerShape(18.dp))
-            .cardEdge(18.dp, cardEdgeColor())
+            .cardEdge(18.dp, PictureEdge)
             .clickable { onResume(video) },
     ) {
         AsyncImage(
@@ -654,16 +683,22 @@ private fun ContinueSlide(item: VideoWithPosition, onResume: (VideoFile) -> Unit
 /** The colour of [cardEdge]: the app's card hairline (as on the mini-player and the nav pill),
  *  a touch stronger so it holds up over a thumbnail. Follows the theme: dark on Light, light on Dark. */
 @Composable
-private fun cardEdgeColor() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+private fun cardEdgeColor() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+
+/** The same over a picture: light in every theme, since pictures are mostly dark along the bottom. */
+private val PictureEdge = OnScrim.copy(alpha = 0.18f)
+
+/** How much stronger the bottom edge is than the outline it grows out of. */
+private const val BOTTOM_EDGE_STRENGTH = 2.8f
 
 /**
  * The edge of the dashboard's cards (Continue Watching, "From this folder", "How much time do you
- * have?", "HD & 4K", and the "Your library" card and its stat tiles): a hairline outline that is a
- * little heavier along the bottom, so a card reads as sitting on the page — a quiet take on a
- * bold outlined card. Drawn inside the card's bounds, over its content, so the card's size and
+ * have?", "HD & 4K", and the "Your library" card and its stat tiles): a hairline outline that
+ * grows into a thick, stronger edge along the bottom, so a card reads as a solid block sitting on
+ * the page. Drawn inside the card's bounds, over its content, so the card's size and
  * layout don't change; [corner] is the card's corner radius.
  */
-private fun Modifier.cardEdge(corner: Dp, color: Color, width: Dp = 1.dp, bottom: Dp = 2.5.dp): Modifier =
+internal fun Modifier.cardEdge(corner: Dp, color: Color, width: Dp = 1.dp, bottom: Dp = 5.dp): Modifier =
     drawWithCache {
         val w = width.toPx()
         val b = bottom.toPx()
@@ -683,9 +718,16 @@ private fun Modifier.cardEdge(corner: Dp, color: Color, width: Dp = 1.dp, bottom
             )
         }
         val ring = Path.combine(PathOperation.Difference, outer, inner)
+        // The outline's colour down to the corners, then up to full strength where the thick part is.
+        val brush = Brush.verticalGradient(
+            0f to color,
+            1f to color.copy(alpha = (color.alpha * BOTTOM_EDGE_STRENGTH).coerceAtMost(1f)),
+            startY = size.height - r - b,
+            endY = size.height - b,
+        )
         onDrawWithContent {
             drawContent()
-            drawPath(ring, color)
+            drawPath(ring, brush)
         }
     }
 
@@ -724,7 +766,7 @@ private fun FolderPillCard(item: VideoWithPosition, onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
             .cardEdge(16.dp, cardEdgeColor())
             .clickable(onClick = onClick)
-            .padding(8.dp),
+            .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(104.dp).height(64.dp).clip(RoundedCornerShape(12.dp))) {
@@ -796,7 +838,7 @@ private fun CinematicVideoCard(video: VideoFile, modifier: Modifier = Modifier, 
         modifier
             .aspectRatio(4f / 5f)
             .clip(RoundedCornerShape(13.dp))
-            .cardEdge(13.dp, cardEdgeColor())
+            .cardEdge(13.dp, PictureEdge)
             .clickable(onClick = onClick),
     ) {
         AsyncImage(
@@ -1029,7 +1071,7 @@ private fun TimeCard(video: VideoFile, onClick: () -> Unit) {
     Column(Modifier.width(236.dp).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
-                .cardEdge(14.dp, cardEdgeColor()),
+                .cardEdge(14.dp, PictureEdge),
         ) {
             AsyncImage(
                 model = thumbRequest(video.uri),

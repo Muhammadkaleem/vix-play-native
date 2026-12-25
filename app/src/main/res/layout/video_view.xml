@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The video picture. Media3's PlayerView with our own content layout (video_view_content), which
+     has none of its stock controls: VixPlay draws its own, and building the unused ones took most
+     of the longest pause when the player opens. See newVideoView(). -->
+<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:player_layout_id="@layout/video_view_content"
+    app:use_artwork="false"
+    app:use_controller="false" />

@@ -29,7 +29,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.devbytes.vixplayer.app.analytics.Analytics
+import com.devbytes.vixplayer.app.ui.common.AccessBenefits
 import com.devbytes.vixplayer.app.ui.common.LocalIsTv
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import com.devbytes.vixplayer.app.ui.common.MediaAccess
 import com.devbytes.vixplayer.app.ui.common.MediaKind
 import com.devbytes.vixplayer.app.ui.common.rememberMediaAccessRequest
@@ -61,6 +66,9 @@ import com.devbytes.vixplayer.app.ui.theme.DarkContentSecondary
 import com.devbytes.vixplayer.app.ui.theme.OnAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Half the height of the splash's logo block (120 dp mark + gap + wordmark). */
+private val LOGO_HALF_HEIGHT: Dp = 100.dp
 
 @Composable
 fun SplashScreen(
@@ -122,12 +130,18 @@ fun SplashScreen(
         )
     }
 
-    Box(
+    val isTv = LocalIsTv.current
+    val density = LocalDensity.current
+    // Height of the first-run intro at the bottom, so the logo can move up clear of it.
+    var introHeight by remember { mutableStateOf(0.dp) }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground),
         contentAlignment = Alignment.Center,
     ) {
+        // The benefit list needs room: not on TV (a TV screen is only ~540 dp tall) or short phones.
+        val showBenefits = !isTv && maxHeight >= 640.dp
         // Ambient brand backglow behind the mark.
         Box(
             modifier = Modifier
@@ -139,9 +153,12 @@ fun SplashScreen(
                 ),
         )
 
-        // Lifts the logo while the first-run intro sits under it, so the two never overlap
-        // (a TV screen is only ~540 dp tall).
-        val logoLift by animateDpAsState(if (showIntro) 220.dp else 0.dp, label = "logoLift")
+        // Lifts the logo while the first-run intro sits under it, so the two never overlap. The
+        // logo block is ~200 dp tall and centred; padding it by `lift` moves it up by lift / 2.
+        val neededLift = (introHeight + LOGO_HALF_HEIGHT + 16.dp) * 2 - maxHeight
+        val maxLift = (maxHeight - LOGO_HALF_HEIGHT * 2 - 32.dp).coerceAtLeast(0.dp)
+        val targetLift = if (showIntro) neededLift.coerceIn(220.dp.coerceAtMost(maxLift), maxLift) else 0.dp
+        val logoLift by animateDpAsState(targetLift, label = "logoLift")
         Column(
             modifier = Modifier
                 .padding(bottom = logoLift)
@@ -190,7 +207,10 @@ fun SplashScreen(
                     Analytics.log(context, Analytics.FIRST_RUN_INTRO, "action" to "not_now")
                     enter()
                 },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                showBenefits = showBenefits,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { introHeight = with(density) { it.height.toDp() } },
             )
         }
     }
@@ -201,7 +221,12 @@ fun SplashScreen(
  * background (the splash is dark in every theme), so it uses the splash's own colours.
  */
 @Composable
-private fun FirstRunIntro(onAllow: () -> Unit, onNotNow: () -> Unit, modifier: Modifier = Modifier) {
+private fun FirstRunIntro(
+    onAllow: () -> Unit,
+    onNotNow: () -> Unit,
+    showBenefits: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val isTv = LocalIsTv.current
     val allowFocus = remember { FocusRequester() }
     LaunchedEffect(isTv) { if (isTv) runCatching { allowFocus.requestFocus() } }
@@ -224,6 +249,14 @@ private fun FirstRunIntro(onAllow: () -> Unit, onNotNow: () -> Unit, modifier: M
             color = DarkContentSecondary,
             textAlign = TextAlign.Center,
         )
+        if (showBenefits) {
+            Spacer(Modifier.height(20.dp))
+            AccessBenefits(
+                textColor = DarkContentPrimary,
+                mutedColor = DarkContentSecondary,
+                accentColor = DarkAccent,
+            )
+        }
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = onAllow,

@@ -40,10 +40,8 @@ composeBom = "2026.09.00"
 media3 = "1.6.1"
 navigationCompose = "2.10.2"
 playServicesAds = "25.5.0"
-# AdMob mediation adapters (Play build only). Each version is built for the playServicesAds above:
-# bump them together (check each adapter POM's play-services-ads dependency).
-admobApplovin = "13.7.1.0"
-admobFacebook = "6.22.1.0"
+# AdMob mediation adapter (Play build only), built for the playServicesAds above: bump them
+# together (check the adapter POM's play-services-ads dependency).
 admobVungle = "7.8.1.0"
 userMessaging = "3.1.0"
 playReview = "2.0.2"
@@ -125,8 +123,6 @@ coil-video = { group = "io.coil-kt", name = "coil-video", version.ref = "coil" }
 # Ads
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessaging" }
-admob-mediation-applovin = { group = "com.google.ads.mediation", name = "applovin", version.ref = "admobApplovin" }
-admob-mediation-facebook = { group = "com.google.ads.mediation", name = "facebook", version.ref = "admobFacebook" }
 admob-mediation-vungle = { group = "com.google.ads.mediation", name = "vungle", version.ref = "admobVungle" }
 # Play In-App Review
 play-review = { group = "com.google.android.play", name = "review", version.ref = "playReview" }

@@ -26,9 +26,9 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew testPlayDebugUnitTest testAmazonDebugUnitTest
+        run: ./gradlew testPlayDebugUnitTest testAmazonDebugUnitTest --stacktrace
       - name: Release bundles + dex check
-        run: ./gradlew bundlePlayRelease bundleAmazonRelease
+        run: ./gradlew bundlePlayRelease bundleAmazonRelease --stacktrace
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -54,7 +54,7 @@ jobs:
       - name: Install ffmpeg (test video for the smoke test)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Build the test APKs and a debug-signed release APK
-        run: ./gradlew assemblePlayDebug assemblePlayDebugAndroidTest assemblePlayRelease -PciDebugSigning
+        run: ./gradlew assemblePlayDebug assemblePlayDebugAndroidTest assemblePlayRelease -PciDebugSigning --stacktrace
       - name: Migration tests and release smoke test on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

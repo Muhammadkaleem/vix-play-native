@@ -1,0 +1,7 @@
+# Compile all of VixPlay's own code when the app is installed.
+#
+# Added to the recorded profile (generated/baselineProfiles), which isn't enough by itself: its rules
+# name exact method signatures, so a screen that gains a parameter silently drops out until the profile
+# is recorded again, and Android only compiles methods marked H ("hot"), which most screens drawn once
+# at launch aren't. Both left Home and the player interpreted in a new user's first minutes (3.6.x).
+HSPLcom/devbytes/vixplayer/app/**->**(**)**

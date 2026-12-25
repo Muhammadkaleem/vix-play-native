@@ -98,6 +98,21 @@ object Analytics {
     const val MEDIA_ACCESS_RESULT = "media_access_result"
     /** Home had no videos to show. reason: no_access / limited / no_videos. */
     const val HOME_EMPTY = "home_empty"
+    /** A button on the empty-state card (Home, or the Video tab with from=video_tab). reason: no_access / limited / no_videos; action: allow / settings / play_link / default_player. */
+    const val HOME_GET_STARTED = "home_get_started"
+    /** Home's "Play every video in VixPlay?" dialog. action: shown / set / not_now / dismissed; ask_number. */
+    const val DEFAULT_PLAYER_PROMPT = "default_player_prompt"
+    /**
+     * Outcome of a "Set as default player" tap, logged when the user is back. result: default /
+     * not_set / other_app / other_app_settings / already_default / chooser_failed; from: prompt /
+     * settings / home_card / video_tab.
+     */
+    const val DEFAULT_PLAYER_RESULT = "default_player_result"
+    /**
+     * A Library Pulse notification. action: posted / opened / dismissed / turned_off; trigger:
+     * resume / new_videos / digest; has_image (posted, opened); via: tap / resume_button (opened).
+     */
+    const val PULSE_NOTIFICATION = "pulse_notification"
     /** The notification permission answer. result: granted / denied; from: home / audio_player / background_setting. */
     const val NOTIFICATION_PERMISSION = "notification_permission"
 

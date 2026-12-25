@@ -80,3 +80,14 @@ object SpeedScale {
         return androidx.compose.ui.graphics.lerp(loColor, hiColor, (speed - loSpeed) / (hiSpeed - loSpeed))
     }
 }
+
+// Home's Pro card: black with a warm gold glow and a gold button, the same in every theme (like the
+// scrim tokens above, its text always sits on its own dark surface).
+object ProGold {
+    val Surface = Color(0xFF141210)
+    val Glow = Color(0xFFE8B86A)
+    val Accent = Color(0xFFE4B968)
+    val ButtonStart = Color(0xFFEBCB82)
+    val ButtonEnd = Color(0xFFD2A24E)
+    val OnButton = Color(0xFF201703)
+}

@@ -158,7 +158,7 @@ class AdsController @Inject constructor(
             return
         }
         // Off the main thread, as Google recommends: initialize() also starts every mediation
-        // adapter's SDK (AppLovin, Meta, Liftoff), which took ~0.5 s of main-thread class
+        // adapter's SDK (Liftoff), which took ~0.5 s of main-thread class
         // loading on an emulator. Ads are allowed once the call has been made; requests made
         // before the adapters finish starting are fine (the SDK queues them).
         scope.launch(Dispatchers.Default) {
